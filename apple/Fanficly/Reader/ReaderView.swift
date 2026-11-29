@@ -1937,9 +1937,9 @@ struct ReaderView: View {
     /// On iPhone Duo the top bar holds only the sidebar button (the reader's
     /// other controls sit in the vertical strip) and the left page's text
     /// starts well clear of it, so the pages use the bar's height instead of
-    /// leaving it blank. The bar stays in full screen (only its background
-    /// and items go, leaving the back arrow), so its inset is the same with
-    /// the controls up or hidden.
+    /// leaving it blank. The bar stays in full screen (only its background,
+    /// items and buttons go, the sidebar button too, leaving it empty), so
+    /// its inset is the same with the controls up or hidden.
     private func bookTopShift(_ geo: GeometryProxy) -> CGFloat {
         guard isDuoBook(geo) else { return 0 }
         return geo.safeAreaInsets.top - Self.duoTopMargin

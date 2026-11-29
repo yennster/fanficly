@@ -276,7 +276,7 @@ final class ReaderLayoutTests: XCTestCase {
         // The split view's sidebar button (iPad, an unfolded iPhone Duo),
         // removed by RootView in full screen.
         let sidebarToggle = app.buttons.matching(NSPredicate(
-            format: "label IN {'Show Sidebar', 'Hide Sidebar'}"))
+            format: "identifier == 'ToggleSidebar' OR label IN {'Show Sidebar', 'Hide Sidebar'}"))
         if UIDevice.current.userInterfaceIdiom == .pad {
             XCTAssertGreaterThan(sidebarToggle.count, 0, "the sidebar button, with the controls up")
         }

@@ -56,10 +56,11 @@ struct RootView: View {
     @State private var afterAgeGate: [@MainActor () -> Void] = []
 
     @AppStorage("app.zoomScale") private var zoomScale: Double = 1.0
-    /// Set by the reader for its full screen (see StatusBarVisibility).
     /// A fanficly.app link opened the app this launch, so the App Clip's
     /// handoff doesn't replace it (#292).
     @State private var linkOpenedThisLaunch = false
+    /// Set by the reader for its full screen (see StatusBarVisibility): it
+    /// hides the status bar and the split view's sidebar button.
     @State private var statusBar = StatusBarVisibility()
     /// What's New after an update (#422).
     @State private var whatsNewRelease: WhatsNewRelease?
