@@ -273,6 +273,13 @@ final class ReaderLayoutTests: XCTestCase {
         let hostItems = app.buttons.matching(NSPredicate(
             format: "label IN {'Save to Library', 'Remove from Library'}"))
         let pageNumber = app.descendants(matching: .any).matching(identifier: "reader.pageNumber").firstMatch
+        // The split view's sidebar button (iPad, an unfolded iPhone Duo),
+        // removed by RootView in full screen.
+        let sidebarToggle = app.buttons.matching(NSPredicate(
+            format: "label IN {'Show Sidebar', 'Hide Sidebar'}"))
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertGreaterThan(sidebarToggle.count, 0, "the sidebar button, with the controls up")
+        }
         XCTAssertTrue(systemBack.exists, "the system back button, with the controls up")
         XCTAssertTrue(readerItems.exists, "the reader's toolbar items, with the controls up")
         XCTAssertFalse(pageNumber.exists, "the bare page number only shows in full screen")
@@ -284,6 +291,7 @@ final class ReaderLayoutTests: XCTestCase {
             if round == 1 { capture("10-full-screen-only-the-page") }
             XCTAssertFalse(readerItems.exists, "round \(round): full screen hides the reader's items")
             XCTAssertEqual(hostItems.count, 0, "round \(round): full screen hides the work page's items")
+            XCTAssertEqual(sidebarToggle.count, 0, "round \(round): full screen hides the sidebar button")
             XCTAssertFalse(app.buttons["reader.fullScreenBack"].exists, "round \(round): no back arrow stays behind")
             XCTAssertTrue(pageNumber.exists, "round \(round): full screen keeps the page number")
             tap(middle)

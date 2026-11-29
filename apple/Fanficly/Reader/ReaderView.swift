@@ -604,11 +604,11 @@ struct ReaderView: View {
         // with them hidden nothing is left on screen. The bar itself stays,
         // empty and see-through, and the text runs up under it (see
         // HoldStillWhileHidden). The hosting screen drops its own items via
-        // ReaderFullScreenKey.
+        // ReaderFullScreenKey, and RootView the split view's sidebar button
+        // (through StatusBarVisibility).
         .toolbarBackground(duoBookLayout || isUIMinimized ? .hidden : .visible,
                            for: .navigationBar)
         .navigationBarBackButtonHidden(isUIMinimized)
-        .toolbar(removing: isUIMinimized ? .sidebarToggle : nil)
         .statusBarHidden(isUIMinimized)
         .onChange(of: isUIMinimized, initial: true) { _, hidden in statusBar?.hidden = hidden }
         .onAppear { statusBar?.hidden = isUIMinimized }

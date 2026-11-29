@@ -110,6 +110,13 @@ struct RootView: View {
             }
             .navigationTitle("Fanficly")
             .navigationBarTitleDisplayMode(.large)
+            // The reader's full screen leaves nothing but the page, so the
+            // split view's sidebar button (the round one floating in the top
+            // corner on iPad, an unfolded iPhone Duo and the Mac) goes too.
+            // It belongs to the split view, so only the sidebar column can
+            // remove it: the reader asking from the detail stack did nothing.
+            // StatusBarVisibility.hidden is the reader's full screen.
+            .toolbar(removing: statusBar.hidden ? .sidebarToggle : nil)
         } detail: {
             NavigationStack(path: $detailPath) {
                 Group {
