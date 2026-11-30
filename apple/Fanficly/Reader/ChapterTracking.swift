@@ -37,9 +37,13 @@ struct ReaderFullScreenKey: PreferenceKey {
 /// hides it: `.statusBarHidden` on the reader did nothing, as it sits in the
 /// NavigationSplitView's detail stack, which doesn't pass it up, and the
 /// clock stayed on screen in full screen (over the text on iPhone Duo).
+/// RootView also drops the split view's sidebar button while it's set.
 @MainActor @Observable
 final class StatusBarVisibility {
     var hidden = false
+    /// RootView closed the split view's sidebar for full screen, so the
+    /// reader lays its page out for the wider area (HoldStillWhileHidden).
+    var sidebarClosed = false
 }
 
 /// Reports the top offset of each paragraph (keyed "c<chapter>-p<para>")
