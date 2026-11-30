@@ -60,8 +60,13 @@ struct RootView: View {
     /// handoff doesn't replace it (#292).
     @State private var linkOpenedThisLaunch = false
     /// Set by the reader for its full screen (see StatusBarVisibility): it
-    /// hides the status bar and the split view's sidebar button.
+    /// hides the status bar and closes the sidebar, button and all.
     @State private var statusBar = StatusBarVisibility()
+    /// The split view's columns. The reader's full screen closes an open
+    /// sidebar, as Apple Books leaves nothing but the page, and puts it
+    /// back as it was when the controls return (`sidebarBeforeFullScreen`).
+    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+    @State private var sidebarBeforeFullScreen: NavigationSplitViewVisibility?
     /// What's New after an update (#422).
     @State private var whatsNewRelease: WhatsNewRelease?
     @State private var showWhatsNewHistory = false
@@ -97,7 +102,7 @@ struct RootView: View {
 
     @ViewBuilder
     private var mainSplitView: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: sidebarSelection) {
                 Section {
                     ForEach(SidebarItem.allCases) { item in
@@ -116,7 +121,8 @@ struct RootView: View {
             // corner on iPad, an unfolded iPhone Duo and the Mac) goes too.
             // It belongs to the split view, so only the sidebar column can
             // remove it: the reader asking from the detail stack did nothing.
-            // StatusBarVisibility.hidden is the reader's full screen.
+            // StatusBarVisibility.hidden is the reader's full screen, which
+            // also closes the sidebar (see innerBody).
             .toolbar(removing: statusBar.hidden ? .sidebarToggle : nil)
         } detail: {
             NavigationStack(path: $detailPath) {
@@ -219,6 +225,21 @@ struct RootView: View {
             .onChange(of: horizontalSizeClass) { _, newSizeClass in
                 if newSizeClass == .compact {
                     compactSelection = SidebarItem(rawValue: selectedTabRaw) ?? .search
+                }
+            }
+            // The reader's full screen closes the sidebar where one shows
+            // beside it (iPad, an unfolded iPhone Duo, the Mac), as Apple
+            // Books does, and opens it again with the controls. Only in
+            // regular width: compact, the split view is a stack, and changing
+            // its columns there could move you to the sidebar menu.
+            .onChange(of: statusBar.hidden) { _, fullScreen in
+                if fullScreen {
+                    guard horizontalSizeClass == .regular, columnVisibility != .detailOnly else { return }
+                    sidebarBeforeFullScreen = columnVisibility
+                    columnVisibility = .detailOnly
+                } else if let before = sidebarBeforeFullScreen {
+                    sidebarBeforeFullScreen = nil
+                    if horizontalSizeClass == .regular { columnVisibility = before }
                 }
             }
             .onChange(of: selectedTabRaw) { _, raw in

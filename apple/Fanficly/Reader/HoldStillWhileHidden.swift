@@ -12,7 +12,9 @@ import UIKit
 /// same place on screen. It lets go when the reader's own window changes size
 /// (rotation, a fold or unfold, a split-view or Mac window resize) or `layout`
 /// changes (the narration bar coming or going), and the content lays out for
-/// the new area.
+/// the new area. So it does when the area's width changes by a sidebar's
+/// (`sidebarMoved`): RootView closes the split view's sidebar for full screen
+/// and opens it again with the controls, as Apple Books shows only the page.
 ///
 /// With `fillsTop` (page-by-page), hidden controls give the page their room at
 /// the top: the held frame reaches up to where the status bar ends with the
@@ -69,7 +71,11 @@ struct HoldStillWhileHidden: ViewModifier {
                         y: held.map { $0.minY - live.minY } ?? 0)
                 .background(HostWindowFinder(window: window))
                 .onChange(of: live, initial: true) { _, frame in
-                    if releasing, let shown, !Self.same(frame, shown.frame) { return }
+                    // The split view's sidebar closing for full screen, or
+                    // opening again with the controls (RootView), is a new
+                    // area, not the controls nudging this one: lay out for it.
+                    let sidebarMoved = shown.map { Self.sidebarMoved(frame, $0.frame) } ?? false
+                    if releasing, let shown, !Self.same(frame, shown.frame), !sidebarMoved { return }
                     releasing = false
                     if !hidden {
                         record(frame)
@@ -78,6 +84,8 @@ struct HoldStillWhileHidden: ViewModifier {
                         // The window changed size with the controls hidden (a
                         // rotation, a fold): hold the new area, so the top
                         // still fills (fillsTop) rather than leaving the band.
+                        record(frame)
+                    } else if sidebarMoved {
                         record(frame)
                     }
                 }
@@ -132,6 +140,16 @@ struct HoldStillWhileHidden: ViewModifier {
 
     private func record(_ frame: CGRect) {
         shown = Snapshot(frame: frame, window: window.size, layout: layout, windowTop: window.safeTop)
+    }
+
+    /// The least change in width that a sidebar coming or going makes (the
+    /// split view's sidebar is 320 pt or more), well above what hiding the
+    /// controls does (iPhone Duo's toolbar strip, under 100 pt).
+    static let sidebarWidthChange: CGFloat = 200
+
+    /// Whether the area's width changed by a sidebar's.
+    static func sidebarMoved(_ a: CGRect, _ b: CGRect) -> Bool {
+        abs(a.width - b.width) >= sidebarWidthChange
     }
 
     private static func same(_ a: CGRect, _ b: CGRect) -> Bool {

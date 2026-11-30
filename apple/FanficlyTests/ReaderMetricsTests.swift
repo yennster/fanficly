@@ -191,6 +191,18 @@ final class HiddenControlsFrameTests: XCTestCase {
         XCTAssertEqual(landscape.maxY, 332, "the foot stays put")
     }
 
+    func test_theSidebarClosing_isANewArea_theDuosStripIsNot() {
+        // iPad landscape: the sidebar (320 pt) closes for full screen.
+        let besideSidebar = CGRect(x: 320, y: 74, width: 860, height: 746)
+        let alone = CGRect(x: 0, y: 74, width: 1180, height: 746)
+        XCTAssertTrue(HoldStillWhileHidden.sidebarMoved(alone, besideSidebar))
+        XCTAssertTrue(HoldStillWhileHidden.sidebarMoved(besideSidebar, alone), "and opening again")
+        // iPhone Duo: the toolbar strip emptying is held, not followed.
+        let besideStrip = CGRect(x: 0, y: 0, width: 434, height: 900)
+        let stripEmpty = CGRect(x: 0, y: 0, width: 500, height: 900)
+        XCTAssertFalse(HoldStillWhileHidden.sidebarMoved(stripEmpty, besideStrip))
+    }
+
     func test_aPageAlreadyAtTheTop_staysPut() {
         // iPhone Duo folded: the bar is a strip at the side, nothing on top.
         let up = CGRect(x: 0, y: 0, width: 434, height: 900)
