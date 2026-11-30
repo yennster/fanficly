@@ -52,6 +52,12 @@ final class ReaderLayoutTests: XCTestCase {
         // won't open (see openNewProfilePrompt). Only there: full screen
         // checks no button is left.
         if name.contains("test_keyboard") { arguments.append("-demoNewProfileButton") }
+        // Page number in full screen off: full screen drops the footer too.
+        if name.contains("WithoutPageNumber") {
+            for device in ["phone", "pad", "mac"] {
+                arguments += ["-reader.fullScreenPageNumber.\(device)", "<false/>"]
+            }
+        }
         app.launchArguments = arguments
         #if !targetEnvironment(macCatalyst)
         XCUIDevice.shared.orientation = .portrait
@@ -306,6 +312,49 @@ final class ReaderLayoutTests: XCTestCase {
         }
         systemBack.tap()
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 8), "Back returned to Search")
+    }
+
+    func test_fullScreenWithoutPageNumber_runsToTheBottom() throws {
+        // Page number in full screen off: hiding the controls takes the page
+        // footer away as well, and the page grows into its room, so the text
+        // runs from the top of the screen to the bottom (keeping its place).
+        let footer = openReader()
+        turnToMiddlePage(footer)
+        let bar = footer.frame
+        let words = try XCTUnwrap(openingWords(try storyTexts(above: bar)), "text on the page")
+        let spread = page(footer)?.isSpread == true
+        let pageNumber = app.descendants(matching: .any).matching(identifier: "reader.pageNumber").firstMatch
+        let middle = CGPoint(x: bar.midX, y: bar.minY - 200)
+        tap(middle)
+        XCTAssertTrue(waitForAbsence(footer), "the controls hid")
+        settle()
+        capture("16-full-screen-no-page-number")
+        XCTAssertFalse(pageNumber.exists, "the page number is off")
+        // Across the pages on screen now (full screen can close a sidebar and
+        // widen them), down to where the footer ended.
+        let pages = pageFrames()
+        let area = pages.isEmpty ? CGRect(x: bar.minX, y: bar.maxY, width: bar.width, height: 1)
+            : CGRect(x: pages.map(\.minX).min()!, y: bar.maxY,
+                     width: pages.map(\.maxX).max()! - pages.map(\.minX).min()!, height: 1)
+        let widened = area.width > bar.width + 1
+        let hidden = try storyTexts(above: area)
+        XCTAssertEqual(openingWords(hidden), words, "hiding the controls lost the place")
+        // The pages reach into the footer's room: their frames end a page
+        // margin above where it ended, not above where it began.
+        let pageBottom = pages.map(\.maxY).max() ?? 0
+        XCTAssertGreaterThanOrEqual(pageBottom, bar.maxY - pageMargin - 2,
+                                    "the page stops \(bar.maxY - pageBottom) pt above the bottom (footer was \(bar))")
+        let hiddenSpread = widened
+            ? hidden.contains { $0.frame.maxX < area.midX } && hidden.contains { $0.frame.minX > area.midX }
+            : spread
+        assertPagesFull(hidden, endingAt: bar.maxY, spread: hiddenSpread, across: area, "full screen, no page number")
+        try assertTextStaysOnItsPage("full screen, no page number")
+        tap(CGPoint(x: area.midX, y: middle.y))
+        XCTAssertTrue(footer.waitForExistence(timeout: 5), "the controls came back, with the footer")
+        settle()
+        capture("17-no-page-number-controls-back")
+        XCTAssertEqual(openingWords(try storyTexts(above: footer.frame)), words, "showing the controls lost the place")
+        try assertPageLayout(footer, "after full screen without the page number")
     }
 
     func test_scrollingFullScreen_runsEdgeToEdge() throws {

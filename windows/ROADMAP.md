@@ -127,6 +127,13 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 - **Done when:** a reader UI test hides the controls, finds no toolbar button and the page number, checks the page kept its first words and grew into the bar's room, and taps the middle third to bring the controls back.
 - **Touches:** `windows/src/Fanficly.App/Views/Reader/ReaderView.Chrome.cs`, `ReaderView.cs`, `ReaderView.Pages.cs`, `windows/tests/Fanficly.UITests/`.
 
+### RM-130 — Page number in full screen, with a switch to turn it off
+- **Status:** open · **Size:** S · **Validation:** windows
+- **Why:** Ports the Apple app's "Page number in full screen" reader setting (on by default, per device). On, full screen keeps the page footer's room with only the page number in it, as Apple Books does (RM-123 brings that here). Off, the footer goes with the other controls and page-by-page's pages take its room too, so the text runs from the top of the screen to the bottom, keeping the page's first words. The maintainer asked for it to read with nothing but the text on screen. Until RM-123 lands, the Windows reader already drops the whole footer in full screen, which is the "off" behavior.
+- **Scope:** With RM-123: a "Page number in full screen" toggle in page-by-page's reader settings (the Aa flyout and Settings → Reader), stored per device like the Apple app's `reader.fullScreenPageNumber`. Off, `RefreshChrome` leaves the footer out while the controls are hidden and the pages re-paginate for the taller area from their first words.
+- **Done when:** a reader UI test with the setting off hides the controls, finds no page number, and checks the page kept its first words and its text now ends near the bottom of the window.
+- **Touches:** `windows/src/Fanficly.App/Views/Reader/ReaderView.Chrome.cs`, `ReaderPrefs.cs`, `Views/Settings/ReaderSettingsScreen.cs`, `windows/tests/Fanficly.UITests/`.
+
 ### RM-124 — Volume buttons turn pages
 - **Status:** claimed · **Size:** S · **Validation:** windows
 - **Why:** Ports the Apple app's RM-026 (#304). Many cheap page turners and rings only send volume keys in their camera/volume mode.

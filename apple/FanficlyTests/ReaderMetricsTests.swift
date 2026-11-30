@@ -196,6 +196,26 @@ final class HiddenControlsFrameTests: XCTestCase {
         let up = CGRect(x: 0, y: 0, width: 434, height: 900)
         XCTAssertEqual(HoldStillWhileHidden.filledTop(up, windowTop: 20), up)
     }
+
+    func test_withoutThePageNumber_growsDownIntoTheFootersRoom() {
+        // iPhone 17: the page to 790 pt over a 28 pt footer; with Page number
+        // in full screen off the footer goes and the area ends at 818 pt,
+        // above the home indicator.
+        let up = CGRect(x: 0, y: 116, width: 402, height: 674)
+        let filled = HoldStillWhileHidden.filledBottom(up, liveBottom: 818)
+        XCTAssertEqual(filled, CGRect(x: 0, y: 116, width: 402, height: 702))
+        // Both ends: the bar's room at the top and the footer's at the bottom.
+        let both = HoldStillWhileHidden.filledTop(filled, windowTop: 62)
+        XCTAssertEqual(both, CGRect(x: 0, y: 62, width: 402, height: 756))
+    }
+
+    func test_aShorterLiveArea_neverShrinksTheHeldFrame() {
+        // The footer still there (the setting on), or a moment's smaller area:
+        // the held frame keeps its foot.
+        let up = CGRect(x: 0, y: 116, width: 402, height: 674)
+        XCTAssertEqual(HoldStillWhileHidden.filledBottom(up, liveBottom: 790), up)
+        XCTAssertEqual(HoldStillWhileHidden.filledBottom(up, liveBottom: 700), up)
+    }
 }
 
 /// Page-by-page's page height: pages fill the page area on screen, shrink at
