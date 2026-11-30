@@ -220,6 +220,17 @@ final class PageAreaTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.pageHeight, 700)
     }
 
+    func test_theSidebarClosingInFullScreen_keepsTheControlsUpHeight() {
+        // iPad in landscape: full screen closes the sidebar, a new width.
+        // One page or two stays decided on the controls-up height.
+        var tracker = PageAreaTracker()
+        tracker.reset(to: 700, controlsUp: true)
+        tracker.observe(784, controlsUp: false)
+        tracker.newWidth(784)
+        XCTAssertEqual(tracker.pageHeight, 784)
+        XCTAssertEqual(tracker.spreadDecisionHeight, 700)
+    }
+
     func test_hidingTheControls_growsPagesToFillTheScreen() {
         // Pages used to stay at the controls-up height, leaving the controls'
         // room blank at the foot of every page while they were hidden.

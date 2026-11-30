@@ -273,6 +273,13 @@ final class ReaderLayoutTests: XCTestCase {
         let hostItems = app.buttons.matching(NSPredicate(
             format: "label IN {'Save to Library', 'Remove from Library'}"))
         let pageNumber = app.descendants(matching: .any).matching(identifier: "reader.pageNumber").firstMatch
+        // The split view's sidebar button (iPad, an unfolded iPhone Duo),
+        // removed by RootView in full screen.
+        let sidebarToggle = app.buttons.matching(NSPredicate(
+            format: "identifier == 'ToggleSidebar' OR label IN {'Show Sidebar', 'Hide Sidebar'}"))
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertGreaterThan(sidebarToggle.count, 0, "the sidebar button, with the controls up")
+        }
         XCTAssertTrue(systemBack.exists, "the system back button, with the controls up")
         XCTAssertTrue(readerItems.exists, "the reader's toolbar items, with the controls up")
         XCTAssertFalse(pageNumber.exists, "the bare page number only shows in full screen")
@@ -284,9 +291,13 @@ final class ReaderLayoutTests: XCTestCase {
             if round == 1 { capture("10-full-screen-only-the-page") }
             XCTAssertFalse(readerItems.exists, "round \(round): full screen hides the reader's items")
             XCTAssertEqual(hostItems.count, 0, "round \(round): full screen hides the work page's items")
+            XCTAssertEqual(sidebarToggle.count, 0, "round \(round): full screen hides the sidebar button")
             XCTAssertFalse(app.buttons["reader.fullScreenBack"].exists, "round \(round): no back arrow stays behind")
             XCTAssertTrue(pageNumber.exists, "round \(round): full screen keeps the page number")
-            tap(middle)
+            // Where the page is now: closing the sidebar can widen it.
+            let pages = pageFrames()
+            tap(pages.isEmpty ? middle
+                : CGPoint(x: (pages.map(\.minX).min()! + pages.map(\.maxX).max()!) / 2, y: middle.y))
             XCTAssertTrue(footer.waitForExistence(timeout: 8), "round \(round): a tap brought the controls back")
             XCTAssertTrue(systemBack.waitForExistence(timeout: 8), "round \(round): the toolbar came back with its back button")
             XCTAssertTrue(readerItems.waitForExistence(timeout: 8), "round \(round): the toolbar came back with its items")
@@ -492,7 +503,19 @@ final class ReaderLayoutTests: XCTestCase {
             XCTAssertEqual(pageNumber.frame.midY, bar.midY, accuracy: 2,
                            "\(context): the footer's room changed in full screen", file: file, line: line)
         }
-        let hidden = try storyTexts(above: bar)
+        // Full screen closes a sidebar beside the reader (RootView), so the
+        // page can widen into its room, and a page that widens enough becomes
+        // a spread: read the text across the pages now on screen, not only
+        // where the controls-up footer was.
+        let shownPages = pageFrames()
+        let area = shownPages.isEmpty ? bar
+            : CGRect(x: shownPages.map(\.minX).min()!, y: bar.minY,
+                     width: shownPages.map(\.maxX).max()! - shownPages.map(\.minX).min()!, height: bar.height)
+        let widened = area.width > bar.width + 1
+        let hidden = try storyTexts(above: area)
+        let hiddenSpread = widened
+            ? hidden.contains { $0.frame.maxX < area.midX } && hidden.contains { $0.frame.minX > area.midX }
+            : spread
         XCTAssertEqual(openingWords(hidden), words, "\(context): hiding the controls lost the place",
                        file: file, line: line)
         let topHidden = hidden.map(\.frame.minY).min() ?? bar.minY
@@ -503,10 +526,12 @@ final class ReaderLayoutTests: XCTestCase {
                                         "\(context): the page didn't take the bar's room (text top \(topBefore) → \(topHidden))",
                                         file: file, line: line)
         }
-        assertPagesFull(hidden, endingAt: bar.minY, spread: spread,
-                        across: bar, "\(context), full screen", file: file, line: line)
+        assertPagesFull(hidden, endingAt: bar.minY, spread: hiddenSpread,
+                        across: area, "\(context), full screen", file: file, line: line)
         try assertTextStaysOnItsPage("\(context), full screen", file: file, line: line)
-        tap(middle)
+        // The middle of the page as it is now: once widened, the controls-up
+        // middle can sit on the right page, where a tap turns it.
+        tap(CGPoint(x: area.midX, y: middle.y))
         XCTAssertTrue(footer.waitForExistence(timeout: 8), "\(context): the controls came back", file: file, line: line)
         settle()
         capture(screenshots.shown)
