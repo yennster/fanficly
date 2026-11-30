@@ -495,7 +495,9 @@ final class ReaderLayoutTests: XCTestCase {
         assertPagesFull(hidden, endingAt: bar.minY, spread: hiddenSpread,
                         across: area, "\(context), full screen", file: file, line: line)
         try assertTextStaysOnItsPage("\(context), full screen", file: file, line: line)
-        tap(middle)
+        // The middle of the page as it is now: once widened, the controls-up
+        // middle can sit on the right page, where a tap turns it.
+        tap(CGPoint(x: area.midX, y: middle.y))
         XCTAssertTrue(footer.waitForExistence(timeout: 5), "\(context): the controls came back", file: file, line: line)
         settle()
         capture(screenshots.shown)
