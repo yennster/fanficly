@@ -278,8 +278,8 @@ final class ReaderLayoutTests: XCTestCase {
         XCTAssertFalse(pageNumber.exists, "the bare page number only shows in full screen")
         for round in 1...2 {
             tap(middle)
-            XCTAssertTrue(waitForAbsence(footer), "round \(round): the controls hid")
-            XCTAssertTrue(waitForAbsence(systemBack), "round \(round): full screen hides the system back button")
+            XCTAssertTrue(waitForAbsence(footer, timeout: 8), "round \(round): the controls hid")
+            XCTAssertTrue(waitForAbsence(systemBack, timeout: 8), "round \(round): full screen hides the system back button")
             settle()
             if round == 1 { capture("10-full-screen-only-the-page") }
             XCTAssertFalse(readerItems.exists, "round \(round): full screen hides the reader's items")
@@ -287,10 +287,10 @@ final class ReaderLayoutTests: XCTestCase {
             XCTAssertFalse(app.buttons["reader.fullScreenBack"].exists, "round \(round): no back arrow stays behind")
             XCTAssertTrue(pageNumber.exists, "round \(round): full screen keeps the page number")
             tap(middle)
-            XCTAssertTrue(footer.waitForExistence(timeout: 5), "round \(round): a tap brought the controls back")
-            XCTAssertTrue(systemBack.waitForExistence(timeout: 5), "round \(round): the toolbar came back with its back button")
-            XCTAssertTrue(readerItems.waitForExistence(timeout: 5), "round \(round): the toolbar came back with its items")
-            XCTAssertTrue(waitForAbsence(pageNumber), "round \(round): the bare page number went with full screen")
+            XCTAssertTrue(footer.waitForExistence(timeout: 8), "round \(round): a tap brought the controls back")
+            XCTAssertTrue(systemBack.waitForExistence(timeout: 8), "round \(round): the toolbar came back with its back button")
+            XCTAssertTrue(readerItems.waitForExistence(timeout: 8), "round \(round): the toolbar came back with its items")
+            XCTAssertTrue(waitForAbsence(pageNumber, timeout: 10), "round \(round): the bare page number went with full screen")
             settle()
         }
         systemBack.tap()
@@ -307,23 +307,42 @@ final class ReaderLayoutTests: XCTestCase {
         app.launch()
         let items = openReader(pageByPage: false)
         // Scroll into the story (past the title page's links) so text fills
-        // the screen top to bottom, then tap it for full screen.
-        app.swipeUp()
-        settle()
+        // the screen top to bottom, then tap it for full screen. A slow swipe,
+        // and a wait for the text to stop moving: a tap on a scroll that's
+        // still gliding only stops it, leaving the controls up.
+        app.swipeUp(velocity: .slow)
         let window = app.windows.firstMatch.frame
         let screen = CGRect(x: window.minX, y: window.maxY, width: window.width, height: 0)
+        try waitForTextToStop(above: screen)
         // A paragraph well clear of the bars, to see whether the text moves.
         let marker = try XCTUnwrap(try storyTexts(above: screen)
             .filter { $0.frame.minY > window.minY + 150 && $0.text.count > 40 }
             .min { $0.frame.minY < $1.frame.minY }, "story text on screen")
         tap(CGPoint(x: window.midX, y: window.midY))
-        XCTAssertTrue(waitForAbsence(items), "full screen")
-        settle()
+        XCTAssertTrue(waitForAbsence(items, timeout: 8), "full screen")
+        try waitForTextToStop(above: screen)
         capture("11-continuous-full-screen")
         let same = try storyTexts(above: screen).first { $0.text == marker.text }
         XCTAssertEqual(same?.frame.minY ?? -1, marker.frame.minY, accuracy: 1, "hiding the controls moved the text")
         tap(CGPoint(x: window.midX, y: window.midY))
-        XCTAssertTrue(items.waitForExistence(timeout: 5), "the controls came back")
+        XCTAssertTrue(items.waitForExistence(timeout: 8), "the controls came back")
+    }
+
+    /// Waits until the scrolling modes' text holds still: two looks 0.5 s
+    /// apart find the same first paragraph at the same place.
+    private func waitForTextToStop(above bar: CGRect, timeout: TimeInterval = 10) throws {
+        func top() throws -> String? {
+            try storyTexts(above: bar).min { $0.frame.minY < $1.frame.minY }
+                .map { "\($0.text.prefix(40))@\(Int($0.frame.minY))" }
+        }
+        var last = try top()
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            usleep(500_000)
+            let now = try top()
+            if now == last { return }
+            last = now
+        }
     }
 
     // MARK: - Navigation
@@ -370,7 +389,13 @@ final class ReaderLayoutTests: XCTestCase {
     /// chapter heading) nor its last (which may be short).
     private func turnToMiddlePage(_ footer: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         for _ in 0..<10 {
-            if let page = page(footer), page.first >= 3, page.last < page.total { return }
+            if let page = page(footer), page.first >= 3, page.last < page.total {
+                // The label changes as the turn starts: wait for the page to
+                // come to rest, or the next tap can land mid-turn and stop it
+                // instead of hiding the controls.
+                settle()
+                return
+            }
             let before = footer.label
             let bar = footer.frame
             tap(CGPoint(x: bar.minX + bar.width * 0.9, y: bar.minY - 120))  // the turn-forward third
@@ -453,7 +478,7 @@ final class ReaderLayoutTests: XCTestCase {
         // The middle third of the page shows or hides the controls.
         let middle = CGPoint(x: bar.midX, y: bar.minY - 200)
         tap(middle)
-        XCTAssertTrue(waitForAbsence(footer), "\(context): the controls hid", file: file, line: line)
+        XCTAssertTrue(waitForAbsence(footer, timeout: 8), "\(context): the controls hid", file: file, line: line)
         settle()
         capture(screenshots.hidden)
         XCTAssertTrue(pageNumber.exists, "\(context): full screen shows the page number", file: file, line: line)
@@ -476,7 +501,7 @@ final class ReaderLayoutTests: XCTestCase {
                         across: bar, "\(context), full screen", file: file, line: line)
         try assertTextStaysOnItsPage("\(context), full screen", file: file, line: line)
         tap(middle)
-        XCTAssertTrue(footer.waitForExistence(timeout: 5), "\(context): the controls came back", file: file, line: line)
+        XCTAssertTrue(footer.waitForExistence(timeout: 8), "\(context): the controls came back", file: file, line: line)
         settle()
         capture(screenshots.shown)
         XCTAssertEqual(openingWords(try storyTexts(above: footer.frame)), words,
@@ -700,9 +725,32 @@ final class ReaderLayoutTests: XCTestCase {
         try? shot.pngRepresentation.write(to: URL(fileURLWithPath: (folder as NSString).appendingPathComponent("\(name).png")))
     }
 
-    /// Pagination, the page-height settle (0.6 s) and the page turn's animation.
-    private func settle() {
-        usleep(1_500_000)
+    /// Waits for the reader to come to rest before anything is measured or
+    /// tapped: the page-height settle (0.6 s) and the page turn's animation,
+    /// then until the page label (the footer's, or full screen's page number)
+    /// has held still for a second, so a page turn or a re-pagination still
+    /// landing (after a rotation, or the controls hiding or showing) is done.
+    /// A fixed pause was too short on a slow simulator: a tap that lands while
+    /// a page still moves stops it instead of toggling the controls, and text
+    /// read mid-re-pagination isn't the page's. Gives up after `timeout` and
+    /// leaves a label that never settles to the checks after it.
+    private func settle(timeout: TimeInterval = 12) {
+        usleep(800_000)
+        let label = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier IN {'reader.pageFooter', 'reader.pageNumber'}")).firstMatch
+        var last = label.exists ? label.label : nil
+        var stableSince = Date()
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            usleep(300_000)
+            let now = label.exists ? label.label : nil
+            if now != last {
+                last = now
+                stableSince = Date()
+            } else if Date().timeIntervalSince(stableSince) >= 1 {
+                return
+            }
+        }
     }
 }
 
@@ -760,24 +808,33 @@ final class NonReaderAccessibilityTests: XCTestCase {
         audit("settings")
         for page in 1...4 {
             app.swipeUp()
-            usleep(500_000)
+            app.waitForScrollToStop()
             audit("settings-\(page)")
         }
+    }
+
+    /// Settings → Theme & typography, from a fresh launch: its row is near
+    /// the top of Settings, so the test no longer has to find its way back
+    /// up the list after the audits above swiped down it (where it once
+    /// gave up, or tapped the row while the list still moved).
+    func test_readerSettings() throws {
+        open(tab: "settings", title: "Settings")
         let reader = app.buttons["Theme & typography"].firstMatch
-        // Back up the list until the row shows (the audit swiped down it,
-        // further on a short screen or a longer list).
-        for _ in 0..<8 where !reader.exists || !reader.isHittable { app.swipeDown() }
-        if reader.waitForExistence(timeout: 3) {
-            reader.tap()
-            usleep(1_000_000)
-            audit("reader-settings")
-            // The text-size row's −/+ buttons are icon-only.
-            for _ in 0..<6 where !app.buttons["Increase Text size"].exists { app.swipeUp() }
-            assertLabeled(["Decrease Text size", "Increase Text size"])
-            audit("reader-settings-sliders")
-        } else {
+        guard app.scrollUntilOnScreen(reader) else {
             XCTFail("Theme & typography row")
+            return
         }
+        reader.tap()
+        // Reader settings loads the voice list off the main thread, which
+        // can take a while on a cold simulator.
+        XCTAssertTrue(app.navigationBars["Reader"].waitForExistence(timeout: 15), "Theme & typography opened")
+        app.waitForScrollToStop()
+        audit("reader-settings")
+        // The text-size row's −/+ buttons are icon-only.
+        let increase = app.buttons["Increase Text size"].firstMatch
+        XCTAssertTrue(app.scrollUntilOnScreen(increase, maxSwipes: 12), "the text size row")
+        assertLabeled(["Decrease Text size", "Increase Text size"])
+        audit("reader-settings-sliders")
     }
 
     // MARK: - Helpers
@@ -794,11 +851,10 @@ final class NonReaderAccessibilityTests: XCTestCase {
         let bar = app.navigationBars[title]
         if !bar.waitForExistence(timeout: 8) {
             let row = app.staticTexts[title].firstMatch
-            for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
-            if row.exists { row.tap() }
+            if app.scrollUntilOnScreen(row) { row.tap() }
         }
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "the \(title) screen", file: file, line: line)
-        usleep(1_000_000)
+        app.waitForScrollToStop()
     }
 
     /// Every one of these buttons is on screen, found by its spoken label.
@@ -941,8 +997,7 @@ final class WhatsNewScreenshotTests: XCTestCase {
         capture("whats-new-1-popup")
 
         let history = app.buttons["whatsNew.history"].firstMatch
-        for _ in 0..<4 where !(history.exists && history.isHittable) { app.swipeUp() }
-        if history.waitForExistence(timeout: 3) {
+        if app.scrollUntilOnScreen(history, maxSwipes: 4) {
             capture("whats-new-2-popup-end")
             history.tap()
             XCTAssertTrue(app.navigationBars["What's New"].waitForExistence(timeout: 5), "the history")
@@ -962,14 +1017,13 @@ final class WhatsNewScreenshotTests: XCTestCase {
         app.launch()
         if !app.navigationBars["Settings"].waitForExistence(timeout: 8) {
             let row = app.staticTexts["Settings"].firstMatch
-            for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
-            if row.exists { row.tap() }
+            if app.scrollUntilOnScreen(row) { row.tap() }
         }
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings")
         let whatsNew = app.buttons["What's New"].firstMatch
-        for _ in 0..<12 where !(whatsNew.exists && whatsNew.isHittable) { app.swipeUp() }
-        usleep(800_000)
+        let found = app.scrollUntilOnScreen(whatsNew, maxSwipes: 16)
         capture("whats-new-5-settings-row")
-        XCTAssertTrue(whatsNew.exists, "Settings → About → What's New")
+        XCTAssertTrue(found, "Settings → About → What's New")
     }
 
     private func capture(_ name: String) {
@@ -987,5 +1041,50 @@ final class WhatsNewScreenshotTests: XCTestCase {
         let folder = (repoRoot as NSString).appendingPathComponent("build/reader-layout-screenshots/\(device)")
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         try? shot.pngRepresentation.write(to: URL(fileURLWithPath: (folder as NSString).appendingPathComponent("\(name).png")))
+    }
+}
+
+extension XCUIApplication {
+    /// Whether `element` is on screen, clear of the bars at the window's top
+    /// and bottom edges, so a tap lands on it. Read from its frame: asking
+    /// `isHittable` of a list row scrolled off screen fails the test outright
+    /// ("Failed to determine hittability … Activation point invalid").
+    func isOnScreen(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        let window = windows.firstMatch.frame
+        guard !frame.isEmpty, !window.isEmpty else { return false }
+        let visible = window.insetBy(dx: 0, dy: min(120, window.height / 6))
+        return visible.contains(CGPoint(x: frame.midX, y: frame.midY))
+    }
+
+    /// Swipes the screen until `element` is on screen (`upward` swipes move
+    /// down the list), looking after each swipe once the list has stopped
+    /// moving and its new rows have had time to appear, instead of counting
+    /// swipes and looking once. Returns whether it got there.
+    @discardableResult
+    func scrollUntilOnScreen(_ element: XCUIElement, upward: Bool = true, maxSwipes: Int = 10) -> Bool {
+        if element.waitForExistence(timeout: 2), isOnScreen(element) { return true }
+        for _ in 0..<maxSwipes {
+            if upward { swipeUp() } else { swipeDown() }
+            waitForScrollToStop()
+            if element.waitForExistence(timeout: 2), isOnScreen(element) { return true }
+        }
+        return false
+    }
+
+    /// Waits for a swiped list to stop gliding: XCUITest only waits for the
+    /// app to go idle, which a deceleration doesn't hold up. Two looks 0.4 s
+    /// apart find the first cell (or text) at the same place, or 5 s pass.
+    func waitForScrollToStop(timeout: TimeInterval = 5) {
+        let marker = cells.count > 0 ? cells.firstMatch : staticTexts.firstMatch
+        var last = marker.exists ? marker.frame : .null
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            usleep(400_000)
+            let now = marker.exists ? marker.frame : .null
+            if now == last { return }
+            last = now
+        }
     }
 }
