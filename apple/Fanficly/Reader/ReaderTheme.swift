@@ -62,9 +62,12 @@ enum ReaderMetrics {
     /// were cut a line early and left up to two lines blank.
     /// However wide the Margins setting, `minimumGutter` stays clear on each
     /// side: at Full (100%) the text touched the screen's edges.
+    /// `gutters` is how many sides keep it: a page of a two-page spread keeps
+    /// it only on its outer side, since the spread's gutter is already blank
+    /// room between the pages.
     static func textColumnWidth(containerWidth: CGFloat, widthPercent: Double,
-                                fontSize: Double, limitLineLength: Bool) -> CGFloat {
-        let room = max(0, containerWidth - 2 * minimumGutter)
+                                fontSize: Double, limitLineLength: Bool, gutters: Int = 2) -> CGFloat {
+        let room = max(0, containerWidth - CGFloat(gutters) * minimumGutter)
         let column = min(containerWidth * CGFloat(widthPercent / 100.0), room)
         guard limitLineLength else { return floor(column) }
         return floor(min(column, CGFloat(fontSize * maxLineLengthEm)))
@@ -83,13 +86,29 @@ enum ReaderMetrics {
     /// margins had to clear the 84 pt column: 100 pt each side, the same
     /// width for every setting from 60% up.
     /// `leading` is the space before the text.
+    ///
+    /// `gutterSide` is the side of a two-page spread's page that faces the
+    /// other page. The spread's gutter (56 pt at least, on iPhone Duo's fold)
+    /// is blank room already, so the text keeps `minimumGutter` only on the
+    /// outer side: still centred while that fits, and at Full (100%) running
+    /// up to the gutter. Keeping it on both sides too put 88 pt between the
+    /// pages' text at Full.
     static func textColumnPlacement(containerWidth: CGFloat, widthPercent: Double, fontSize: Double,
                                     limitLineLength: Bool, reservedLeading: CGFloat = 0,
-                                    reservedTrailing: CGFloat = 0) -> (leading: CGFloat, width: CGFloat) {
+                                    reservedTrailing: CGFloat = 0,
+                                    gutterSide: HorizontalEdge? = nil) -> (leading: CGFloat, width: CGFloat) {
         let free = max(0, containerWidth - reservedLeading - reservedTrailing)
         let width = textColumnWidth(containerWidth: free, widthPercent: widthPercent,
-                                    fontSize: fontSize, limitLineLength: limitLineLength)
-        return (reservedLeading + (free - width) / 2, width)
+                                    fontSize: fontSize, limitLineLength: limitLineLength,
+                                    gutters: gutterSide == nil ? 2 : 1)
+        let centred = (free - width) / 2
+        let leading: CGFloat
+        switch gutterSide {
+        case nil:       leading = centred
+        case .trailing: leading = max(centred, min(minimumGutter, free - width))
+        case .leading:  leading = max(0, min(centred, free - width - minimumGutter))
+        }
+        return (reservedLeading + leading, width)
     }
 
     static let maxLineLengthEm: Double = 40

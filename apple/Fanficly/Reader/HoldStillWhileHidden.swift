@@ -28,6 +28,16 @@ import UIKit
 /// going doesn't move it. Page-by-page measures its pages for the taller area
 /// and re-paginates keeping the page's first words (PageAreaTracker).
 ///
+/// With `fillsSideColumn` (page-by-page's two-page spread), hidden controls
+/// give the page iPhone Duo's side column too: the status bar and toolbar
+/// strip down one side, a safe-area inset the spread keeps clear of with
+/// them up (RunUnderSideColumn only runs one page under it). The held frame
+/// reaches over the column to the window's edge, so the open book is laid out
+/// on the whole display, its pages as wide as the fold allows, instead of
+/// leaving the column's band blank on one side and the same band on the
+/// other (the pages are centred on the fold). The page area changes width
+/// with the controls the way it does when the sidebar closes.
+///
 /// Showing the controls brings the status bar back a layout pass or two after
 /// `hidden` turns false, so the hold lasts until the area is the controls-up
 /// one again (or `releaseTimeout` passes), or the page would slide.
@@ -40,6 +50,9 @@ struct HoldStillWhileHidden: ViewModifier {
     var fillsTop: Bool = false
     /// Whether RootView closed the sidebar for full screen (see above).
     var sidebarClosed: Bool = false
+    /// Whether the content takes iPhone Duo's side column while the controls
+    /// are hidden (see above).
+    var fillsSideColumn: Bool = false
 
     @State private var window = HostWindow()
     /// The content's frame (global) with the controls up, and what it was
@@ -59,6 +72,12 @@ struct HoldStillWhileHidden: ViewModifier {
         /// The window's top safe area with the controls up: where the status
         /// bar (or the sensor housing) ends.
         var windowTop: CGFloat
+        /// The window's side safe areas with the controls up, and whether its
+        /// height is compact (RunUnderSideColumn.columnEdges reads iPhone
+        /// Duo's side column from these).
+        var windowLeft: CGFloat = 0
+        var windowRight: CGFloat = 0
+        var compactHeight = false
     }
 
     static let releaseTimeout: Duration = .milliseconds(500)
@@ -126,6 +145,9 @@ struct HoldStillWhileHidden: ViewModifier {
                             // controls-up frame was recorded.
                             shown?.window = window.size
                             shown?.windowTop = window.safeTop
+                            shown?.windowLeft = window.safeLeft
+                            shown?.windowRight = window.safeRight
+                            shown?.compactHeight = window.compactHeight
                         }
                         return
                     }
@@ -156,8 +178,29 @@ struct HoldStillWhileHidden: ViewModifier {
             frame.origin.x = widened.x
             frame.size.width = widened.width
         }
-        guard hidden, fillsTop else { return frame }
+        guard hidden else { return frame }
+        if fillsSideColumn {
+            frame = Self.filledSides(frame, window: shown.window, left: shown.windowLeft, right: shown.windowRight,
+                                     isPhone: UIDevice.current.userInterfaceIdiom == .phone,
+                                     compactHeight: shown.compactHeight)
+        }
+        guard fillsTop else { return frame }
         return Self.filledTop(frame, windowTop: shown.windowTop)
+    }
+
+    /// `frame` widened over iPhone Duo's side column to the window's edge,
+    /// on a side where it stops at the column (`left`/`right` are the
+    /// window's side safe areas with the controls up). Any other inset (an
+    /// iPhone's sensor housing in landscape, a sidebar) stays.
+    nonisolated static func filledSides(_ frame: CGRect, window: CGSize, left: CGFloat, right: CGFloat,
+                            isPhone: Bool, compactHeight: Bool) -> CGRect {
+        let edges = RunUnderSideColumn.columnEdges(EdgeInsets(top: 0, leading: left, bottom: 0, trailing: right),
+                                                   isPhone: isPhone, compactHeight: compactHeight)
+        var minX = frame.minX
+        var maxX = frame.maxX
+        if edges.contains(.leading), abs(minX - left) < 1 { minX = 0 }
+        if edges.contains(.trailing), abs(maxX - (window.width - right)) < 1 { maxX = window.width }
+        return CGRect(x: minX, y: frame.minY, width: maxX - minX, height: frame.height)
     }
 
     /// `frame` grown upward to `windowTop` (`minimumTop` at least) when it
@@ -169,7 +212,9 @@ struct HoldStillWhileHidden: ViewModifier {
 
     private func record(_ frame: CGRect) {
         widened = nil
-        shown = Snapshot(frame: frame, window: window.size, layout: layout, windowTop: window.safeTop)
+        shown = Snapshot(frame: frame, window: window.size, layout: layout, windowTop: window.safeTop,
+                         windowLeft: window.safeLeft, windowRight: window.safeRight,
+                         compactHeight: window.compactHeight)
     }
 
     private static func same(_ a: CGRect, _ b: CGRect) -> Bool {
@@ -187,6 +232,11 @@ struct HoldStillWhileHidden: ViewModifier {
     var size: CGSize { window?.bounds.size ?? .zero }
     /// The window's top safe area (the status bar's or sensor housing's).
     var safeTop: CGFloat { window?.safeAreaInsets.top ?? 0 }
+    /// The window's side safe areas (iPhone Duo's side column, a landscape
+    /// iPhone's sensor housing).
+    var safeLeft: CGFloat { window?.safeAreaInsets.left ?? 0 }
+    var safeRight: CGFloat { window?.safeAreaInsets.right ?? 0 }
+    var compactHeight: Bool { window?.traitCollection.verticalSizeClass == .compact }
 }
 
 private struct HostWindowFinder: UIViewRepresentable {
