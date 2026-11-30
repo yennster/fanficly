@@ -572,8 +572,12 @@ struct ReaderView: View {
                                        fillsTop: mode == .pageByPage && !duoBookLayout,
                                        fillsBottom: mode == .pageByPage && !fullScreenPageNumber,
                                        sidebarClosed: statusBar?.sidebarClosed ?? false))
-        // Floating narration controls when "Listen" is active.
-        .safeAreaInset(edge: .bottom) {
+        // Floating narration controls when "Listen" is active. With the page
+        // footer dropped for full screen, no spacing either: an empty inset
+        // still kept the system's default spacing (8 pt) above the bottom.
+        .safeAreaInset(edge: .bottom,
+                       spacing: mode == .pageByPage && isUIMinimized && !fullScreenPageNumber
+                                && !speech.isActive ? 0 : nil) {
             Group {
                 if speech.isActive {
                     narrationBar(fg: fg, bg: bg)
