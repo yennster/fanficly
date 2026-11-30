@@ -283,9 +283,17 @@ final class ReaderLayoutTests: XCTestCase {
         XCTAssertTrue(systemBack.exists, "the system back button, with the controls up")
         XCTAssertTrue(readerItems.exists, "the reader's toolbar items, with the controls up")
         XCTAssertFalse(pageNumber.exists, "the bare page number only shows in full screen")
+        // The middle of the pages as they are now: the page area can shift
+        // between rounds (iPhone Duo's strip, a sidebar closing), and a tap
+        // left where it was can fall in a turn zone and turn the page instead.
+        func pageMiddle() -> CGPoint {
+            let pages = pageFrames()
+            return pages.isEmpty ? middle
+                : CGPoint(x: (pages.map(\.minX).min()! + pages.map(\.maxX).max()!) / 2, y: middle.y)
+        }
         for round in 1...2 {
-            tap(middle)
-            XCTAssertTrue(waitForAbsence(footer, timeout: 8), "round \(round): the controls hid")
+            tap(pageMiddle())
+            XCTAssertTrue(waitForAbsence(footer, timeout: 8), "round \(round): the controls hid (\(footer.exists ? footer.label : ""))")
             XCTAssertTrue(waitForAbsence(systemBack, timeout: 8), "round \(round): full screen hides the system back button")
             settle()
             if round == 1 { capture("10-full-screen-only-the-page") }
@@ -295,9 +303,7 @@ final class ReaderLayoutTests: XCTestCase {
             XCTAssertFalse(app.buttons["reader.fullScreenBack"].exists, "round \(round): no back arrow stays behind")
             XCTAssertTrue(pageNumber.exists, "round \(round): full screen keeps the page number")
             // Where the page is now: closing the sidebar can widen it.
-            let pages = pageFrames()
-            tap(pages.isEmpty ? middle
-                : CGPoint(x: (pages.map(\.minX).min()! + pages.map(\.maxX).max()!) / 2, y: middle.y))
+            tap(pageMiddle())
             XCTAssertTrue(footer.waitForExistence(timeout: 8), "round \(round): a tap brought the controls back")
             XCTAssertTrue(systemBack.waitForExistence(timeout: 8), "round \(round): the toolbar came back with its back button")
             XCTAssertTrue(readerItems.waitForExistence(timeout: 8), "round \(round): the toolbar came back with its items")
