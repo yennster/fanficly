@@ -103,10 +103,17 @@ struct RootView: View {
     /// Closes the sidebar for the reader's full screen and puts it back
     /// after (see `innerBody`).
     private func fitSidebarToFullScreen() {
-        guard horizontalSizeClass == .regular else { return }
+        // Compact, there's no sidebar beside the reader: what was saved waits
+        // for regular width, and the reader holds its page as usual.
+        guard horizontalSizeClass == .regular else {
+            statusBar.sidebarClosed = false
+            return
+        }
         if statusBar.hidden {
-            guard sidebarBeforeFullScreen == nil, columnVisibility != .detailOnly else { return }
-            sidebarBeforeFullScreen = columnVisibility
+            if sidebarBeforeFullScreen == nil {
+                guard columnVisibility != .detailOnly else { return }
+                sidebarBeforeFullScreen = columnVisibility
+            }
             statusBar.sidebarClosed = true
             columnVisibility = .detailOnly
         } else if let before = sidebarBeforeFullScreen {

@@ -79,7 +79,11 @@ struct HoldStillWhileHidden: ViewModifier {
                         y: held.map { $0.minY - live.minY } ?? 0)
                 .background(HostWindowFinder(window: window))
                 .onChange(of: live, initial: true) { _, frame in
+                    // Same window, new width: the sidebar closed. (A new
+                    // window size is a rotation or a fold, recorded below.)
                     if hidden, sidebarClosed, widened == nil, let shown,
+                       abs(shown.window.width - window.size.width) < 1,
+                       abs(shown.window.height - window.size.height) < 1,
                        abs(frame.width - shown.frame.width) >= 1 {
                         widened = (frame.minX, frame.width)
                         return
