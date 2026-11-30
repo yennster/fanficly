@@ -63,6 +63,12 @@ struct HoldStillWhileHidden: ViewModifier {
 
     static let releaseTimeout: Duration = .milliseconds(500)
 
+    /// The least a closing sidebar widens the area: a split view's sidebar
+    /// is 320 pt, 160 at the smallest interface zoom. Hiding the controls
+    /// moves it far less (a landscape iPhone's sensor housing, iPhone Duo's
+    /// toolbar strip).
+    static let sidebarMinimumWidth: CGFloat = 120
+
     /// The least room a filled top keeps above the page (the page adds its
     /// own margin) where the window reports no top safe area: an iPhone in
     /// landscape, a window with no status bar.
@@ -79,12 +85,15 @@ struct HoldStillWhileHidden: ViewModifier {
                         y: held.map { $0.minY - live.minY } ?? 0)
                 .background(HostWindowFinder(window: window))
                 .onChange(of: live, initial: true) { _, frame in
-                    // Same window, new width: the sidebar closed. (A new
+                    // Same window, wider by a sidebar: it closed. (A new
                     // window size is a rotation or a fold, recorded below.)
+                    // RootView also flags a sidebar that wasn't showing (an
+                    // iPhone in landscape), where the area only moves by the
+                    // controls' own nudges, which stay held.
                     if hidden, sidebarClosed, widened == nil, let shown,
                        abs(shown.window.width - window.size.width) < 1,
                        abs(shown.window.height - window.size.height) < 1,
-                       abs(frame.width - shown.frame.width) >= 1 {
+                       frame.width - shown.frame.width >= Self.sidebarMinimumWidth {
                         widened = (frame.minX, frame.width)
                         return
                     }
