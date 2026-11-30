@@ -328,7 +328,7 @@ final class ReaderLayoutTests: XCTestCase {
         tap(middle)
         XCTAssertTrue(waitForAbsence(footer), "the controls hid")
         settle()
-        capture("16-full-screen-no-page-number")
+        capture("18-full-screen-no-page-number")
         XCTAssertFalse(pageNumber.exists, "the page number is off")
         // Across the pages on screen now (full screen can close a sidebar and
         // widen them), down to where the footer ended.
@@ -352,7 +352,7 @@ final class ReaderLayoutTests: XCTestCase {
         tap(CGPoint(x: area.midX, y: middle.y))
         XCTAssertTrue(footer.waitForExistence(timeout: 5), "the controls came back, with the footer")
         settle()
-        capture("17-no-page-number-controls-back")
+        capture("19-no-page-number-controls-back")
         XCTAssertEqual(openingWords(try storyTexts(above: footer.frame)), words, "showing the controls lost the place")
         try assertPageLayout(footer, "after full screen without the page number")
     }

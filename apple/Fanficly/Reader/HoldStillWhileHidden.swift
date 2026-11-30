@@ -106,7 +106,11 @@ struct HoldStillWhileHidden: ViewModifier {
                         widened = (frame.minX, frame.width)
                         return
                     }
-                    if releasing, let shown, !Self.same(frame, shown.frame) { return }
+                    // With fillsBottom, a frame recorded while hidden (a
+                    // rotation) ends lower than the area with the footer
+                    // back, so only its top and sides must match.
+                    if releasing, let shown,
+                       !Self.same(frame, shown.frame, ignoringHeight: fillsBottom) { return }
                     releasing = false
                     if !hidden {
                         record(frame)
@@ -190,9 +194,9 @@ struct HoldStillWhileHidden: ViewModifier {
         shown = Snapshot(frame: frame, window: window.size, layout: layout, windowTop: window.safeTop)
     }
 
-    private static func same(_ a: CGRect, _ b: CGRect) -> Bool {
+    private static func same(_ a: CGRect, _ b: CGRect, ignoringHeight: Bool = false) -> Bool {
         abs(a.minX - b.minX) < 1 && abs(a.minY - b.minY) < 1
-            && abs(a.width - b.width) < 1 && abs(a.height - b.height) < 1
+            && abs(a.width - b.width) < 1 && (ignoringHeight || abs(a.height - b.height) < 1)
     }
 }
 
