@@ -38,9 +38,10 @@ struct ReaderView: View {
     @AppStorage(ReaderProfile.deviceKey("reader.spreadWidthPercent")) private var spreadWidthPercent: Double = ReaderSpread.defaultWidthPercent
     /// Page-by-page's top and bottom margin inside each page.
     @AppStorage(ReaderProfile.deviceKey("reader.pageMarginPt")) private var pageMarginPt: Double = ReaderMetrics.defaultPageMargin
-    /// Page-by-page's page number in full screen. Off, full screen drops the
-    /// page footer as well and the text runs to the bottom of the screen.
-    @AppStorage(ReaderProfile.deviceKey("reader.fullScreenPageNumber")) private var fullScreenPageNumber: Bool = true
+    /// Page-by-page's page number in full screen. Off (the default), full
+    /// screen drops the page footer as well and the text runs to the bottom
+    /// of the screen; on, the footer keeps its room with only the number.
+    @AppStorage(ReaderProfile.deviceKey("reader.fullScreenPageNumber")) private var fullScreenPageNumber: Bool = false
     // Keep the display awake while reading (like a video player), so the screen
     // doesn't dim/lock mid-page when you go a while without touching it.
     @AppStorage("reader.keepScreenAwake") private var keepScreenAwake: Bool = true

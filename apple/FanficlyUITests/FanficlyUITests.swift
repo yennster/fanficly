@@ -52,10 +52,13 @@ final class ReaderLayoutTests: XCTestCase {
         // won't open (see openNewProfilePrompt). Only there: full screen
         // checks no button is left.
         if name.contains("test_keyboard") { arguments.append("-demoNewProfileButton") }
-        // Page number in full screen off: full screen drops the footer too.
-        if name.contains("WithoutPageNumber") {
+        // Page number in full screen is off by default (full screen drops the
+        // footer too); the other full screen tests switch it on to check the
+        // footer's room holds the number. The WithoutPageNumber test keeps the
+        // default.
+        if !name.contains("WithoutPageNumber") {
             for device in ["phone", "pad", "mac"] {
-                arguments += ["-reader.fullScreenPageNumber.\(device)", "<false/>"]
+                arguments += ["-reader.fullScreenPageNumber.\(device)", "<true/>"]
             }
         }
         app.launchArguments = arguments
@@ -315,7 +318,7 @@ final class ReaderLayoutTests: XCTestCase {
     }
 
     func test_fullScreenWithoutPageNumber_runsToTheBottom() throws {
-        // Page number in full screen off: hiding the controls takes the page
+        // Page number in full screen off (the default): hiding the controls takes the page
         // footer away as well, and the page grows into its room, so the text
         // runs from the top of the screen to the bottom (keeping its place).
         let footer = openReader()
