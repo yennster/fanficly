@@ -294,7 +294,10 @@ final class ReaderLayoutTests: XCTestCase {
             XCTAssertEqual(sidebarToggle.count, 0, "round \(round): full screen hides the sidebar button")
             XCTAssertFalse(app.buttons["reader.fullScreenBack"].exists, "round \(round): no back arrow stays behind")
             XCTAssertTrue(pageNumber.exists, "round \(round): full screen keeps the page number")
-            tap(middle)
+            // Where the page is now: closing the sidebar can widen it.
+            let pages = pageFrames()
+            tap(pages.isEmpty ? middle
+                : CGPoint(x: (pages.map(\.minX).min()! + pages.map(\.maxX).max()!) / 2, y: middle.y))
             XCTAssertTrue(footer.waitForExistence(timeout: 5), "round \(round): a tap brought the controls back")
             XCTAssertTrue(systemBack.waitForExistence(timeout: 5), "round \(round): the toolbar came back with its back button")
             XCTAssertTrue(readerItems.waitForExistence(timeout: 5), "round \(round): the toolbar came back with its items")
