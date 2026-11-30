@@ -35,7 +35,7 @@ Servers or accounts of our own, ads, telemetry, a "trending" feed we'd have to s
 
 Each item is a heading `### RM-nnn — Title` followed by a `Status:` line the tooling reads. IDs are permanent: never renumber, never reuse. New ideas get the next free number.
 
-- **Status:** `open` (free to claim), `claimed` (an open PR or `roadmap/RM-nnn-*` branch exists; the PR is the claim, not this file), or `done`.
+- **Status:** `open` (free to claim), `claimed` (an open PR or `roadmap/RM-nnn-*` branch exists; the PR is the claim, not this file), `parked` (built, but held back from release by the maintainer; not free to claim), or `done`.
 - **Size:** `S` is about one file plus tests, `M` is a few files plus tests. Anything bigger must be split into new `S`/`M` items before it's started.
 - **Validation:** `unit` = fully provable by XCTest on a Mac or in CI. `mac` = also needs a person to look at it in a simulator, so say so in the PR. Agents on a Linux orb can't compile Swift, so every item is validated by CI on the PR.
 
@@ -252,7 +252,7 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line the t
 - **Windows counterpart:** already built (`JumpListService`).
 
 ### RM-031 — App Clip for shared work links (iPhone, iPad)
-- **Status:** done · **Size:** M · **Validation:** mac
+- **Status:** parked (built and merged: the app doesn't embed it until the maintainer puts it on the App Store; `AGENTS.md`, App Clip) · **Size:** M · **Validation:** mac
 - **Why:** Someone sent a fanficly.app work link should be able to read that one work without installing Fanficly first (#292).
 - **Scope:** The `FanficlyClip` target (`FanficlyClip/`, the app's own sources compiled with `APP_CLIP`): a `https://fanficly.app/works/<id>[?chapter=n]` link (`WorkLink`) opens the work in the app's reader behind the 17+ confirmation, with the "Get the full app" overlay; no library, account or follows. The installed app takes over the same links as universal links and, on its first launch, opens the work last read in the clip (`ClipHandoff`, through the app group). The website serves the link page and `apple-app-site-association`; `bin/app-clip.py` and the App Clip workflow set up the association file, capabilities and App Clip experiences.
 - **Done when:** `WorkLinkTests`; CI builds the clip and checks its size; a person opens a fanficly.app link on a device without Fanficly once a build with the clip is on TestFlight.
