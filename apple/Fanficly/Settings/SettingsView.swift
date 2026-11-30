@@ -10,6 +10,7 @@ struct SettingsView: View {
         case blockedTerms
         case contentPolicy
         case privacy
+        case whatsNew
     }
 
     @Environment(AuthState.self) private var auth
@@ -64,6 +65,7 @@ struct SettingsView: View {
             } footer: {
                 Text("Shows a progress bar and percentage on works you've started. Your reading position is always saved — this only hides the display.")
             }
+            NotificationsSettingsSection()
             Section("iCloud Sync") {
                 Toggle("Sync Library to iCloud", isOn: $iCloudSyncEnabled)
                     .onChange(of: iCloudSyncEnabled) { _, newValue in
@@ -233,11 +235,20 @@ struct SettingsView: View {
                     showingImporter = true
                 }
                 .disabled(isRestoring || isSyncing)
+                Button("Export Spreadsheet (CSV)…") {
+                    do {
+                        exportItem = ShareItem(url: try LibraryCSV.writeTemporaryFile(context: context))
+                        announce(String(localized: "The spreadsheet is ready to share."))
+                    } catch {
+                        fileAlert = .spreadsheetFailed
+                    }
+                }
             } header: {
                 Text("Library File")
             } footer: {
-                Text("Saves your library, reading progress, stats and settings as a file you can keep anywhere, or opens one from another device, including Fanficly for Windows. Importing adds the file's works to your library without moving reading progress backwards.")
+                Text("The library file saves your library, reading progress, stats and settings as a file you can keep anywhere, or opens one from another device, including Fanficly for Windows. Importing adds the file's works to your library without moving reading progress backwards. The spreadsheet lists every work with its AO3 link and details, for Numbers, Excel, Google Sheets or a reading tracker; it can't be imported back.")
             }
+            EPUBStorageSection()
             Section {
                 Toggle("Filter mature & explicit works", isOn: $filterMature)
                 NavigationLink("Hidden works", value: SettingsRoute.hiddenWorks)
@@ -253,6 +264,11 @@ struct SettingsView: View {
             }
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.shortVersionString)
+                // Every release's highlights (#422), the same text the
+                // pop-up after an update shows.
+                NavigationLink(value: SettingsRoute.whatsNew) {
+                    Label("What's New", systemImage: "sparkles")
+                }
                 Link(destination: URL(string: "https://github.com/yennster/fanficly")!) {
                     Label("Source on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
@@ -273,6 +289,9 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        // A widget, Spotlight or notification tap opens the reader over this
+        // tab, and its byline, series and tag links push these.
+        .workAndAuthorDestinations()
         .navigationDestination(for: SettingsRoute.self) { route in
             switch route {
             case .login:
@@ -287,6 +306,8 @@ struct SettingsView: View {
                 ContentPolicyView()
             case .privacy:
                 PrivacyTransparencyView()
+            case .whatsNew:
+                WhatsNewHistoryView()
             }
         }
         .onAppear {
@@ -378,6 +399,100 @@ struct SettingsView: View {
     }
 }
 
+/// Settings → Storage (#173): how much room the saved EPUB files take, and a
+/// button that removes them all. The saved chapter text stays, so every story
+/// still reads offline, still shows as Downloaded and still exports as EPUB
+/// (built from the text).
+struct EPUBStorageSection: View {
+    @Environment(\.modelContext) private var context
+    @State private var storage = WorkPersistence.EPUBStorage(count: 0, bytes: 0)
+    @State private var confirming = false
+    @State private var exporter = BulkEPUBExporter()
+    @State private var exportPlan: BulkEPUBExporter.Plan?
+
+    var body: some View {
+        Section {
+            LabeledContent("Saved EPUB files", value: Self.summary(storage))
+                .confirmationDialog(Self.exportTitle(exportPlan), isPresented: Binding(
+                    get: { exportPlan != nil }, set: { if !$0 { exportPlan = nil } }),
+                                    titleVisibility: .visible, presenting: exportPlan) { plan in
+                    Button("Export") { exporter.start(plan, context: context) }
+                    Button("Cancel", role: .cancel) {}
+                } message: { _ in
+                    Text("Makes one EPUB file per story from what's saved on this device, without going online, then opens the share sheet so you can save them to Files, AirDrop them or open them in Books.")
+                }
+                .sheet(isPresented: Binding(
+                    get: { exporter.shareURLs != nil }, set: { if !$0 { exporter.shareURLs = nil } })) {
+                    ShareSheet(items: exporter.shareURLs ?? [])
+                }
+                .alert("Export Failed", isPresented: Binding(
+                    get: { exporter.errorMessage != nil }, set: { if !$0 { exporter.errorMessage = nil } })) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(exporter.errorMessage ?? "")
+                }
+            if let progress = exporter.progress {
+                VStack(alignment: .leading, spacing: 6) {
+                    ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1))) {
+                        Text("Exporting EPUBs… \(progress.done) of \(progress.total)")
+                    }
+                    Button("Cancel Export", role: .cancel) { exporter.cancel() }
+                        .buttonStyle(.borderless)
+                }
+            } else {
+                Button("Export All Downloaded EPUBs…") {
+                    let plan = BulkEPUBExporter.plan(in: context)
+                    if plan.count == 0 {
+                        exporter.errorMessage = String(localized: "There were no downloaded stories to export.")
+                    } else {
+                        exportPlan = plan
+                    }
+                }
+            }
+            Button("Remove Saved EPUB Files…", role: .destructive) {
+                confirming = true
+            }
+            .disabled(storage.count == 0)
+            .confirmationDialog("Remove \(storage.count) saved EPUB \(storage.count == 1 ? "file" : "files")?",
+                                isPresented: $confirming, titleVisibility: .visible) {
+                Button("Remove EPUB Files", role: .destructive) {
+                    let removed = WorkPersistence.removeAllSavedEPUBs()
+                    refresh()
+                    #if os(iOS)
+                    UIAccessibility.post(notification: .announcement,
+                                         argument: "Removed \(removed) EPUB \(removed == 1 ? "file" : "files").")
+                    #endif
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Your stories stay saved and still read offline. Export can still make an EPUB of any saved story.")
+            }
+        } header: {
+            Text("Storage")
+        } footer: {
+            Text("Save Offline keeps AO3's EPUB file of each story as well as its text, so you can export it to another app even when you're offline. Removing the files frees up space; your stories, reading progress and Downloaded badges stay. Books you imported keep their original files.")
+        }
+        .onAppear(perform: refresh)
+    }
+
+    /// "Export 12 EPUB files (about 4.5 MB)?"
+    static func exportTitle(_ plan: BulkEPUBExporter.Plan?) -> String {
+        guard let plan else { return "" }
+        let size = ByteCountFormatter.string(fromByteCount: plan.estimatedBytes, countStyle: .file)
+        return String(localized: "Export \(plan.count) EPUB \(plan.count == 1 ? "file" : "files") (about \(size))?")
+    }
+
+    private func refresh() {
+        storage = WorkPersistence.savedEPUBStorage()
+    }
+
+    static func summary(_ storage: WorkPersistence.EPUBStorage) -> String {
+        guard storage.count > 0 else { return String(localized: "None") }
+        let size = ByteCountFormatter.string(fromByteCount: storage.bytes, countStyle: .file)
+        return String(localized: "\(storage.count) \(storage.count == 1 ? "file" : "files"), \(size)")
+    }
+}
+
 /// The alert Clear iCloud Data ends with, saying what really happened.
 struct ClearResultAlert {
     let title: String
@@ -409,7 +524,7 @@ struct ClearResultAlert {
 
 /// The outcome alerts for exporting and importing a library file.
 private enum LibraryFileAlert: String, Identifiable {
-    case imported, importFailed, exportFailed
+    case imported, importFailed, exportFailed, spreadsheetFailed
 
     var id: String { rawValue }
 
@@ -417,7 +532,7 @@ private enum LibraryFileAlert: String, Identifiable {
         switch self {
         case .imported: "Library Imported"
         case .importFailed: "Import Failed"
-        case .exportFailed: "Export Failed"
+        case .exportFailed, .spreadsheetFailed: "Export Failed"
         }
     }
 
@@ -426,6 +541,7 @@ private enum LibraryFileAlert: String, Identifiable {
         case .imported: "The file's works, reading progress and stats have been added to your library."
         case .importFailed: "That file couldn't be imported. Make sure it's a Fanficly library file and try again."
         case .exportFailed: "Your library couldn't be written to a file. Please try again."
+        case .spreadsheetFailed: "The spreadsheet couldn't be written. Please try again."
         }
     }
 }

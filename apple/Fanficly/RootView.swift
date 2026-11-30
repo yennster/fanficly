@@ -61,6 +61,12 @@ struct RootView: View {
     /// handoff doesn't replace it (#292).
     @State private var linkOpenedThisLaunch = false
     @State private var statusBar = StatusBarVisibility()
+    /// What's New after an update (#422).
+    @State private var whatsNewRelease: WhatsNewRelease?
+    @State private var showWhatsNewHistory = false
+    /// A link, file, Spotlight result, notification or shortcut opened
+    /// something this launch, so What's New waits for the next one.
+    @State private var openedContentThisLaunch = false
 
     var body: some View {
         let scale = CGFloat(UIZoom.clamped(zoomScale))
@@ -231,6 +237,7 @@ struct RootView: View {
                 Task { @MainActor in actions.forEach { $0() } }
             }
             .onOpenURL { url in
+                openedContentThisLaunch = true
                 runAfterAgeGate { handleIncomingURL(url) }
             }
             // A tapped Spotlight result (`work-<id>`, from
@@ -238,6 +245,7 @@ struct RootView: View {
             .onContinueUserActivity(CSSearchableItemActionType) { activity in
                 guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
                       let workId = WorkPersistence.workId(fromSpotlightIdentifier: identifier) else { return }
+                openedContentThisLaunch = true
                 runAfterAgeGate { openResumeRoute(ResumeWorkRoute(workId: workId, anchor: nil)) }
             }
             // A fanficly.app work link (#292), as a universal link: the link the
@@ -245,6 +253,7 @@ struct RootView: View {
             // it is, at the link's chapter if it names one.
             .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                 guard let url = activity.webpageURL, let link = WorkLink(url: url) else { return }
+                openedContentThisLaunch = true
                 // The link the reader just tapped wins over the clip's handoff.
                 linkOpenedThisLaunch = true
                 _ = ClipHandoff.take()
@@ -265,11 +274,67 @@ struct RootView: View {
                     openResumeRoute(ResumeWorkRoute(workId: workId, anchor: nil))
                 }
             }
+            // What's New (#422), once, the first launch after an update. A
+            // fresh install only notes the newest release as seen (the 17+
+            // confirmation wasn't given before this launch), and a launch
+            // that opened a story, a link, a file or a search waits for the
+            // next plain launch. The wait lets a widget, notification, link
+            // or the clip's handoff land first. The release counts as seen
+            // only once the sheet is on screen, so one that couldn't present
+            // (another alert was up) shows next time.
+            .task {
+                // -demoWhatsNew (UI tests' screenshots only): the newest entry,
+                // drafted or not, with nothing recorded as seen.
+                if FanficlyApp.isDemoMode, ProcessInfo.processInfo.arguments.contains("-demoWhatsNew") {
+                    try? await Task.sleep(for: .seconds(1))
+                    whatsNewRelease = WhatsNew.allReleases.first
+                    return
+                }
+                guard !FanficlyApp.isDemoMode, !FanficlyApp.isTestMode, !WhatsNewLaunch.checked else { return }
+                WhatsNewLaunch.checked = true
+                let defaults = UserDefaults.standard
+                let isExistingUser = defaults.bool(forKey: ContentControl.ageConfirmedKey)
+                let newest = WhatsNew.releases.first
+                let lastSeen = defaults.string(forKey: WhatsNew.lastSeenKey)
+                if case .record(let version) = WhatsNew.launchDecision(newest: newest, lastSeen: lastSeen,
+                                                                     isExistingUser: isExistingUser,
+                                                                     openedIntoContent: false) {
+                    defaults.set(version, forKey: WhatsNew.lastSeenKey)
+                    return
+                }
+                try? await Task.sleep(for: .seconds(2))
+                let openedIntoContent = openedContentThisLaunch || !detailPath.isEmpty
+                    || pendingResumeRoute != nil || pendingNotificationRoute != nil || pendingFolderRoute != nil
+                    || importingWorkId != nil || linkOpenedThisLaunch || !afterAgeGate.isEmpty || showNotAWorkLink
+                if case .show(let release) = WhatsNew.launchDecision(newest: newest, lastSeen: lastSeen,
+                                                                    isExistingUser: isExistingUser,
+                                                                    openedIntoContent: openedIntoContent) {
+                    whatsNewRelease = release
+                }
+            }
+            .overlay {
+                if let release = whatsNewRelease {
+                    WhatsNewCard(release: release,
+                                 onContinue: { withAnimation { whatsNewRelease = nil } },
+                                 onSeeAll: {
+                                     withAnimation { whatsNewRelease = nil }
+                                     showWhatsNewHistory = true
+                                 })
+                    .onAppear {
+                        guard !FanficlyApp.isDemoMode else { return }
+                        UserDefaults.standard.set(release.version, forKey: WhatsNew.lastSeenKey)
+                    }
+                }
+            }
+            .sheet(isPresented: $showWhatsNewHistory) {
+                WhatsNewHistorySheet()
+            }
             // The "Continue Reading" App Shortcut. `initial: true` catches a run
             // that launched the app before this view existed.
             .onChange(of: ContinueReadingRouter.shared.pendingRequest, initial: true) { _, pending in
                 guard pending else { return }
                 ContinueReadingRouter.shared.pendingRequest = false
+                openedContentThisLaunch = true
                 runAfterAgeGate { openContinueReading() }
             }
             // `initial: true` catches a tap that cold-launched the app and
@@ -277,6 +342,7 @@ struct RootView: View {
             .onChange(of: NotificationRouter.shared.pendingRoute, initial: true) { _, route in
                 guard let route else { return }
                 NotificationRouter.shared.pendingRoute = nil
+                openedContentThisLaunch = true
                 runAfterAgeGate { openNotificationRoute(route) }
             }
             // The rating prompt, shown just after a reader closes on a finished
@@ -311,10 +377,10 @@ struct RootView: View {
             .onDrop(of: [.url, .text], isTargeted: nil) { providers in
                 self.handleImportProviders(providers)
             }
-            .onPasteCommandIfAvailable { providers in
-                // A stray paste says nothing; only a work link imports.
-                _ = self.handleImportProviders(providers, warnIfNotAWork: false)
-            }
+            // ⌘V with a work link, and File → Open AO3 Link… (⇧⌘O).
+            // Like every other way in, nothing opens behind the 17+ cover.
+            .onPasteWorkLink { workId in runAfterAgeGate { importingWorkId = workId } }
+            .modifier(OpenAO3LinkModifier { workId in runAfterAgeGate { importingWorkId = workId } })
             // A shared or dropped link Fanficly can't open (a series, an
             // author, a tag, another site) says so instead of doing nothing.
             .alert("Fanficly can open AO3 work links", isPresented: $showNotAWorkLink) {
@@ -327,6 +393,8 @@ struct RootView: View {
             .restoreRedownloadUI()
             // How an EPUB import went, from the Library or an opened file.
             .epubImportAlert()
+            // "Notifications are off" once, after a follow (#192).
+            .notificationsOffPrompt()
             // "Deleted 'X' · Undo" after a one-tap delete (#169).
             .undoToastHost()
             // The Go menu's ⌘1–⌘9 and ⌘, (`GoCommands`).
@@ -950,23 +1018,205 @@ extension FocusedValues {
 }
 
 extension View {
-    @ViewBuilder
-    func onPasteCommandIfAvailable(perform action: @escaping ([NSItemProvider]) -> Void) -> some View {
-        #if targetEnvironment(macCatalyst)
-        self.onKeyPress { press in
-            if press.key == KeyEquivalent("v"), press.modifiers.contains(.command) {
-                if UIPasteboard.general.hasStrings {
-                    let providers = UIPasteboard.general.strings?.map { NSItemProvider(object: $0 as NSString) } ?? []
-                    if !providers.isEmpty {
-                        action(providers)
-                        return .handled
-                    }
+    /// ⌘V with an AO3 work link on the clipboard imports it, as dropping the
+    /// link on the window does (Windows' Ctrl+V). Never while a text field is
+    /// being edited, so pastes into a field go where they always did. On iPad and the Mac, Open AO3 Link… in the
+    /// File menu does the same from the keyboard wherever focus is.
+    @MainActor
+    func onPasteWorkLink(perform action: @escaping @MainActor (Int) -> Void) -> some View {
+        onKeyPress("v", phases: .down) { press in
+            guard press.modifiers.subtracting([.capsLock, .numericPad, .function]) == .command,
+                  !FirstResponder.isEditingText,
+                  UIPasteboard.general.hasStrings || UIPasteboard.general.hasURLs
+            else { return .ignored }
+            // Outside a text field nothing else takes ⌘V, so it's handled
+            // here either way. The clipboard is only read once it looks like
+            // a web link (`detectPatterns` doesn't read it): reading it from
+            // a key press shows iOS's Allow Paste prompt, which ordinary
+            // copied text shouldn't bring up.
+            UIPasteboard.general.detectPatterns(for: [\.probableWebURL]) { result in
+                guard case .success(let patterns) = result, patterns.contains(\.probableWebURL) else { return }
+                Task { @MainActor in
+                    let pasteboard = UIPasteboard.general
+                    let candidates = (pasteboard.urls ?? []).compactMap { ImportLink.workId(from: $0) }
+                        + (pasteboard.strings ?? []).compactMap { ImportLink.workId(fromText: $0) }
+                    if let workId = candidates.first { action(workId) }
                 }
             }
-            return .ignored
+            return .handled
         }
-        #else
-        self
-        #endif
+    }
+}
+
+/// Whether a text field (or any text input) is the first responder, so a
+/// window-wide key like ⌘V leaves it to the field.
+@MainActor
+enum FirstResponder {
+    fileprivate static weak var found: UIResponder?
+
+    static var isEditingText: Bool {
+        found = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.fanficlyReportFirstResponder), to: nil, from: nil, for: nil)
+        defer { found = nil }
+        return found is UITextInput
+    }
+}
+
+extension UIResponder {
+    @objc fileprivate func fanficlyReportFirstResponder() {
+        FirstResponder.found = self
+    }
+}
+
+/// A menu-bar command a screen offers while it's the one on top: Find (⌘F)
+/// focusing its search field, Refresh (⌘R), Open AO3 Link…. Handed to the
+/// menus (`FanficlyApp`) as a focused scene value, so with two windows open
+/// it acts on the one in front.
+struct MenuAction {
+    let isEnabled: Bool
+    let perform: @MainActor () -> Void
+
+    @MainActor
+    func callAsFunction() {
+        if isEnabled { perform() }
+    }
+}
+
+private struct FocusSearchKey: FocusedValueKey {
+    typealias Value = MenuAction
+}
+
+private struct RefreshListKey: FocusedValueKey {
+    typealias Value = MenuAction
+}
+
+private struct OpenAO3LinkKey: FocusedValueKey {
+    typealias Value = MenuAction
+}
+
+extension FocusedValues {
+    /// ⌘F outside the reader: focuses the search field of the screen on top.
+    var focusSearch: MenuAction? {
+        get { self[FocusSearchKey.self] }
+        set { self[FocusSearchKey.self] = newValue }
+    }
+
+    /// ⌘R: reloads Subscriptions, Bookmarks, Marked for Later or AO3 History.
+    var refreshList: MenuAction? {
+        get { self[RefreshListKey.self] }
+        set { self[RefreshListKey.self] = newValue }
+    }
+
+    /// ⇧⌘O: Open AO3 Link….
+    var openAO3Link: MenuAction? {
+        get { self[OpenAO3LinkKey.self] }
+        set { self[OpenAO3LinkKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Offers `perform` to a menu-bar item while this screen is on screen
+    /// (not while something is pushed over it or another tab is showing).
+    /// `enabled` false greys the item out.
+    @MainActor
+    func menuAction(_ keyPath: WritableKeyPath<FocusedValues, MenuAction?>, enabled: Bool = true,
+                    perform: @escaping @MainActor () -> Void) -> some View {
+        modifier(MenuActionModifier(keyPath: keyPath, enabled: enabled, perform: perform))
+    }
+
+    /// A key that a menu-bar item has on iPad and the Mac, for iPhone, which
+    /// has no menu bar: a hidden button takes it there. Elsewhere the menu
+    /// item handles it, so it never acts twice.
+    @MainActor
+    func phoneOnlyShortcut(_ key: KeyEquivalent, modifiers: EventModifiers = .command,
+                           perform: @escaping @MainActor () -> Void) -> some View {
+        background {
+            Button(action: perform) { EmptyView() }
+                .keyboardShortcut(KeyboardShortcut.phoneOnly(key, modifiers: modifiers))
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+extension KeyboardShortcut {
+    /// `key` on iPhone, nil (no shortcut) on iPad and the Mac, whose menu bar
+    /// has the item with this key.
+    @MainActor
+    static func phoneOnly(_ key: KeyEquivalent, modifiers: EventModifiers = .command) -> KeyboardShortcut? {
+        UIDevice.current.userInterfaceIdiom == .phone ? KeyboardShortcut(key, modifiers: modifiers) : nil
+    }
+}
+
+private struct MenuActionModifier: ViewModifier {
+    let keyPath: WritableKeyPath<FocusedValues, MenuAction?>
+    let enabled: Bool
+    let perform: @MainActor () -> Void
+
+    func body(content: Content) -> some View {
+        content.onScreenSceneValue(keyPath, MenuAction(isEnabled: enabled, perform: perform))
+    }
+}
+
+extension View {
+    /// `focusedSceneValue`, but only while this view is on screen: nil once
+    /// something is pushed over it, so a covered screen (or a reader under
+    /// an author page) never competes with the one on top for a menu item.
+    @MainActor
+    func onScreenSceneValue<T>(_ keyPath: WritableKeyPath<FocusedValues, T?>, _ value: T?) -> some View {
+        modifier(OnScreenSceneValue(keyPath: keyPath, value: value))
+    }
+}
+
+private struct OnScreenSceneValue<T>: ViewModifier {
+    let keyPath: WritableKeyPath<FocusedValues, T?>
+    let value: T?
+    @State private var isOnScreen = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { isOnScreen = true }
+            .onDisappear { isOnScreen = false }
+            .focusedSceneValue(keyPath, isOnScreen ? value : nil)
+    }
+}
+
+/// File → Open AO3 Link… (⇧⌘O): a prompt for a work's link, which is then
+/// imported as a dropped or pasted link is. The way in from the keyboard on
+/// iPad, where ⌘V outside a text field may not reach the app.
+struct OpenAO3LinkModifier: ViewModifier {
+    let open: (Int) -> Void
+    @State private var showingPrompt = false
+    @State private var showingNotAWork = false
+    @State private var text = ""
+
+    func body(content: Content) -> some View {
+        content
+            .focusedSceneValue(\.openAO3Link, MenuAction(isEnabled: true) {
+                text = ""
+                showingPrompt = true
+            })
+            .alert("Open AO3 Link", isPresented: $showingPrompt) {
+                TextField("archiveofourown.org/works/…", text: $text)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                Button("Open") {
+                    if let workId = ImportLink.workId(fromText: text) {
+                        open(workId)
+                    } else {
+                        showingNotAWork = true
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Paste the link to an AO3 work to add it to your Library.")
+            }
+            .alert("Not a Work Link", isPresented: $showingNotAWork) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Fanficly opens links to AO3 works, like archiveofourown.org/works/123456.")
+            }
     }
 }

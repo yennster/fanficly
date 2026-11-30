@@ -38,13 +38,6 @@ struct LibraryView: View {
 
         var title: String { rawValue }
 
-        var compactTitle: String {
-            switch self {
-            case .downloaded: "Offline"
-            default: rawValue
-            }
-        }
-
         var symbol: String {
             switch self {
             case .all:        "books.vertical"
@@ -76,7 +69,7 @@ struct LibraryView: View {
         switch filter {
         case .all:        base = works
         case .starred:    base = works.filter(\.isStarred)
-        case .downloaded: base = works.filter { WorkPersistence.epubURL(workId: $0.ao3Id) != nil }
+        case .downloaded: base = works.filter { WorkPersistence.isDownloaded($0) }
         case .folders:    base = []
         }
         
@@ -88,13 +81,29 @@ struct LibraryView: View {
         return LibrarySort(keyRaw: sortKeyRaw, ascending: sortAscending).sorted(base)
     }
 
+    /// A search that matches nothing in the current filter.
+    private var showsNoSearchResults: Bool {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !query.isEmpty else { return false }
+        if filter == .folders {
+            // The same match as the folder rows, so the empty state never
+            // shows under a folder listed for a story inside it.
+            return !visibleFolders.contains(where: { folder in
+                folder.name.lowercased().contains(query) || folder.works.contains(where: {
+                    $0.matches(query: query) && !UndoCenter.shared.isPending(UndoCenter.Key.work($0.ao3Id))
+                })
+            })
+        }
+        return filtered.isEmpty
+    }
+
     var body: some View {
         Group {
             if visibleWorks.isEmpty {
                 ContentUnavailableView {
                     Label("Nothing saved yet", systemImage: "books.vertical")
                 } description: {
-                    Text("Tap the bookmark to follow a story, or 'Save offline' to download it for reading without a connection. No AO3 account needed. Already have EPUB files, like AO3 downloads? Import them to read here.")
+                    Text("Tap the bookmark to follow a story, or Download to read it without a connection. No AO3 account needed. Already have EPUB files, like AO3 downloads? Import them to read here.")
                 } actions: {
                     Button("Import EPUB…") { showingEPUBImporter = true }
                         .disabled(epubImport.isImporting)
@@ -213,7 +222,7 @@ struct LibraryView: View {
                     } else {
                         ForEach(filtered) { work in
                             NavigationLink(value: work) {
-                                LibraryRow(work: work, downloaded: WorkPersistence.epubURL(workId: work.ao3Id) != nil)
+                                LibraryRow(work: work, downloaded: WorkPersistence.isDownloaded(work))
                             }
                             .hoverEffect(.highlight)
                             .help("Read \(work.title)")
@@ -325,22 +334,25 @@ struct LibraryView: View {
                             }
                         }
                     }
-                }
-                .listStyle(.plain)
-                .overlay {
-                    if filter != .folders && filtered.isEmpty && !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        ContentUnavailableView.search(text: searchText)
-                    } else if filter == .folders && !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                        if !visibleFolders.contains(where: { $0.name.lowercased().contains(query) }) {
+                    // A row under the chips, not an overlay: an overlay
+                    // centers on the whole list, so with the keyboard up
+                    // (or on iPhone Duo's outer display) it drew over the
+                    // stats strip and the filter chips.
+                    if showsNoSearchResults {
+                        Section {
                             ContentUnavailableView.search(text: searchText)
+                                .frame(maxWidth: .infinity)
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
                         }
                     }
                 }
+                .listStyle(.plain)
             }
         }
         .navigationTitle("Library")
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search titles, authors, tags, or notes")
+        .modifier(SearchableFindShortcut())
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -460,7 +472,7 @@ private struct LibraryFilterBar: View {
                     Button {
                         selection = filter
                     } label: {
-                        Label(filter.compactTitle, systemImage: filter.symbol)
+                        Label(filter.title, systemImage: filter.symbol)
                             .font(.subheadline.weight(selection == filter ? .semibold : .medium))
                             .labelStyle(.titleAndIcon)
                             .lineLimit(1)
@@ -540,11 +552,11 @@ struct FolderDetailView: View {
                 }
                 ForEach(sortedWorks) { work in
                     if editMode == .active {
-                        LibraryRow(work: work, downloaded: WorkPersistence.epubURL(workId: work.ao3Id) != nil)
+                        LibraryRow(work: work, downloaded: WorkPersistence.isDownloaded(work))
                             .tag(work.id)
                     } else {
                         NavigationLink(value: work) {
-                            LibraryRow(work: work, downloaded: WorkPersistence.epubURL(workId: work.ao3Id) != nil)
+                            LibraryRow(work: work, downloaded: WorkPersistence.isDownloaded(work))
                         }
                         .hoverEffect(.highlight)
                         .help("Read \(work.title)")
@@ -610,6 +622,25 @@ struct FolderDetailView: View {
             }
             .listStyle(.plain)
             .environment(\.editMode, $editMode)
+            // On the List, not the VStack, so it never covers the edit
+            // mode Remove bar.
+            .overlay {
+                if folderWorks.isEmpty {
+                    // An empty folder isn't a search miss: say so, rather than
+                    // leaving a blank list (#201).
+                    ContentUnavailableView {
+                        Label("No stories in this folder yet", systemImage: "folder")
+                    } description: {
+                        Text("In the Library, open a story's menu and choose Folders... to add it here.")
+                    }
+                    .scrollsWhenShort()
+                } else if !query.isEmpty && filteredWorks.isEmpty {
+                    // Scrolls rather than spilling over the search field when
+                    // the keyboard leaves it too little room.
+                    ContentUnavailableView.search(text: searchText)
+                        .scrollsWhenShort()
+                }
+            }
 
             if editMode == .active {
                 Divider()
@@ -637,6 +668,7 @@ struct FolderDetailView: View {
         .navigationTitle(folder.name)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search stories in folder")
+        .modifier(SearchableFindShortcut())
         .sheet(item: $workEditingNotes) { work in
             WorkNotesSheet(work: work)
         }
@@ -659,11 +691,6 @@ struct FolderDetailView: View {
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("Stories download one at a time. You can cancel anytime, and the ones already downloaded stay.")
-        }
-        .overlay {
-            if !query.isEmpty && filteredWorks.isEmpty {
-                ContentUnavailableView.search(text: searchText)
-            }
         }
         .toolbar {
             if editMode != .active {
@@ -694,16 +721,23 @@ struct FolderDetailView: View {
                     .help("Rename this folder")
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(editMode == .active ? "Done" : "Edit") {
-                    withAnimation {
-                        if editMode == .active {
-                            editMode = .inactive
-                            selectedWorkIds.removeAll()
-                        } else {
-                            editMode = .active
-                        }
-                    }
+            // Nothing to select in an empty folder (#201).
+            if !folderWorks.isEmpty || editMode == .active {
+                ToolbarItem(placement: .topBarTrailing) {
+                    editButton
+                }
+            }
+        }
+    }
+
+    private var editButton: some View {
+        Button(editMode == .active ? "Done" : "Edit") {
+            withAnimation {
+                if editMode == .active {
+                    editMode = .inactive
+                    selectedWorkIds.removeAll()
+                } else {
+                    editMode = .active
                 }
             }
         }
@@ -984,6 +1018,24 @@ private struct LibraryStatsStrip: View {
             Rectangle()
                 .fill(Color.secondary.opacity(0.2))
                 .frame(width: 1, height: 26)
+        }
+    }
+}
+
+/// ⌘F for a `.searchable` field (the Library, a folder): Edit → Find on iPad
+/// and the Mac, a hidden shortcut on iPhone. Focusing a search field from
+/// code takes iOS 18 (`searchFocused`); on iOS 17 ⌘F does nothing here.
+private struct SearchableFindShortcut: ViewModifier {
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content
+                .searchFocused($focused)
+                .menuAction(\.focusSearch) { focused = true }
+                .phoneOnlyShortcut("f") { focused = true }
+        } else {
+            content
         }
     }
 }
