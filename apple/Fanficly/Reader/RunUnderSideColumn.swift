@@ -14,11 +14,16 @@ import UIKit
 /// height, and only a side whose inset the other side doesn't match. An
 /// iPhone in landscape (a compact height) keeps the insets around its sensor
 /// housing, which needn't match on both sides. A sidebar's inset is wider
-/// than any strip and is kept too. Not while an open book (a two-page
-/// spread, the Duo unfolded) shows: its pages are placed from the fold, and
-/// run under the column the spread came out a column's width to the left.
+/// than any strip and is kept too. The unfolded Duo's open book runs under
+/// it as well: its pages are placed around the fold on the whole display,
+/// and each page's text keeps the column's width on its outer side
+/// (ReaderView.spreadTextColumn), except in full screen. Kept clear, the
+/// spread sat beside the column, centred on the fold, so the same blank band
+/// showed on the other side too, controls hidden or not. The paging scroll
+/// view needs PagingInsetsOff there too, or the spread came out a column's
+/// width to the left.
 struct RunUnderSideColumn: ViewModifier {
-    /// False keeps every inset (a two-page spread is showing).
+    /// False keeps every inset.
     let enabled: Bool
     /// The controls are hidden: hiding the status bar may take the column's
     /// inset away, so the page keeps running under it until they're back, or

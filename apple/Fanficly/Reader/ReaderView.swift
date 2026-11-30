@@ -139,14 +139,39 @@ struct ReaderView: View {
     /// The sides the page runs under iPhone Duo's column, and its width there
     /// (RunUnderSideColumn); the text keeps clear of it.
     @State private var sideColumn = SideColumn.empty
-    /// The column page-by-page's text keeps clear of: none in full screen,
-    /// where the status bar and the toolbar strip are gone, so the text takes
-    /// their room as the page takes the empty bar's at the top, keeping its
-    /// first words (it re-paginates for the width). The page still runs under
-    /// the column (its `edges`). The scrolling modes keep the column, so
-    /// their text doesn't reflow under the reader at a tap.
-    private var pageTextColumn: SideColumn {
-        isUIMinimized ? SideColumn(edges: sideColumn.edges) : sideColumn
+    /// The column page-by-page's text keeps clear of in a page
+    /// `containerWidth` wide: none in full screen, where the status bar and
+    /// the toolbar strip are gone, so the text takes their room as the page
+    /// takes the empty bar's at the top, keeping its first words (it
+    /// re-paginates for the width). The page still runs under the column (its
+    /// `edges`). Kept when dropping it wouldn't widen the text (a column
+    /// already at the 40 em cap): it would only move it sideways at a tap.
+    /// The scrolling modes keep the column, so their text doesn't reflow
+    /// under the reader at a tap.
+    private func pageTextColumn(containerWidth: CGFloat, widthPercent percent: Double, spread: Bool) -> SideColumn {
+        guard isUIMinimized else { return sideColumn }
+        let open = SideColumn(edges: sideColumn.edges)
+        func textWidth(_ column: SideColumn) -> CGFloat {
+            let column = spread ? Self.spreadTextColumn(column, gutterSide: .leading) : column
+            return ReaderMetrics.textColumnPlacement(containerWidth: containerWidth, widthPercent: percent,
+                                                     fontSize: Double(fontSize), limitLineLength: Self.limitsLineLength,
+                                                     reservedLeading: column.leading, reservedTrailing: column.trailing,
+                                                     gutterSide: spread ? .leading : nil).width
+        }
+        return textWidth(open) > textWidth(sideColumn) ? open : sideColumn
+    }
+
+    /// What one page of an open book keeps clear of on its outer side: the
+    /// spread runs under the Duo's side column too, laid out on the whole
+    /// display around the fold (before, it kept the column's safe area, and
+    /// centred on the fold that left the same blank band on the other side,
+    /// even in full screen). Both pages paginate at one width, so each keeps
+    /// the column's width on its outer side, whichever side the column is on.
+    static func spreadTextColumn(_ column: SideColumn, gutterSide: HorizontalEdge) -> SideColumn {
+        let width = max(column.leading, column.trailing)
+        return gutterSide == .trailing
+            ? SideColumn(edges: column.edges, leading: width, trailing: 0)
+            : SideColumn(edges: column.edges, leading: 0, trailing: width)
     }
     private let scrollSpace = "readerScroll"
 
@@ -573,8 +598,7 @@ struct ReaderView: View {
         // The narration bar coming or going changes the area for real.
         .modifier(HoldStillWhileHidden(hidden: isUIMinimized, layout: AnyHashable(speech.isActive),
                                        fillsTop: mode == .pageByPage && !duoBookLayout,
-                                       sidebarClosed: statusBar?.sidebarClosed ?? false,
-                                       fillsSideColumn: mode == .pageByPage && spreadLayout != nil))
+                                       sidebarClosed: statusBar?.sidebarClosed ?? false))
         // Floating narration controls when "Listen" is active.
         .safeAreaInset(edge: .bottom) {
             Group {
@@ -603,8 +627,7 @@ struct ReaderView: View {
         // On iPhone Duo the page runs under the side column of status bar
         // and toolbar strip, which floats over it, as in Apple Books (one page
         // on screen: see RunUnderSideColumn).
-        .modifier(RunUnderSideColumn(enabled: mode != .pageByPage || spreadLayout == nil,
-                                     controlsHidden: isUIMinimized, column: $sideColumn))
+        .modifier(RunUnderSideColumn(enabled: true, controlsHidden: isUIMinimized, column: $sideColumn))
         // Paint the nav bar with the reader's own background so it blends into
         // the page instead of showing the default translucent gray material.
         .toolbarColorScheme(theme.preferredColorScheme, for: .navigationBar)
@@ -1802,7 +1825,9 @@ struct ReaderView: View {
                     // re-paginates, keeping the page on screen in place.
                     height: readingHeight
                 ),
-                sideColumn: spread == nil ? pageTextColumn : .empty,
+                sideColumn: pageTextColumn(containerWidth: spread?.pageWidth ?? geo.size.width,
+                                           widthPercent: spread == nil ? widthPercent : spreadWidthPercent,
+                                           spread: spread != nil),
                 verticalMargin: pageMargin,
                 spreadPage: spread != nil
             )
@@ -1940,7 +1965,8 @@ struct ReaderView: View {
     }
 
     private func makePageCell(page: ChapterPage, fg: Color, containerWidth: CGFloat) -> some View {
-        pageCellContent(page: page, fg: fg, containerWidth: containerWidth, widthPercent: widthPercent, column: pageTextColumn)
+        pageCellContent(page: page, fg: fg, containerWidth: containerWidth, widthPercent: widthPercent,
+                        column: pageTextColumn(containerWidth: containerWidth, widthPercent: widthPercent, spread: false))
             .ignoresSafeArea(.container)  // see makeSpreadCell
             .background(PagingInsetsOff(active: !sideColumn.edges.isEmpty))
             .contentShape(Rectangle())
@@ -1972,11 +1998,8 @@ struct ReaderView: View {
         let shift: CGFloat
         let size: CGSize
 
-        /// By height only: full screen widens the open book over the Duo's
-        /// side column (HoldStillWhileHidden's `fillsSideColumn`), which
-        /// doesn't move the bar.
         func shift(for area: CGSize) -> CGFloat? {
-            abs(area.height - size.height) < 1 ? shift : nil
+            abs(area.width - size.width) < 1 && abs(area.height - size.height) < 1 ? shift : nil
         }
     }
 
@@ -2024,18 +2047,19 @@ struct ReaderView: View {
 
     private func makeSpreadCell(_ spread: ReaderSpread.Spread, layout: ReaderSpread.Layout, fg: Color) -> some View {
         let percent = spreadWidthPercent
+        let column = pageTextColumn(containerWidth: layout.pageWidth, widthPercent: percent, spread: true)
         return HStack(spacing: 0) {
             Color.clear.frame(width: max(0, layout.leftX))
-            pageCellContent(page: spread.left, fg: fg, containerWidth: layout.pageWidth, widthPercent: percent, column: .empty,
-                            gutterSide: .trailing)
+            pageCellContent(page: spread.left, fg: fg, containerWidth: layout.pageWidth, widthPercent: percent,
+                            column: Self.spreadTextColumn(column, gutterSide: .trailing), gutterSide: .trailing)
                 .frame(width: layout.pageWidth)
             // The gutter: blank space on the fold. No drawn crease — the
             // hardware fold is the only seam, even lying flat.
             Color.clear.frame(width: layout.gutter.upperBound - layout.gutter.lowerBound)
             Group {
                 if let right = spread.right {
-                    pageCellContent(page: right, fg: fg, containerWidth: layout.pageWidth, widthPercent: percent, column: .empty,
-                                    gutterSide: .leading)
+                    pageCellContent(page: right, fg: fg, containerWidth: layout.pageWidth, widthPercent: percent,
+                                    column: Self.spreadTextColumn(column, gutterSide: .leading), gutterSide: .leading)
                 } else {
                     Color.clear
                 }
@@ -2051,11 +2075,9 @@ struct ReaderView: View {
         // under the bar) that pushed the text down and ran the last line ~29 pt
         // past the page, where it was cut off (1.12.0, seen at 100% margins).
         .ignoresSafeArea(.container)
-        // Full screen lays the open book out over the Duo's side column
-        // (HoldStillWhileHidden's fillsSideColumn): the paging scroll view
-        // mustn't inset the spread for that column's safe area (see
-        // PagingInsetsOff). A spread never wants that inset.
-        .background(PagingInsetsOff(active: true))
+        // The open book runs under the Duo's side column too (see
+        // spreadTextColumn), so the paging scroll view mustn't inset it.
+        .background(PagingInsetsOff(active: !sideColumn.edges.isEmpty))
         // Blank areas (margins, gutter, below the text) take taps too, so the
         // tap-to-turn and show/hide-controls zones work anywhere on the page.
         .contentShape(Rectangle())
@@ -2620,13 +2642,15 @@ struct ReaderView: View {
     /// are measured for. Must match `makePageCell`'s column, or pages are
     /// measured at one width and drawn at another.
     private func pageTextArea(_ trigger: PaginationTrigger) -> (width: CGFloat, height: CGFloat) {
+        // A spread page: either page gives the same width (spreadTextColumn).
+        let column = trigger.spreadPage ? Self.spreadTextColumn(trigger.sideColumn, gutterSide: .leading)
+                                        : trigger.sideColumn
         let w = ReaderMetrics.textColumnPlacement(containerWidth: trigger.size.width,
                                                   widthPercent: trigger.widthPercent,
                                                   fontSize: trigger.fontSize,
                                                   limitLineLength: Self.limitsLineLength,
-                                                  reservedLeading: trigger.sideColumn.leading,
-                                                  reservedTrailing: trigger.sideColumn.trailing,
-                                                  // Either side: only the count of gutters changes the width.
+                                                  reservedLeading: column.leading,
+                                                  reservedTrailing: column.trailing,
                                                   gutterSide: trigger.spreadPage ? .leading : nil).width
         return (w, max(trigger.size.height - 2 * trigger.verticalMargin, 1))
     }

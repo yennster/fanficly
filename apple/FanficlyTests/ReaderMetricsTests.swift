@@ -212,38 +212,6 @@ final class ReaderSideColumnTests: XCTestCase {
 /// the page takes the empty bar's room at the top instead of a blank margin.
 @MainActor
 final class HiddenControlsFrameTests: XCTestCase {
-    /// The unfolded iPhone Duo as measured: a 951 pt window whose toolbar
-    /// strip is an 84 pt inset on the right; the open book's area stops at it.
-    func test_duoSpread_fillsTheSideColumn() {
-        let up = CGRect(x: 0, y: 82, width: 867, height: 517)
-        let filled = HoldStillWhileHidden.filledSides(up, window: CGSize(width: 951, height: 669), left: 0, right: 84,
-                                                      isPhone: true, compactHeight: false)
-        XCTAssertEqual(filled, CGRect(x: 0, y: 82, width: 951, height: 517))
-        let mirrored = HoldStillWhileHidden.filledSides(CGRect(x: 84, y: 82, width: 867, height: 517),
-                                                        window: CGSize(width: 951, height: 669), left: 84, right: 0,
-                                                        isPhone: true, compactHeight: false)
-        XCTAssertEqual(mirrored, CGRect(x: 0, y: 82, width: 951, height: 517))
-    }
-
-    /// An iPhone in landscape keeps its sensor housing's insets (a compact
-    /// height), an iPad has no column, and an area that doesn't stop at the
-    /// column (a sidebar beside it, or one already running under it) stays.
-    func test_otherInsets_stay() {
-        let window = CGSize(width: 956, height: 440)
-        let landscape = CGRect(x: 62, y: 0, width: 832, height: 400)
-        XCTAssertEqual(HoldStillWhileHidden.filledSides(landscape, window: window, left: 62, right: 62,
-                                                        isPhone: true, compactHeight: true), landscape)
-        XCTAssertEqual(HoldStillWhileHidden.filledSides(landscape, window: window, left: 0, right: 62,
-                                                        isPhone: true, compactHeight: true), landscape)
-        let pad = CGRect(x: 0, y: 74, width: 1376, height: 900)
-        XCTAssertEqual(HoldStillWhileHidden.filledSides(pad, window: CGSize(width: 1376, height: 1032), left: 0, right: 0,
-                                                        isPhone: false, compactHeight: false), pad)
-        let underColumn = CGRect(x: 0, y: 82, width: 951, height: 517)
-        XCTAssertEqual(HoldStillWhileHidden.filledSides(underColumn, window: CGSize(width: 951, height: 669),
-                                                        left: 0, right: 84, isPhone: true, compactHeight: false),
-                       underColumn)
-    }
-
     func test_growsUpToTheStatusBar() {
         // iPhone 17: status bar to 62 pt, the bar to 116 pt, page to 790 pt.
         let up = CGRect(x: 0, y: 116, width: 402, height: 674)
