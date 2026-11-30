@@ -469,7 +469,19 @@ final class ReaderLayoutTests: XCTestCase {
             XCTAssertEqual(pageNumber.frame.midY, bar.midY, accuracy: 2,
                            "\(context): the footer's room changed in full screen", file: file, line: line)
         }
-        let hidden = try storyTexts(above: bar)
+        // Full screen closes a sidebar beside the reader (RootView), so the
+        // page can widen into its room, and a page that widens enough becomes
+        // a spread: read the text across the pages now on screen, not only
+        // where the controls-up footer was.
+        let shownPages = pageFrames()
+        let area = shownPages.isEmpty ? bar
+            : CGRect(x: shownPages.map(\.minX).min()!, y: bar.minY,
+                     width: shownPages.map(\.maxX).max()! - shownPages.map(\.minX).min()!, height: bar.height)
+        let widened = area.width > bar.width + 1
+        let hidden = try storyTexts(above: area)
+        let hiddenSpread = widened
+            ? hidden.contains { $0.frame.maxX < area.midX } && hidden.contains { $0.frame.minX > area.midX }
+            : spread
         XCTAssertEqual(openingWords(hidden), words, "\(context): hiding the controls lost the place",
                        file: file, line: line)
         let topHidden = hidden.map(\.frame.minY).min() ?? bar.minY
@@ -480,8 +492,8 @@ final class ReaderLayoutTests: XCTestCase {
                                         "\(context): the page didn't take the bar's room (text top \(topBefore) → \(topHidden))",
                                         file: file, line: line)
         }
-        assertPagesFull(hidden, endingAt: bar.minY, spread: spread,
-                        across: bar, "\(context), full screen", file: file, line: line)
+        assertPagesFull(hidden, endingAt: bar.minY, spread: hiddenSpread,
+                        across: area, "\(context), full screen", file: file, line: line)
         try assertTextStaysOnItsPage("\(context), full screen", file: file, line: line)
         tap(middle)
         XCTAssertTrue(footer.waitForExistence(timeout: 5), "\(context): the controls came back", file: file, line: line)
