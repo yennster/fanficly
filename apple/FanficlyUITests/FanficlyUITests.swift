@@ -307,10 +307,10 @@ final class ReaderLayoutTests: XCTestCase {
         app.launch()
         let items = openReader(pageByPage: false)
         // Scroll into the story (past the title page's links) so text fills
-        // the screen top to bottom, then tap it for full screen. A slow swipe,
-        // and a wait for the text to stop moving: a tap on a scroll that's
-        // still gliding only stops it, leaving the controls up.
-        app.swipeUp(velocity: .slow)
+        // the screen top to bottom, then tap it for full screen, once the text
+        // has stopped moving: a tap on a scroll that's still gliding only
+        // stops it, leaving the controls up.
+        app.swipeUp()
         let window = app.windows.firstMatch.frame
         let screen = CGRect(x: window.minX, y: window.maxY, width: window.width, height: 0)
         try waitForTextToStop(above: screen)
@@ -329,11 +329,17 @@ final class ReaderLayoutTests: XCTestCase {
     }
 
     /// Waits until the scrolling modes' text holds still: two looks 0.5 s
-    /// apart find the same first paragraph at the same place.
+    /// apart find the same paragraphs (story-length texts clear of the bars,
+    /// as the test's marker is) at the same places.
     private func waitForTextToStop(above bar: CGRect, timeout: TimeInterval = 10) throws {
-        func top() throws -> String? {
-            try storyTexts(above: bar).min { $0.frame.minY < $1.frame.minY }
+        let window = app.windows.firstMatch.frame
+        func top() throws -> String {
+            try storyTexts(above: bar)
+                .filter { $0.frame.minY > window.minY + 150 && $0.text.count > 40 }
+                .sorted { $0.frame.minY < $1.frame.minY }
+                .prefix(3)
                 .map { "\($0.text.prefix(40))@\(Int($0.frame.minY))" }
+                .joined(separator: "|")
         }
         var last = try top()
         let deadline = Date().addingTimeInterval(timeout)
@@ -738,12 +744,17 @@ final class ReaderLayoutTests: XCTestCase {
         usleep(800_000)
         let label = app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier IN {'reader.pageFooter', 'reader.pageNumber'}")).firstMatch
-        var last = label.exists ? label.label : nil
+        // The label changes as a page turn starts; the page's frame moves
+        // until it ends.
+        func state() -> String {
+            "\(label.exists ? label.label : "-") \(pageFrames().map { "\($0)" })"
+        }
+        var last = state()
         var stableSince = Date()
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             usleep(300_000)
-            let now = label.exists ? label.label : nil
+            let now = state()
             if now != last {
                 last = now
                 stableSince = Date()
@@ -1045,17 +1056,18 @@ final class WhatsNewScreenshotTests: XCTestCase {
 }
 
 extension XCUIApplication {
-    /// Whether `element` is on screen, clear of the bars at the window's top
-    /// and bottom edges, so a tap lands on it. Read from its frame: asking
-    /// `isHittable` of a list row scrolled off screen fails the test outright
-    /// ("Failed to determine hittability … Activation point invalid").
+    /// Whether `element` is on screen and a tap lands on it. Its frame
+    /// first: asking `isHittable` of a list row scrolled off screen fails the
+    /// test outright ("Failed to determine hittability … Activation point
+    /// invalid"); once its middle is inside the window, `isHittable` answers
+    /// (false under a bar).
     func isOnScreen(_ element: XCUIElement) -> Bool {
         guard element.exists else { return false }
         let frame = element.frame
         let window = windows.firstMatch.frame
-        guard !frame.isEmpty, !window.isEmpty else { return false }
-        let visible = window.insetBy(dx: 0, dy: min(120, window.height / 6))
-        return visible.contains(CGPoint(x: frame.midX, y: frame.midY))
+        guard !frame.isEmpty, !window.isEmpty,
+              window.insetBy(dx: 0, dy: 20).contains(CGPoint(x: frame.midX, y: frame.midY)) else { return false }
+        return element.isHittable
     }
 
     /// Swipes the screen until `element` is on screen (`upward` swipes move
@@ -1066,9 +1078,19 @@ extension XCUIApplication {
     func scrollUntilOnScreen(_ element: XCUIElement, upward: Bool = true, maxSwipes: Int = 10) -> Bool {
         if element.waitForExistence(timeout: 2), isOnScreen(element) { return true }
         for _ in 0..<maxSwipes {
-            if upward { swipeUp() } else { swipeDown() }
+            // Slow swipes: a fling can carry the row past the screen.
+            if upward { swipeUp(velocity: .slow) } else { swipeDown(velocity: .slow) }
             waitForScrollToStop()
-            if element.waitForExistence(timeout: 2), isOnScreen(element) { return true }
+            guard element.waitForExistence(timeout: 2) else { continue }
+            if isOnScreen(element) { return true }
+            // Gone past it (under the bar at the far edge): one swipe back.
+            let window = windows.firstMatch.frame
+            let midY = element.frame.midY
+            if upward ? midY < window.midY : midY > window.midY {
+                if upward { swipeDown(velocity: .slow) } else { swipeUp(velocity: .slow) }
+                waitForScrollToStop()
+                return isOnScreen(element)
+            }
         }
         return false
     }
