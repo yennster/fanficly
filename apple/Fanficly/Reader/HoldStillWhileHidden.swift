@@ -14,12 +14,6 @@ import UIKit
 /// changes (the narration bar coming or going), and the content lays out for
 /// the new area.
 ///
-/// With `sidebarClosed` (RootView closes the split view's sidebar for full
-/// screen, as Apple Books shows only the page), the held frame takes the
-/// wider area's x and width from the next layout, keeping its top and height,
-/// so the page widens into the sidebar's room instead of staying beside an
-/// empty band. Showing the controls goes back to the controls-up frame.
-///
 /// With `fillsTop` (page-by-page), hidden controls give the page their room at
 /// the top: the held frame reaches up to where the status bar ends with the
 /// controls up (`minimumTop` at least), so the empty navigation bar's band
@@ -38,8 +32,6 @@ struct HoldStillWhileHidden: ViewModifier {
     /// Whether the content takes the controls' room at the top while they're
     /// hidden (see above).
     var fillsTop: Bool = false
-    /// Whether RootView closed the sidebar for full screen (see above).
-    var sidebarClosed: Bool = false
 
     @State private var window = HostWindow()
     /// The content's frame (global) with the controls up, and what it was
@@ -49,8 +41,6 @@ struct HoldStillWhileHidden: ViewModifier {
     @State private var releasing = false
     /// The latest show's release, so an older timeout can't end it early.
     @State private var releaseID = UUID()
-    /// The x and width the sidebar's closing gave the held frame.
-    @State private var widened: (x: CGFloat, width: CGFloat)?
 
     private struct Snapshot: Equatable {
         var frame: CGRect
@@ -62,12 +52,6 @@ struct HoldStillWhileHidden: ViewModifier {
     }
 
     static let releaseTimeout: Duration = .milliseconds(500)
-
-    /// The least a closing sidebar widens the area: a split view's sidebar
-    /// is 320 pt, 160 at the smallest interface zoom. Hiding the controls
-    /// moves it far less (a landscape iPhone's sensor housing, iPhone Duo's
-    /// toolbar strip).
-    static let sidebarMinimumWidth: CGFloat = 120
 
     /// The least room a filled top keeps above the page (the page adds its
     /// own margin) where the window reports no top safe area: an iPhone in
@@ -85,18 +69,6 @@ struct HoldStillWhileHidden: ViewModifier {
                         y: held.map { $0.minY - live.minY } ?? 0)
                 .background(HostWindowFinder(window: window))
                 .onChange(of: live, initial: true) { _, frame in
-                    // Same window, wider by a sidebar: it closed. (A new
-                    // window size is a rotation or a fold, recorded below.)
-                    // RootView also flags a sidebar that wasn't showing (an
-                    // iPhone in landscape), where the area only moves by the
-                    // controls' own nudges, which stay held.
-                    if hidden, sidebarClosed, widened == nil, let shown,
-                       abs(shown.window.width - window.size.width) < 1,
-                       abs(shown.window.height - window.size.height) < 1,
-                       frame.width - shown.frame.width >= Self.sidebarMinimumWidth {
-                        widened = (frame.minX, frame.width)
-                        return
-                    }
                     if releasing, let shown, !Self.same(frame, shown.frame) { return }
                     releasing = false
                     if !hidden {
@@ -109,11 +81,7 @@ struct HoldStillWhileHidden: ViewModifier {
                         record(frame)
                     }
                 }
-                .onChange(of: sidebarClosed) { _, closed in
-                    if !closed { widened = nil }
-                }
                 .onChange(of: hidden) { _, isHidden in
-                    if !isHidden { widened = nil }
                     guard !isHidden else {
                         if releasing {
                             // Hidden again before the area settled back (it
@@ -151,13 +119,8 @@ struct HoldStillWhileHidden: ViewModifier {
               shown.layout == layout,
               abs(size.width - shown.window.width) < 1, abs(size.height - shown.window.height) < 1
         else { return nil }
-        var frame = shown.frame
-        if hidden, let widened {
-            frame.origin.x = widened.x
-            frame.size.width = widened.width
-        }
-        guard hidden, fillsTop else { return frame }
-        return Self.filledTop(frame, windowTop: shown.windowTop)
+        guard hidden, fillsTop else { return shown.frame }
+        return Self.filledTop(shown.frame, windowTop: shown.windowTop)
     }
 
     /// `frame` grown upward to `windowTop` (`minimumTop` at least) when it
@@ -168,7 +131,6 @@ struct HoldStillWhileHidden: ViewModifier {
     }
 
     private func record(_ frame: CGRect) {
-        widened = nil
         shown = Snapshot(frame: frame, window: window.size, layout: layout, windowTop: window.safeTop)
     }
 

@@ -41,9 +41,6 @@ struct ReaderFullScreenKey: PreferenceKey {
 @MainActor @Observable
 final class StatusBarVisibility {
     var hidden = false
-    /// RootView closed the split view's sidebar for full screen, so the
-    /// reader lays its page out for the wider area (HoldStillWhileHidden).
-    var sidebarClosed = false
 }
 
 /// Reports the top offset of each paragraph (keyed "c<chapter>-p<para>")

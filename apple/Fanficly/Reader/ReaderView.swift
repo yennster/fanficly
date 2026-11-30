@@ -563,8 +563,7 @@ struct ReaderView: View {
         // pinned under the bar already (bookTopShift).
         // The narration bar coming or going changes the area for real.
         .modifier(HoldStillWhileHidden(hidden: isUIMinimized, layout: AnyHashable(speech.isActive),
-                                       fillsTop: mode == .pageByPage && !duoBookLayout,
-                                       sidebarClosed: statusBar?.sidebarClosed ?? false))
+                                       fillsTop: mode == .pageByPage && !duoBookLayout))
         // Floating narration controls when "Listen" is active.
         .safeAreaInset(edge: .bottom) {
             Group {
@@ -1877,14 +1876,7 @@ struct ReaderView: View {
                     let area = newSize.height + topShift
                     let widthChanged = abs(stableWidth - newSize.width) > 1
                     let windowHeightChanged = abs(stableHeight - immersive) > 1
-                    if widthChanged, !windowHeightChanged, stableWidth != 0, isUIMinimized {
-                        // A new width in the same window with the controls
-                        // hidden (RootView closed the sidebar for full
-                        // screen): keep the controls-up height, which one page
-                        // or two is decided on.
-                        stableWidth = newSize.width
-                        pageArea.newWidth(area)
-                    } else if widthChanged || windowHeightChanged || stableWidth == 0 {
+                    if widthChanged || windowHeightChanged || stableWidth == 0 {
                         stableWidth = newSize.width
                         stableHeight = immersive
                         pageArea.reset(to: area, controlsUp: !isUIMinimized)
