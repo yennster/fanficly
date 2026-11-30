@@ -563,7 +563,8 @@ struct ReaderView: View {
         // pinned under the bar already (bookTopShift).
         // The narration bar coming or going changes the area for real.
         .modifier(HoldStillWhileHidden(hidden: isUIMinimized, layout: AnyHashable(speech.isActive),
-                                       fillsTop: mode == .pageByPage && !duoBookLayout))
+                                       fillsTop: mode == .pageByPage && !duoBookLayout,
+                                       sidebarClosed: statusBar?.sidebarClosed ?? false))
         // Floating narration controls when "Listen" is active.
         .safeAreaInset(edge: .bottom) {
             Group {
@@ -604,11 +605,11 @@ struct ReaderView: View {
         // with them hidden nothing is left on screen. The bar itself stays,
         // empty and see-through, and the text runs up under it (see
         // HoldStillWhileHidden). The hosting screen drops its own items via
-        // ReaderFullScreenKey.
+        // ReaderFullScreenKey, and RootView the split view's sidebar button
+        // (through StatusBarVisibility).
         .toolbarBackground(duoBookLayout || isUIMinimized ? .hidden : .visible,
                            for: .navigationBar)
         .navigationBarBackButtonHidden(isUIMinimized)
-        .toolbar(removing: isUIMinimized ? .sidebarToggle : nil)
         .statusBarHidden(isUIMinimized)
         .onChange(of: isUIMinimized, initial: true) { _, hidden in statusBar?.hidden = hidden }
         .onAppear { statusBar?.hidden = isUIMinimized }
@@ -1876,7 +1877,14 @@ struct ReaderView: View {
                     let area = newSize.height + topShift
                     let widthChanged = abs(stableWidth - newSize.width) > 1
                     let windowHeightChanged = abs(stableHeight - immersive) > 1
-                    if widthChanged || windowHeightChanged || stableWidth == 0 {
+                    if widthChanged, !windowHeightChanged, stableWidth != 0, isUIMinimized {
+                        // A new width in the same window with the controls
+                        // hidden (RootView closed the sidebar for full
+                        // screen): keep the controls-up height, which one page
+                        // or two is decided on.
+                        stableWidth = newSize.width
+                        pageArea.newWidth(area)
+                    } else if widthChanged || windowHeightChanged || stableWidth == 0 {
                         stableWidth = newSize.width
                         stableHeight = immersive
                         pageArea.reset(to: area, controlsUp: !isUIMinimized)
@@ -1937,9 +1945,9 @@ struct ReaderView: View {
     /// On iPhone Duo the top bar holds only the sidebar button (the reader's
     /// other controls sit in the vertical strip) and the left page's text
     /// starts well clear of it, so the pages use the bar's height instead of
-    /// leaving it blank. The bar stays in full screen (only its background
-    /// and items go, leaving the back arrow), so its inset is the same with
-    /// the controls up or hidden.
+    /// leaving it blank. The bar stays in full screen (only its background,
+    /// items and buttons go, the sidebar button too, leaving it empty), so
+    /// its inset is the same with the controls up or hidden.
     private func bookTopShift(_ geo: GeometryProxy) -> CGFloat {
         guard isDuoBook(geo) else { return 0 }
         return geo.safeAreaInsets.top - Self.duoTopMargin
