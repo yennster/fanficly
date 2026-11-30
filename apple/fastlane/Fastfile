@@ -31,10 +31,11 @@ ACCESSIBILITY_JSON = File.join(FASTLANE_DIR, "accessibility.json")
 TARGETS = {
   "Fanficly" => "io.github.yennster.fanficly",
   "FanficlyShare" => "io.github.yennster.fanficly.share",
-  "FanficlyWidget" => "io.github.yennster.fanficly.widget",
-  "FanficlyClip" => "io.github.yennster.fanficly.Clip"
+  "FanficlyWidget" => "io.github.yennster.fanficly.widget"
+  # The App Clip (#292) is parked and doesn't ship yet. When it does, add
+  # "FanficlyClip" => "io.github.yennster.fanficly.Clip" here.
 }.freeze
-# Targets the Mac Catalyst build has: not the App Clip (#292), which is iOS only.
+# Targets the Mac Catalyst build has: never the App Clip, which is iOS only.
 MAC_TARGETS = TARGETS.reject { |target, _| target == "FanficlyClip" }.freeze
 
 METADATA = { "ios" => File.join(FASTLANE_DIR, "metadata"), "osx" => File.join(FASTLANE_DIR, "metadata-mac") }.freeze
