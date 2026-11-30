@@ -191,18 +191,6 @@ final class HiddenControlsFrameTests: XCTestCase {
         XCTAssertEqual(landscape.maxY, 332, "the foot stays put")
     }
 
-    func test_theSidebarClosing_isANewArea_theDuosStripIsNot() {
-        // iPad landscape: the sidebar (320 pt) closes for full screen.
-        let besideSidebar = CGRect(x: 320, y: 74, width: 860, height: 746)
-        let alone = CGRect(x: 0, y: 74, width: 1180, height: 746)
-        XCTAssertTrue(HoldStillWhileHidden.sidebarMoved(alone, besideSidebar))
-        XCTAssertTrue(HoldStillWhileHidden.sidebarMoved(besideSidebar, alone), "and opening again")
-        // iPhone Duo: the toolbar strip emptying is held, not followed.
-        let besideStrip = CGRect(x: 0, y: 0, width: 434, height: 900)
-        let stripEmpty = CGRect(x: 0, y: 0, width: 500, height: 900)
-        XCTAssertFalse(HoldStillWhileHidden.sidebarMoved(stripEmpty, besideStrip))
-    }
-
     func test_aPageAlreadyAtTheTop_staysPut() {
         // iPhone Duo folded: the bar is a strip at the side, nothing on top.
         let up = CGRect(x: 0, y: 0, width: 434, height: 900)
@@ -230,6 +218,17 @@ final class PageAreaTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.pageHeight, 530, "growing waits for the area to settle")
         tracker.settle(700)
         XCTAssertEqual(tracker.pageHeight, 700)
+    }
+
+    func test_theSidebarClosingInFullScreen_keepsTheControlsUpHeight() {
+        // iPad in landscape: full screen closes the sidebar, a new width.
+        // One page or two stays decided on the controls-up height.
+        var tracker = PageAreaTracker()
+        tracker.reset(to: 700, controlsUp: true)
+        tracker.observe(784, controlsUp: false)
+        tracker.newWidth(784)
+        XCTAssertEqual(tracker.pageHeight, 784)
+        XCTAssertEqual(tracker.spreadDecisionHeight, 700)
     }
 
     func test_hidingTheControls_growsPagesToFillTheScreen() {

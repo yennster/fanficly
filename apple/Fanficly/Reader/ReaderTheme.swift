@@ -276,6 +276,13 @@ struct PageAreaTracker {
         controlsUpHeight = controlsUp ? area : 0
     }
 
+    /// A new width in the same window with the controls hidden (the sidebar
+    /// closing for full screen): start over from the area, keeping the
+    /// controls-up height, so the height one page or two is decided on stays.
+    mutating func newWidth(_ area: CGFloat) {
+        pageHeight = area
+    }
+
     /// The page area changed: shrink at once, so text never runs under the controls.
     mutating func observe(_ area: CGFloat, controlsUp: Bool) {
         if controlsUp { controlsUpHeight = area }
