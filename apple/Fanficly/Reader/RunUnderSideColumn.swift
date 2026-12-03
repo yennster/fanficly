@@ -23,8 +23,6 @@ import UIKit
 /// view needs PagingInsetsOff there too, or the spread came out a column's
 /// width to the left.
 struct RunUnderSideColumn: ViewModifier {
-    /// False keeps every inset.
-    let enabled: Bool
     /// The controls are hidden: hiding the status bar may take the column's
     /// inset away, so the page keeps running under it until they're back, or
     /// for one layout pass on showing them the page would narrow.
@@ -49,16 +47,14 @@ struct RunUnderSideColumn: ViewModifier {
             .background {
                 GeometryReader { geo in
                     let insets = geo.safeAreaInsets
-                    let edges = enabled
-                        ? Self.columnEdges(insets, isPhone: Self.isPhone,
-                                           compactHeight: verticalSizeClass == .compact)
-                        : []
+                    let edges = Self.columnEdges(insets, isPhone: Self.isPhone,
+                                                 compactHeight: verticalSizeClass == .compact)
                     let measured = SideColumn(edges: edges,
                                               leading: edges.contains(.leading) ? ceil(insets.leading) : 0,
                                               trailing: edges.contains(.trailing) ? ceil(insets.trailing) : 0)
                     Color.clear
                         .onChange(of: measured, initial: true) { _, value in
-                            if !(enabled && controlsHidden && value.edges.isEmpty) { column = value }
+                            if !(controlsHidden && value.edges.isEmpty) { column = value }
                         }
                 }
             }
