@@ -230,6 +230,11 @@ installs from developer.apple.com.
 
 ## App Clip
 
+**Parked for now (2026-11-30):** the app doesn't embed the clip and none of the
+steps below run (`identifiers` and `experiences` refuse to). `AGENTS.md`, App
+Clip, lists what to switch back on first. The rest of this section is for when
+it ships.
+
 The App Clip (`FanficlyClip`, #292) ships inside the iOS app: the **Release**
 archive builds and embeds it, and nothing about it is set up by hand. Its
 setup outside the archive runs from the **App Clip** workflow

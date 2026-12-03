@@ -127,6 +127,19 @@ def domains(path: Path) -> list[str]:
     return re.findall(r"<string>([^<]+)</string>", m.group(1)) if m else []
 
 
+def clip_embedded() -> bool:
+    """Whether the app target embeds the clip. While it doesn't, the clip is
+    parked (#292): it builds in CI but doesn't ship, so the app has no
+    applinks entitlement and nothing is set up in App Store Connect."""
+    return re.search(r"^\s*- target: FanficlyClip\s*$", PROJECT_YML.read_text(), re.M) is not None
+
+
+def require_embedded(task: str) -> None:
+    if not clip_embedded():
+        sys.exit(f"{task}: the App Clip is parked (the app doesn't embed it in project.yml), "
+                 "so nothing is set up in App Store Connect. See AGENTS.md, App Clip.")
+
+
 def check() -> None:
     problems: list[str] = []
     ids = bundle_ids()
@@ -134,9 +147,12 @@ def check() -> None:
     if not ids[CLIP_TARGET].startswith(ids[APP_TARGET] + "."):
         problems.append(f"the clip's bundle ID {ids[CLIP_TARGET]} must start with the app's ({ids[APP_TARGET]}.)")
 
-    for path in APP_ENTITLEMENTS:
-        if f"applinks:{site}" not in domains(path):
-            problems.append(f"{path.relative_to(REPO)} lacks applinks:{site}")
+    if clip_embedded():
+        for path in APP_ENTITLEMENTS:
+            if f"applinks:{site}" not in domains(path):
+                problems.append(f"{path.relative_to(REPO)} lacks applinks:{site}")
+    else:
+        print("note: the App Clip is parked (the app doesn't embed it), so the app's applinks aren't checked")
     if f"appclips:{site}" not in domains(CLIP_ENTITLEMENTS):
         problems.append(f"{CLIP_ENTITLEMENTS.relative_to(REPO)} lacks appclips:{site}")
     parents = CLIP_ENTITLEMENTS.read_text()
@@ -203,6 +219,7 @@ def bundle_id_record(asc, identifier: str) -> dict | None:
 
 
 def identifiers(apply: bool) -> None:
+    require_embedded("identifiers")
     asc = api()
     ids = bundle_ids()
     wanted = {
@@ -400,6 +417,7 @@ def advanced_experiences(asc, clip: str, configs: list[dict], apply: bool) -> No
 
 
 def experiences(apply: bool) -> None:
+    require_embedded("experiences")
     asc = api()
     config = json.loads(CONFIG.read_text())
     clip_bundle = bundle_ids()[CLIP_TARGET]
