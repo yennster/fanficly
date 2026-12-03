@@ -38,6 +38,10 @@ struct ReaderView: View {
     @AppStorage(ReaderProfile.deviceKey("reader.spreadWidthPercent")) private var spreadWidthPercent: Double = ReaderSpread.defaultWidthPercent
     /// Page-by-page's top and bottom margin inside each page.
     @AppStorage(ReaderProfile.deviceKey("reader.pageMarginPt")) private var pageMarginPt: Double = ReaderMetrics.defaultPageMargin
+    /// Page-by-page's page number in full screen. Off (the default), full
+    /// screen drops the page footer as well and the text runs to the bottom
+    /// of the screen; on, the footer keeps its room with only the number.
+    @AppStorage(ReaderProfile.deviceKey("reader.fullScreenPageNumber")) private var fullScreenPageNumber: Bool = false
     // Keep the display awake while reading (like a video player), so the screen
     // doesn't dim/lock mid-page when you go a while without touching it.
     @AppStorage("reader.keepScreenAwake") private var keepScreenAwake: Bool = true
@@ -610,18 +614,27 @@ struct ReaderView: View {
         // (scrollClipDisabled). Not iPhone Duo's open book, whose pages are
         // pinned under the bar already (bookTopShift).
         // The narration bar coming or going changes the area for real.
+        // With Page number in full screen off, the footer goes too and the
+        // page grows into its room at the bottom the same way (fillsBottom).
         .modifier(HoldStillWhileHidden(hidden: isUIMinimized, layout: AnyHashable(speech.isActive),
                                        fillsTop: mode == .pageByPage && !duoBookLayout,
+                                       fillsBottom: mode == .pageByPage && !fullScreenPageNumber,
                                        sidebarClosed: statusBar?.sidebarClosed ?? false))
-        // Floating narration controls when "Listen" is active.
-        .safeAreaInset(edge: .bottom) {
+        // Floating narration controls when "Listen" is active. With the page
+        // footer dropped for full screen, no spacing either: an empty inset
+        // still kept the system's default spacing (8 pt) above the bottom.
+        .safeAreaInset(edge: .bottom,
+                       spacing: mode == .pageByPage && isUIMinimized && !fullScreenPageNumber
+                                && !speech.isActive ? 0 : nil) {
             Group {
                 if speech.isActive {
                     narrationBar(fg: fg, bg: bg)
-                } else if mode == .pageByPage {
+                } else if mode == .pageByPage && (fullScreenPageNumber || !isUIMinimized) {
                     // Kept in full screen too, showing only the page number (as
                     // Apple Books does), so its room never changes and the pages
-                    // never re-flow when the controls toggle.
+                    // never re-flow when the controls toggle. With Page number
+                    // in full screen off it goes with the other controls, and
+                    // the page takes its room (HoldStillWhileHidden.fillsBottom).
                     pageFooterBar(fg: fg, bg: bg)
                 }
             }
@@ -3117,6 +3130,9 @@ struct ReaderView: View {
             if mode == .pageByPage {
                 presetMenu("Top & bottom margins", value: $pageMarginPt, presets: ReaderMetrics.pageMarginPresets,
                            icon: "arrow.up.and.down.square")
+                Toggle(isOn: $fullScreenPageNumber) {
+                    Label("Page number in full screen", systemImage: "number")
+                }
             }
 
             // Margins adjust whichever layout is on screen: a two-page spread
