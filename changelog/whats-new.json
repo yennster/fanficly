@@ -13,8 +13,7 @@
         { "icon": "books.vertical", "title": "Library and Search", "detail": "Pick a fandom in Search's Filters, read saved stories offline from anywhere, and undo a one-tap delete." },
         { "icon": "arrow.down.doc", "title": "Export all your data", "detail": "A spreadsheet of your library and every downloaded EPUB, in one go." },
         { "icon": "keyboard", "title": "Keyboard shortcuts", "detail": "Read and get around with the keyboard on Mac and iPad.", "platforms": ["apple"] },
-        { "icon": "square.and.arrow.up", "title": "Shared links", "detail": "A shared AO3 link opens its story, with Cancel while it loads." },
-        { "icon": "lock", "title": "Steadier and more private", "detail": "Your place, sign-in and comment drafts stay put, and work ids and usernames stay out of the system log." }
+        { "icon": "square.and.arrow.up", "title": "Shared links", "detail": "A shared AO3 link opens its story, with Cancel while it loads." }
       ]
     },
     {
