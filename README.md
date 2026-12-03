@@ -11,7 +11,7 @@ Fanficly is a free, ad-free app for reading fanfiction from [Archive of Our Own 
 ## What it does
 
 - **Search that does what you typed.** Keywords go to AO3's own search, and live tag suggestions turn words into exact filters with one tap. `teen wolf` means Teen Wolf.
-- **A reader made for long stories.** Scroll, swipe by chapter or turn pages like a book, with two-page spreads on wide screens, themes, fonts and named typography profiles.
+- **A reader made for long stories.** Scroll, swipe by chapter or turn pages like a book, with two-page spreads on wide screens, themes, fonts, named typography profiles and find in the story.
 - **Your library, offline.** Save stories, read them without a connection, sort them into folders, and pick up at the exact paragraph you left.
 - **New chapter alerts.** Follow works and authors without an account and get a notification when something new is posted. Turn on alerts for a saved search to hear about new fics that match it.
 - **Listen.** Stories read aloud with the device's own voices, nothing sent anywhere.
@@ -144,7 +144,7 @@ No. Searching, reading, saving works for offline reading, and following works an
 
 ### Can I read AO3 fanfiction offline?
 
-Yes. Download a work and its chapters are saved on your device. You can also export a work as EPUB, MOBI, AZW3, PDF or HTML, and import EPUB files you already have (AO3 downloads or any other e-book) to read them in Fanficly without AO3.
+Yes. Download a work and its chapters are saved on your device. You can also export a work as EPUB, MOBI, AZW3, PDF or HTML, and import EPUB files you already have (AO3 downloads or any other e-book) to read them in Fanficly without AO3. Export All My Data saves a spreadsheet of your library and every downloaded EPUB in one go.
 
 ### Will Fanficly tell me when a story updates?
 
