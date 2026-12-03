@@ -2048,7 +2048,13 @@ struct ReaderView: View {
     private func makeSpreadCell(_ spread: ReaderSpread.Spread, layout: ReaderSpread.Layout, fg: Color) -> some View {
         let percent = spreadWidthPercent
         let column = pageTextColumn(containerWidth: layout.pageWidth, widthPercent: percent, spread: true)
-        return HStack(spacing: 0) {
+        // The pages hang from the cell's top-leading corner in an overlay, so
+        // their fixed widths never set the cell's size. As a plain HStack the
+        // row was wider than the 867 pt safe width the paging cell offers on
+        // iPhone Duo's open book (the side column is 84 pt), and SwiftUI
+        // centred the overflow: the whole spread drew 41.75 pt to the left,
+        // clipping the left page and putting the right page's text on the fold.
+        return Color.clear.overlay(alignment: .topLeading) { HStack(spacing: 0) {
             Color.clear.frame(width: max(0, layout.leftX))
             pageCellContent(page: spread.left, fg: fg, containerWidth: layout.pageWidth, widthPercent: percent,
                             column: Self.spreadTextColumn(column, gutterSide: .trailing), gutterSide: .trailing)
@@ -2065,8 +2071,8 @@ struct ReaderView: View {
                 }
             }
             .frame(width: layout.pageWidth)
-            Spacer(minLength: 0)
         }
+        .frame(maxHeight: .infinity, alignment: .top) }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // The pages fill the TabView page they sit in, the area they were
         // paginated for, whatever safe area it overlaps. The TabView is
