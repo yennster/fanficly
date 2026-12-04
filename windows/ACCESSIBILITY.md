@@ -94,4 +94,4 @@ The reader's settings are in its Aa menu (quick presets) and in Settings → The
 
 ## Feedback
 
-Accessibility is never finished. If something doesn't work with Narrator, the keyboard, a controller or a contrast theme, please open an issue at <https://github.com/yennster/fanficly/issues> and say which Windows version you're on.
+Accessibility is never finished. If something doesn't work with Narrator, the keyboard, a controller or a contrast theme, please tell us in [GitHub Discussions](https://github.com/yennster/fanficly/discussions) and say which Windows version you're on.

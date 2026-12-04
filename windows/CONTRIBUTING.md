@@ -68,7 +68,7 @@ The backlog is [windows/ROADMAP.md](ROADMAP.md). Its items are small and scoped,
 
 ## Reporting bugs
 
-Open an issue with:
+Start a discussion in [GitHub Discussions](https://github.com/yennster/fanficly/discussions) with:
 
 - your Windows version and build (Settings → System → About)
 - whether your PC is x64 or ARM64
