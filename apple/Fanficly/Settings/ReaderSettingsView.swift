@@ -235,248 +235,288 @@ struct ReaderSettingsView: View {
         }
     }
 
-    var body: some View {
+    @ViewBuilder
+    private var contrastSection: some View {
+        if contrast == .increased {
+            Section {
+                Label {
+                    Text("High Contrast is active in system settings. We recommend using 'Match System' or 'Dracula Navy' theme to ensure readable text contrast.")
+                } icon: {
+                    Image(systemName: "circle.lefthalf.striped.horizontal")
+                        .foregroundColor(.orange)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var profileSection: some View {
+        Section("Reader Profile") {
+            // Only a pick here applies a profile's settings: the active
+            // name also changes when a profile is renamed (here or in a
+            // reader), which keeps the settings on screen (#193).
+            Picker("Active Profile", selection: Binding(
+                get: { activeProfileName },
+                set: { newName in
+                    if let profile = profiles.first(where: { $0.name == newName }) {
+                        selectProfile(profile)
+                    }
+                })) {
+                ForEach(profiles) { profile in
+                    Text(profile.name).tag(profile.name)
+                }
+            }
+            .help("Select a reader settings profile to apply or edit.")
+            
+            Button("Save Current Settings as New Profile...") {
+                newProfileName = ""
+                showingNewProfileAlert = true
+            }
+            .help("Save these settings as a reusable configuration profile.")
+            
+            // Not for a name renamed or deleted on another device, which
+            // saving would bring back beside the new one.
+            if activeProfileName != "Default", profiles.contains(where: { $0.name == activeProfileName }) {
+                Button("Save Current Settings to \"\(activeProfileName)\"") {
+                    saveCurrentToActiveProfile()
+                }
+                .help("Overwrite the selected profile with your current settings.")
+
+                Button("Rename Profile \"\(activeProfileName)\"...") {
+                    renameText = activeProfileName
+                    renamingProfile = activeProfileName
+                }
+                .help("Give the selected profile a new name.")
+
+                Button("Delete Profile \"\(activeProfileName)\"", role: .destructive) {
+                    deleteProfile(activeProfileName)
+                }
+                .help("Delete the selected profile.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var previewSection: some View {
         let theme = ReaderTheme(rawValue: themeRaw) ?? .system
         let family = ReaderFontFamily(rawValue: fontFamilyRaw) ?? .newYork
         let scheme = theme.preferredColorScheme ?? systemColorScheme
+        Section("Preview") {
+            VStack(alignment: .leading, spacing: paragraphSpacingPt / zoomScale) {
+                Text("A Coffee Shop Tale")
+                    .font(family.font(size: CGFloat(fontSizePt + 6) / CGFloat(zoomScale), weight: .bold))
+                    .tracking(kerningPt / zoomScale)
+                Text("Bella poured the latte. It was hot.")
+                    .font(family.font(size: CGFloat(fontSizePt) / CGFloat(zoomScale)))
+                    .lineSpacing(lineSpacingPt / zoomScale)
+                    .tracking(kerningPt / zoomScale)
+                    .bold(ReaderMetrics.drawsBold(boldText, legibilityWeight: legibilityWeight))
+                Text("Edward looked up from the corner table and met her eyes. The cafe felt suddenly quieter.")
+                    .font(family.font(size: CGFloat(fontSizePt) / CGFloat(zoomScale)))
+                    .lineSpacing(lineSpacingPt / zoomScale)
+                    .tracking(kerningPt / zoomScale)
+                    .bold(ReaderMetrics.drawsBold(boldText, legibilityWeight: legibilityWeight))
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.background(for: scheme))
+            .foregroundStyle(theme.foreground(for: scheme))
+            .cornerRadius(8)
+            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+            .help("Visual preview of current font size, spacing, font, and theme.")
+        }
+    }
 
+    @ViewBuilder
+    private var textSizeSection: some View {
+        Section {
+            metricSlider("Text size", value: $fontSizePt, range: ReaderMetrics.fontSizeRange,
+                         step: 1, unit: "pt", icon: "textformat.size")
+            metricSlider("Line spacing", value: $lineSpacingPt, range: ReaderMetrics.lineSpacingRange,
+                         step: 1, unit: "pt", icon: "arrow.up.and.down.text.horizontal")
+            metricSlider("Paragraph spacing", value: $paragraphSpacingPt, range: ReaderMetrics.paragraphSpacingRange,
+                         step: 2, unit: "pt", icon: "text.justify.left")
+            metricSlider("Character spacing", value: $kerningPt, range: ReaderMetrics.kerningRange,
+                         step: 0.1, unit: "pt", icon: "character.textbox")
+        } header: {
+            Text("Text size & spacing")
+        } footer: {
+            Text("Drag the sliders, or tap − / + to fine-tune.")
+        }
+    }
+
+    @ViewBuilder
+    private var readingModeSection: some View {
+        Section {
+            Picker("Reading mode", selection: $modeRaw) {
+                ForEach(ReadingMode.allCases) { m in
+                    Label(m.displayName, systemImage: m.symbol).tag(m.rawValue)
+                }
+            }
+            .pickerStyle(.inline).labelsHidden()
+            .accessibilityLabel("Reading mode")
+            .help("Choose how stories are paginated and scrolled.")
+
+            pageByPageControls
+
+            if Self.hasPageTurnHaptics {
+                Toggle(isOn: $pageTurnHaptics) {
+                    Label("Page-turn haptics", systemImage: "hand.tap")
+                }
+                .help("Enable small vibrations on page flips.")
+            }
+
+            Toggle(isOn: $pageTurnAnimations) {
+                Label("Page-turn animation", systemImage: "square.2.layers.3d")
+            }
+            .help("Enable visual curl or slide animation on page flips.")
+
+            Toggle(isOn: $keepScreenAwake) {
+                Label("Keep screen awake while reading", systemImage: "sun.max")
+            }
+            .help("Stop the display from dimming or locking while a story is open, like a video player.")
+
+            #if !targetEnvironment(macCatalyst)
+            Toggle(isOn: $volumeButtonsTurnPages) {
+                Label("Volume buttons turn pages", systemImage: "speaker.wave.2")
+            }
+            .help("Volume up turns forward and volume down turns back while a story is open; the volume stays where it was.")
+            #endif
+        } header: {
+            Text("Reading mode")
+        } footer: {
+            Text("Continuous scrolls the whole work in one column. Swipe by chapter shows one chapter per page — scroll vertically inside it. Page-by-page formats the work into horizontal pages you swipe or tap to turn; with “Pages on screen” set to two, a wide screen — iPhone Duo unfolded, iPad in landscape, the Mac — shows two pages side by side like an open book, with its own text width (“Two-page margins”). With “Page number in full screen” off, hiding the controls leaves only the text, top to bottom. \(pageTurnFooter) “Keep screen awake” holds the display on while you read and releases it as soon as you leave the reader, and while Listen is playing, so the screen can lock as usual.\(volumeFooter)")
+        }
+    }
+
+    @ViewBuilder
+    private var imagesSection: some View {
+        Section {
+            Toggle(isOn: $showImages) {
+                Label("Show images in stories", systemImage: "photo")
+            }
+            .help("Render images that authors embed in chapters.")
+        } header: {
+            Text("Story images")
+        } footer: {
+            Text("Off by default: chapters render as text only. When on, images embedded in a story are fetched from the author's original image host as you read — like opening that site in a browser, it can see your IP address. Images aren't saved with downloaded works, so offline reading stays text-only, though iOS may keep a temporary cache of recently viewed images on this device.")
+        }
+    }
+
+    @ViewBuilder
+    private var listenSection: some View {
+        Section {
+            Picker(selection: voiceSelection(voiceGroups)) {
+                Text("Automatic").tag("")
+                ForEach(voiceGroups) { group in
+                    Section(group.name) {
+                        ForEach(group.voices) { voice in
+                            Text("\(voice.name) (\(voice.language))").tag(voice.id)
+                        }
+                    }
+                }
+            } label: {
+                Label("Voice", systemImage: "person.wave.2")
+            }
+            .help("Select a voice for reading aloud.")
+
+            VStack(alignment: .leading, spacing: 6) {
+                let header = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout())
+                header {
+                    Label("Speaking rate", systemImage: "speedometer").font(.subheadline)
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+                    Text(String(format: "%.1f×", ttsRate / Double(SpeechController.defaultRate)))
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $ttsRate,
+                       in: Double(AVSpeechUtteranceMinimumSpeechRate)...Double(AVSpeechUtteranceMaximumSpeechRate))
+                .accessibilityLabel("Speaking rate")
+                .accessibilityValue(String(format: "%.1f times standard speed", ttsRate / Double(SpeechController.defaultRate)))
+                .accessibilityHint("Adjusts the voice reading speed.")
+            }
+            .padding(.vertical, 2)
+            .help("Drag to adjust the speech speed.")
+
+            let samplePlaying = sample?.isPlaying ?? false
+            Button {
+                if samplePlaying {
+                    sample?.stop()
+                } else {
+                    let player = sample ?? SpeechSample()
+                    sample = player
+                    player.play(voiceId: ttsVoiceId, rate: ttsRate)
+                }
+            } label: {
+                Label(samplePlaying ? "Stop" : "Play Sample",
+                      systemImage: samplePlaying ? "stop.fill" : "play.fill")
+            }
+            .accessibilityIdentifier("settings.reader.playSample")
+            .help("Hear the selected voice at this speed.")
+        } footer: {
+            Text("Play Sample reads a few lines in the chosen voice at this speed. Choose Listen to chapter in the reader’s Aa menu to have a chapter read aloud. The moon in the Listen bar sets a sleep timer that pauses after 15, 30 or 60 minutes, or at the end of the chapter. On Automatic, each work is read by a voice for its language, or by your system voice when the work is in your language or no voice for its language is installed. To use highly realistic neural voices (including Siri voices or your own cloned Personal Voice), download them in iOS Settings → Accessibility → Spoken Content → Voices (or set up Personal Voice under Settings → Accessibility → Personal Voice). System voices run entirely on-device and are completely free.")
+        }
+    }
+
+    @ViewBuilder
+    private var themeSection: some View {
+        Section("Theme") {
+            Picker("Theme", selection: $themeRaw) {
+                ForEach(ReaderTheme.allCases) { Text($0.displayName).tag($0.rawValue) }
+            }
+            .pickerStyle(.inline).labelsHidden()
+            .accessibilityLabel("Theme")
+            .help("Choose the color scheme for the reader.")
+        }
+    }
+
+    @ViewBuilder
+    private var fontSection: some View {
+        Section("Font") {
+            Picker("Font", selection: $fontFamilyRaw) {
+                ForEach(ReaderFontFamily.allCases) { Text($0.displayName).tag($0.rawValue) }
+            }
+            .pickerStyle(.inline).labelsHidden()
+            .accessibilityLabel("Font")
+            .help("Choose the typography for the reader.")
+            
+            // On, and locked on, while the system's Bold Text is on (#174).
+            Toggle(isOn: legibilityWeight == .bold ? .constant(true) : $boldText) {
+                Label("Bold text", systemImage: "bold")
+            }
+            .disabled(legibilityWeight == .bold)
+            .help(legibilityWeight == .bold
+                  ? Text("On while Bold Text is on in your device's accessibility settings.")
+                  : Text("Make all reader text bold for easier reading."))
+        }
+    }
+
+    @ViewBuilder
+    private var marginsSection: some View {
+        Section {
+            metricSlider("Margins", value: $widthPercent, range: 30.0...100.0,
+                         step: 5.0, unit: "%", icon: "arrow.left.and.right.square")
+        } header: {
+            Text("Margins")
+        } footer: {
+            Text("Adjust the width of the text column as a percentage of the window.")
+        }
+    }
+
+    var body: some View {
         Form {
-            if contrast == .increased {
-                Section {
-                    Label {
-                        Text("High Contrast is active in system settings. We recommend using 'Match System' or 'Dracula Navy' theme to ensure readable text contrast.")
-                    } icon: {
-                        Image(systemName: "circle.lefthalf.striped.horizontal")
-                            .foregroundColor(.orange)
-                    }
-                }
-            }
-
-            Section("Reader Profile") {
-                // Only a pick here applies a profile's settings: the active
-                // name also changes when a profile is renamed (here or in a
-                // reader), which keeps the settings on screen (#193).
-                Picker("Active Profile", selection: Binding(
-                    get: { activeProfileName },
-                    set: { newName in
-                        if let profile = profiles.first(where: { $0.name == newName }) {
-                            selectProfile(profile)
-                        }
-                    })) {
-                    ForEach(profiles) { profile in
-                        Text(profile.name).tag(profile.name)
-                    }
-                }
-                .help("Select a reader settings profile to apply or edit.")
-                
-                Button("Save Current Settings as New Profile...") {
-                    newProfileName = ""
-                    showingNewProfileAlert = true
-                }
-                .help("Save these settings as a reusable configuration profile.")
-                
-                // Not for a name renamed or deleted on another device, which
-                // saving would bring back beside the new one.
-                if activeProfileName != "Default", profiles.contains(where: { $0.name == activeProfileName }) {
-                    Button("Save Current Settings to \"\(activeProfileName)\"") {
-                        saveCurrentToActiveProfile()
-                    }
-                    .help("Overwrite the selected profile with your current settings.")
-
-                    Button("Rename Profile \"\(activeProfileName)\"...") {
-                        renameText = activeProfileName
-                        renamingProfile = activeProfileName
-                    }
-                    .help("Give the selected profile a new name.")
-
-                    Button("Delete Profile \"\(activeProfileName)\"", role: .destructive) {
-                        deleteProfile(activeProfileName)
-                    }
-                    .help("Delete the selected profile.")
-                }
-            }
-
-            Section("Preview") {
-                VStack(alignment: .leading, spacing: paragraphSpacingPt / zoomScale) {
-                    Text("A Coffee Shop Tale")
-                        .font(family.font(size: CGFloat(fontSizePt + 6) / CGFloat(zoomScale), weight: .bold))
-                        .tracking(kerningPt / zoomScale)
-                    Text("Bella poured the latte. It was hot.")
-                        .font(family.font(size: CGFloat(fontSizePt) / CGFloat(zoomScale)))
-                        .lineSpacing(lineSpacingPt / zoomScale)
-                        .tracking(kerningPt / zoomScale)
-                        .bold(ReaderMetrics.drawsBold(boldText, legibilityWeight: legibilityWeight))
-                    Text("Edward looked up from the corner table and met her eyes. The cafe felt suddenly quieter.")
-                        .font(family.font(size: CGFloat(fontSizePt) / CGFloat(zoomScale)))
-                        .lineSpacing(lineSpacingPt / zoomScale)
-                        .tracking(kerningPt / zoomScale)
-                        .bold(ReaderMetrics.drawsBold(boldText, legibilityWeight: legibilityWeight))
-                }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(theme.background(for: scheme))
-                .foregroundStyle(theme.foreground(for: scheme))
-                .cornerRadius(8)
-                .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                .help("Visual preview of current font size, spacing, font, and theme.")
-            }
-
-            Section {
-                metricSlider("Text size", value: $fontSizePt, range: ReaderMetrics.fontSizeRange,
-                             step: 1, unit: "pt", icon: "textformat.size")
-                metricSlider("Line spacing", value: $lineSpacingPt, range: ReaderMetrics.lineSpacingRange,
-                             step: 1, unit: "pt", icon: "arrow.up.and.down.text.horizontal")
-                metricSlider("Paragraph spacing", value: $paragraphSpacingPt, range: ReaderMetrics.paragraphSpacingRange,
-                             step: 2, unit: "pt", icon: "text.justify.left")
-                metricSlider("Character spacing", value: $kerningPt, range: ReaderMetrics.kerningRange,
-                             step: 0.1, unit: "pt", icon: "character.textbox")
-            } header: {
-                Text("Text size & spacing")
-            } footer: {
-                Text("Drag the sliders, or tap − / + to fine-tune.")
-            }
-
-            Section {
-                Picker("Reading mode", selection: $modeRaw) {
-                    ForEach(ReadingMode.allCases) { m in
-                        Label(m.displayName, systemImage: m.symbol).tag(m.rawValue)
-                    }
-                }
-                .pickerStyle(.inline).labelsHidden()
-                .accessibilityLabel("Reading mode")
-                .help("Choose how stories are paginated and scrolled.")
-
-                pageByPageControls
-
-                if Self.hasPageTurnHaptics {
-                    Toggle(isOn: $pageTurnHaptics) {
-                        Label("Page-turn haptics", systemImage: "hand.tap")
-                    }
-                    .help("Enable small vibrations on page flips.")
-                }
-
-                Toggle(isOn: $pageTurnAnimations) {
-                    Label("Page-turn animation", systemImage: "square.2.layers.3d")
-                }
-                .help("Enable visual curl or slide animation on page flips.")
-
-                Toggle(isOn: $keepScreenAwake) {
-                    Label("Keep screen awake while reading", systemImage: "sun.max")
-                }
-                .help("Stop the display from dimming or locking while a story is open, like a video player.")
-
-                #if !targetEnvironment(macCatalyst)
-                Toggle(isOn: $volumeButtonsTurnPages) {
-                    Label("Volume buttons turn pages", systemImage: "speaker.wave.2")
-                }
-                .help("Volume up turns forward and volume down turns back while a story is open; the volume stays where it was.")
-                #endif
-            } header: {
-                Text("Reading mode")
-            } footer: {
-                Text("Continuous scrolls the whole work in one column. Swipe by chapter shows one chapter per page — scroll vertically inside it. Page-by-page formats the work into horizontal pages you swipe or tap to turn; with “Pages on screen” set to two, a wide screen — iPhone Duo unfolded, iPad in landscape, the Mac — shows two pages side by side like an open book, with its own text width (“Two-page margins”). With “Page number in full screen” off, hiding the controls leaves only the text, top to bottom. \(pageTurnFooter) “Keep screen awake” holds the display on while you read and releases it as soon as you leave the reader, and while Listen is playing, so the screen can lock as usual.\(volumeFooter)")
-            }
-
-            Section {
-                Toggle(isOn: $showImages) {
-                    Label("Show images in stories", systemImage: "photo")
-                }
-                .help("Render images that authors embed in chapters.")
-            } header: {
-                Text("Story images")
-            } footer: {
-                Text("Off by default: chapters render as text only. When on, images embedded in a story are fetched from the author's original image host as you read — like opening that site in a browser, it can see your IP address. Images aren't saved with downloaded works, so offline reading stays text-only, though iOS may keep a temporary cache of recently viewed images on this device.")
-            }
-
-            Section {
-                Picker(selection: voiceSelection(voiceGroups)) {
-                    Text("Automatic").tag("")
-                    ForEach(voiceGroups) { group in
-                        Section(group.name) {
-                            ForEach(group.voices) { voice in
-                                Text("\(voice.name) (\(voice.language))").tag(voice.id)
-                            }
-                        }
-                    }
-                } label: {
-                    Label("Voice", systemImage: "person.wave.2")
-                }
-                .help("Select a voice for reading aloud.")
-
-                VStack(alignment: .leading, spacing: 6) {
-                    let header = dynamicTypeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-                        : AnyLayout(HStackLayout())
-                    header {
-                        Label("Speaking rate", systemImage: "speedometer").font(.subheadline)
-                        if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                        Text(String(format: "%.1f×", ttsRate / Double(SpeechController.defaultRate)))
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                    Slider(value: $ttsRate,
-                           in: Double(AVSpeechUtteranceMinimumSpeechRate)...Double(AVSpeechUtteranceMaximumSpeechRate))
-                    .accessibilityLabel("Speaking rate")
-                    .accessibilityValue(String(format: "%.1f times standard speed", ttsRate / Double(SpeechController.defaultRate)))
-                    .accessibilityHint("Adjusts the voice reading speed.")
-                }
-                .padding(.vertical, 2)
-                .help("Drag to adjust the speech speed.")
-
-                let samplePlaying = sample?.isPlaying ?? false
-                Button {
-                    if samplePlaying {
-                        sample?.stop()
-                    } else {
-                        let player = sample ?? SpeechSample()
-                        sample = player
-                        player.play(voiceId: ttsVoiceId, rate: ttsRate)
-                    }
-                } label: {
-                    Label(samplePlaying ? "Stop" : "Play Sample",
-                          systemImage: samplePlaying ? "stop.fill" : "play.fill")
-                }
-                .accessibilityIdentifier("settings.reader.playSample")
-                .help("Hear the selected voice at this speed.")
-            } footer: {
-                Text("Play Sample reads a few lines in the chosen voice at this speed. Choose Listen to chapter in the reader’s Aa menu to have a chapter read aloud. The moon in the Listen bar sets a sleep timer that pauses after 15, 30 or 60 minutes, or at the end of the chapter. On Automatic, each work is read by a voice for its language, or by your system voice when the work is in your language or no voice for its language is installed. To use highly realistic neural voices (including Siri voices or your own cloned Personal Voice), download them in iOS Settings → Accessibility → Spoken Content → Voices (or set up Personal Voice under Settings → Accessibility → Personal Voice). System voices run entirely on-device and are completely free.")
-            }
-
-            Section("Theme") {
-                Picker("Theme", selection: $themeRaw) {
-                    ForEach(ReaderTheme.allCases) { Text($0.displayName).tag($0.rawValue) }
-                }
-                .pickerStyle(.inline).labelsHidden()
-                .accessibilityLabel("Theme")
-                .help("Choose the color scheme for the reader.")
-            }
-
-            Section("Font") {
-                Picker("Font", selection: $fontFamilyRaw) {
-                    ForEach(ReaderFontFamily.allCases) { Text($0.displayName).tag($0.rawValue) }
-                }
-                .pickerStyle(.inline).labelsHidden()
-                .accessibilityLabel("Font")
-                .help("Choose the typography for the reader.")
-                
-                // On, and locked on, while the system's Bold Text is on (#174).
-                Toggle(isOn: legibilityWeight == .bold ? .constant(true) : $boldText) {
-                    Label("Bold text", systemImage: "bold")
-                }
-                .disabled(legibilityWeight == .bold)
-                .help(legibilityWeight == .bold
-                      ? Text("On while Bold Text is on in your device's accessibility settings.")
-                      : Text("Make all reader text bold for easier reading."))
-            }
-
-            Section {
-                metricSlider("Margins", value: $widthPercent, range: 30.0...100.0,
-                             step: 5.0, unit: "%", icon: "arrow.left.and.right.square")
-            } header: {
-                Text("Margins")
-            } footer: {
-                Text("Adjust the width of the text column as a percentage of the window.")
-            }
+            contrastSection
+            profileSection
+            previewSection
+            textSizeSection
+            readingModeSection
+            imagesSection
+            listenSection
+            themeSection
+            fontSection
+            marginsSection
         }
         .navigationTitle("Reader")
         .navigationBarTitleDisplayMode(.inline)
