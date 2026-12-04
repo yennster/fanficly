@@ -360,6 +360,53 @@ final class ReaderLayoutTests: XCTestCase {
         try assertPageLayout(footer, "after full screen without the page number")
     }
 
+    func test_unfoldedDuoWithoutPageNumber_keepsTheTop() throws {
+        // iPhone Duo's open book pins its pages' top under the bar
+        // (ReaderView.bookTopShift). With Page number in full screen off,
+        // hiding the controls also takes the footer away, and the taller page
+        // area let go of that pin: 1.14.0 dropped the text far down the screen
+        // with a wide blank band above it. The text keeps its top now.
+        #if targetEnvironment(macCatalyst)
+        throw XCTSkip("Not an iPhone Duo.")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .phone, let before = DuoHinge.angle() else {
+            throw XCTSkip("Not an iPhone Duo (no hinge to read).")
+        }
+        app.terminate()
+        if before < 170 {
+            poseToRestore = before
+            XCTAssertTrue(DuoHinge.set(180), "the hinge opened to 180° (it was \(before)°)")
+            sleep(3)
+        }
+        app.launch()
+        let unfolded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.isDuoUnfolded }, object: nil)
+        if XCTWaiter.wait(for: [unfolded], timeout: 20) != .completed {
+            capture("20-unfold-failed")
+            XCTFail("iPhone Duo didn't unfold: the window is \(app.windows.firstMatch.frame)")
+            return
+        }
+        let footer = openReader()
+        turnToMiddlePage(footer)
+        // Only the open book's spread pins its top: one page would pass
+        // without checking anything.
+        XCTAssertEqual(page(footer)?.isSpread, true, "the unfolded Duo shows a two-page spread (\(footer.label))")
+        let bar = footer.frame
+        let shown = try storyTexts(above: bar)
+        let top = try XCTUnwrap(shown.map(\.frame.minY).min(), "text on the page")
+        let words = openingWords(shown)
+        tap(CGPoint(x: bar.midX, y: bar.minY - 200))
+        XCTAssertTrue(waitForAbsence(footer), "the controls hid")
+        settle()
+        capture("20-unfolded-full-screen-no-page-number")
+        let area = CGRect(x: bar.minX, y: bar.maxY, width: bar.width, height: 1)
+        let hidden = try storyTexts(above: area)
+        XCTAssertEqual(openingWords(hidden), words, "hiding the controls lost the place")
+        let hiddenTop = try XCTUnwrap(hidden.map(\.frame.minY).min(), "text in full screen")
+        XCTAssertEqual(hiddenTop, top, accuracy: 2,
+                       "full screen moved the text's top from \(top) to \(hiddenTop) pt")
+        #endif
+    }
+
     func test_scrollingFullScreen_runsEdgeToEdge() throws {
         // Continuous mode in full screen: the text ran up to the top edge but
         // was cut off above a blank band at the bottom. It now runs to the

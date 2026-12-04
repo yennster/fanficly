@@ -25,9 +25,11 @@ That single answer produces the **"Data Not Collected"** label. Rationale:
 
 ## URLs
 
-- **Privacy Policy URL:** https://github.com/yennster/fanficly/blob/main/PRIVACY.md
-  - (Optional upgrade: publish `PRIVACY.md` via GitHub Pages for a cleaner URL.)
-- **Support URL:** https://fanficly.app
+- **Privacy Policy URL:** https://fanficly.app/privacy (the root `PRIVACY.md`,
+  published on the website by `.github/scripts/website-docs.py`)
+- **Support URL:** https://fanficly.app/support (GitHub Discussions; the root `SUPPORT.md`)
+- **Accessibility URL** (App Accessibility, optional): https://fanficly.app/accessibility
+  (`ACCESSIBILITY.md`, published the same way)
 - **Marketing URL (optional):** https://fanficly.app
 
 ## Privacy manifest

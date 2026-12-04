@@ -16,13 +16,17 @@ apple/        the Apple app: project.yml, Fanficly*/, bin/ (its scripts), docs/R
               docs/screenshots/{iphone,ipad,mac,duo-*}, screenshots/ (store art), appstore/
 windows/      the Windows app: Fanficly.Windows.slnx, src/, tests/, store/, ROADMAP.md,
               docs/screenshots/ (README pictures, written by windows-screenshots.yml)
-website/      fanficly.app; Vercel builds it from main and skips unchanged builds
+website/      fanficly.app; Vercel builds it from main and skips unchanged builds. Its
+              privacy, accessibility and support pages are generated (rule below)
 changelog/    whats-new.json: every release's What's New, bundled into both apps (the pop-up
               after an update, Settings → About → What's New) and the source of the store
               notes; changelog/README.md
 CITATION.cff  machine-readable app summary (GitHub's "Cite this repository", search and AI indexes)
-PRIVACY.md    the Apple app's privacy policy; it stays at the root because the App Store
-              listing and the website link to this URL
+PRIVACY.md    the Apple app's privacy policy. The website publishes it, windows/PRIVACY.md and
+              both apps' ACCESSIBILITY.md at fanficly.app/privacy, /privacy/windows,
+              /accessibility and /accessibility/windows (the store listings link those)
+SUPPORT.md    where to get help (GitHub Discussions); GitHub shows it, the website
+              publishes it at fanficly.app/support
 .agents/      Linux orb setup (the Apple app's Python tooling in apple/bin/.venv)
 .github/      ci.yml (apple/**), windows-ci.yml / windows-store.yml / windows-screenshots.yml
               (windows/**), release.yml / store-assets.yml / xcode-cloud.yml (Apple releases
@@ -43,4 +47,7 @@ PRIVACY.md    the Apple app's privacy policy; it stays at the root because the A
 - **One What's New for every app.** A release's highlights go in `changelog/whats-new.json`
   (short, grouped by theme, `platforms` for a theme only one app has); both apps show it and
   the store notes come from it. Shared like this file, it can change with either app.
+- **The policy pages are generated.** After editing `PRIVACY.md`, `SUPPORT.md`, either
+  `windows/PRIVACY.md` or either `ACCESSIBILITY.md`, run `python3 .github/scripts/website-docs.py`
+  and commit the pages it rewrites in `website/`. `website.yml` fails while they're stale.
 - **Roadmap IDs are permanent.** Apple items are `RM-001` up, Windows items `RM-101` up; never renumber or reuse one.

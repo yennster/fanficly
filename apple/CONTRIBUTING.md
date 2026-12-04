@@ -37,7 +37,7 @@ The backlog is [docs/ROADMAP.md](docs/ROADMAP.md): small, scoped items with IDs 
 
 ## Reporting bugs
 
-Open an issue with:
+Start a discussion in [GitHub Discussions](https://github.com/yennster/fanficly/discussions) with:
 - iOS version
 - Device or simulator
 - Steps to reproduce

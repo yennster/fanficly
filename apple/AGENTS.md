@@ -21,7 +21,10 @@ A SwiftUI app (iPhone + iPad, plus Mac via Catalyst; iOS 17+, Swift 6) that read
   Windows app is `windows/`. Both ship from `main`. CI is path-filtered:
   `.github/workflows/ci.yml` runs for `apple/**` (and itself), the Windows
   workflows for `windows/**`. Keep a PR to one app. The privacy policy is the
-  repository root's `PRIVACY.md`, because the App Store listing links to it there.
+  repository root's `PRIVACY.md`, published at https://fanficly.app/privacy (the
+  App Store listing and Settings → Privacy link there) and `ACCESSIBILITY.md` at
+  /accessibility. After editing either, run `python3 .github/scripts/website-docs.py`
+  from the root; CI fails while the website's copy is stale.
 - **Project/build truth:** `project.yml` defines all six targets, Swift 6 strict
   concurrency, dependencies, generated Info.plists, entitlements, and schemes.
   Regenerate with XcodeGen; do not hand-edit the generated project. Keep the iOS
@@ -181,7 +184,7 @@ fastlane/                      # Fastfile (lanes) + store copy; generated art
                                #   and keys are git-ignored
 ../.github/                    # workflows (ci.yml = this app; release.yml and
                                #   store-assets.yml run fastlane) + PR template
-../PRIVACY.md                  # this app's privacy policy (the App Store links it)
+../PRIVACY.md                  # this app's privacy policy (published at fanficly.app/privacy)
 Fanficly/
   FanficlyApp.swift            # @main, env wiring, ModelContainer, BG task
   RootView.swift               # NavigationSplitView sidebar (Search, Browse,

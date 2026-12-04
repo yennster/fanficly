@@ -1,6 +1,6 @@
-# Accessibility
+# Accessibility: Fanficly for iPhone, iPad and Mac
 
-This covers Fanficly for iPhone, iPad and Mac. For the Windows app, see [windows/ACCESSIBILITY.md](../windows/ACCESSIBILITY.md).
+This covers Fanficly for iPhone, iPad and Mac. For the Windows app, see [Accessibility in Fanficly for Windows](../windows/ACCESSIBILITY.md).
 
 Fanficly is built to be a calm, flexible reading app, with particular attention
 to readers who need **larger text** or a **darker interface**.
@@ -75,6 +75,6 @@ one and how they're published.
 
 ## Feedback
 
-Accessibility is never "done." If something isn't working for you, please open
-an issue at <https://github.com/yennster/fanficly/issues> — we want to hear
-about it.
+Accessibility is never "done." If something isn't working for you, please tell
+us in [GitHub Discussions](https://github.com/yennster/fanficly/discussions) —
+we want to hear about it.
