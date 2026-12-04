@@ -124,3 +124,27 @@ final class SpeechLanguageTests: XCTestCase {
         XCTAssertEqual(sorted.map(\.0), ["de-DE", "en-GB", "en-US", "fr-FR"])
     }
 }
+
+/// A setting written off the main thread (Popular's refresh does) posts
+/// `UserDefaults.didChangeNotification` there; a live Listen controller must
+/// pick it up on the main actor instead of trapping (1.14.0 build 529).
+@MainActor
+final class SpeechDefaultsChangeTests: XCTestCase {
+    func test_settingChangedOffTheMainThreadReachesTheController() async {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: SpeechController.rateKey)
+        defer { defaults.set(saved, forKey: SpeechController.rateKey) }
+
+        let speech = SpeechController()
+        let raw = 1.5 * Double(SpeechController.defaultRate)
+        let key = SpeechController.rateKey
+        await Task.detached {
+            XCTAssertFalse(Thread.isMainThread)
+            UserDefaults.standard.set(raw, forKey: key)
+        }.value
+        for _ in 0..<50 where abs(speech.rateMultiplier - 1.5) > 0.001 {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(speech.rateMultiplier, 1.5, accuracy: 0.001)
+    }
+}
