@@ -59,7 +59,7 @@ record() { # <name> <sim name> <test method>
     # US region + Apple's 9:41 status bar (restored at the end of the run).
     bin/sim-marketing-mode.sh on "$udid" > /dev/null
 
-    xcodebuild test -project Fanficly.xcodeproj -scheme Fanficly \
+    xcodebuild test-without-building -project Fanficly.xcodeproj -scheme Fanficly \
         -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO \
         -destination "id=$udid" \
         -only-testing:"FanficlyUITests/PreviewTourTests/$method" \
@@ -78,7 +78,7 @@ record() { # <name> <sim name> <test method>
             kill "$test_pid" 2>/dev/null || true
             exit 1
         fi
-        # Bail out early if the test run already died (build failure).
+        # Bail out early if the test run already died.
         kill -0 "$test_pid" 2>/dev/null || { echo "ERROR: test run exited before launch — see $RAW/$name-test.log"; exit 1; }
     done
     sleep 2
@@ -193,7 +193,27 @@ print(sum(float(s.split('|')[1]) - float(s.split('|')[0]) for s in segs))")
     echo "==> wrote $OUT/$name.mp4"
 }
 
+build_for_testing() {
+    # Build once, before any simulator boots or records: compiling while a
+    # freshly booted simulator migrates its data and the recorder runs left
+    # the runner so slow that SwiftUI bodies hit the type checker's time
+    # limit (1.14.0's store art). Each record() then runs the tour without
+    # building.
+    local udid
+    udid=$(udid_for "$IPHONE_SIM")
+    [ -n "$udid" ] || { echo "ERROR: no available simulator named '$IPHONE_SIM'"; exit 1; }
+    echo "==> building the preview tour"
+    if ! xcodebuild build-for-testing -project Fanficly.xcodeproj -scheme Fanficly \
+        -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO \
+        -destination "id=$udid" > "$RAW/build.log" 2>&1; then
+        echo "ERROR: the preview tour didn't build — see $RAW/build.log"
+        grep -E "error:" "$RAW/build.log" | head -20 || true
+        exit 1
+    fi
+}
+
 if ! $POST_ONLY; then
+    build_for_testing
     record iphone "$IPHONE_SIM" testPreviewTourPhone
     record ipad   "$IPAD_SIM"   testPreviewTourPad
     record mac    "$IPAD_SIM"   testPreviewTourMac
