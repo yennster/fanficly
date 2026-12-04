@@ -505,7 +505,31 @@ struct ReaderSettingsView: View {
         }
     }
 
-    var body: some View {
+    /// Every reader setting the iCloud backup holds: a change to any of
+    /// them queues one backup.
+    private var backedUpSettings: [AnyHashable] {
+        // Wrapped one by one: a bare mixed literal is slow to type-check.
+        let settings: [AnyHashable] = [
+            AnyHashable(themeRaw),
+            AnyHashable(fontFamilyRaw),
+            AnyHashable(widthPercent),
+            AnyHashable(modeRaw),
+            AnyHashable(fontSizePt),
+            AnyHashable(lineSpacingPt),
+            AnyHashable(paragraphSpacingPt),
+            AnyHashable(pageTurnHaptics),
+            AnyHashable(pageTurnAnimations),
+            AnyHashable(kerningPt),
+            AnyHashable(boldText),
+            AnyHashable(ttsRate),
+            AnyHashable(ttsVoiceId),
+        ]
+        return settings
+    }
+
+    // body is split in two so the type checker sees two short chains: it
+    // timed out on the whole Form with its modifiers in the store art build.
+    private var form: some View {
         Form {
             contrastSection
             profileSection
@@ -520,19 +544,11 @@ struct ReaderSettingsView: View {
         }
         .navigationTitle("Reader")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: themeRaw) { _, _ in queueBackup() }
-        .onChange(of: fontFamilyRaw) { _, _ in queueBackup() }
-        .onChange(of: widthPercent) { _, _ in queueBackup() }
-        .onChange(of: modeRaw) { _, _ in queueBackup() }
-        .onChange(of: fontSizePt) { _, _ in queueBackup() }
-        .onChange(of: lineSpacingPt) { _, _ in queueBackup() }
-        .onChange(of: paragraphSpacingPt) { _, _ in queueBackup() }
-        .onChange(of: pageTurnHaptics) { _, _ in queueBackup() }
-        .onChange(of: pageTurnAnimations) { _, _ in queueBackup() }
-        .onChange(of: kerningPt) { _, _ in queueBackup() }
-        .onChange(of: boldText) { _, _ in queueBackup() }
-        .onChange(of: ttsRate) { _, _ in queueBackup() }
-        .onChange(of: ttsVoiceId) { _, _ in queueBackup() }
+        .onChange(of: backedUpSettings) { _, _ in queueBackup() }
+    }
+
+    var body: some View {
+        form
         .alert("New Profile", isPresented: $showingNewProfileAlert) {
             TextField("Profile Name", text: $newProfileName)
             Button("Cancel", role: .cancel) { }
