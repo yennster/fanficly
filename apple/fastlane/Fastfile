@@ -516,11 +516,21 @@ platform :ios do
 
     type = JSON.parse(sh("xcrun", "simctl", "list", "devicetypes", "--json", log: false))["devicetypes"]
                .find { |t| t["name"] == name }
-    runtime = JSON.parse(sh("xcrun", "simctl", "list", "runtimes", "available", "--json", log: false))["runtimes"]
-                  .select { |r| r["name"].to_s.start_with?("iOS") }
-                  .max_by { |r| version.call(r["version"]) }
-    return nil unless type && runtime
-    sh("xcrun", "simctl", "create", name, type["identifier"], runtime["identifier"], log: false).strip
+    return nil unless type
+    runtimes = JSON.parse(sh("xcrun", "simctl", "list", "runtimes", "available", "--json", log: false))["runtimes"]
+                   .select { |r| r["name"].to_s.start_with?("iOS") }
+                   .sort_by { |r| version.call(r["version"]) }.reverse
+    # Newest runtime first; one that can't hold this device type (the
+    # xcode-27 runner's newest refused the iPhone 17 Pro Max, exit 147) falls
+    # through to the next.
+    runtimes.each do |runtime|
+      begin
+        return sh("xcrun", "simctl", "create", name, type["identifier"], runtime["identifier"], log: false).strip
+      rescue StandardError => e
+        UI.important("Couldn't create #{name} on #{runtime['name']}: #{e.message}")
+      end
+    end
+    nil
   end
 
   def capture(udid, test)
