@@ -206,6 +206,35 @@ struct ReaderSettingsView: View {
         #endif
     }
 
+    /// Page-by-page's own settings in the Reading mode section. Kept out of
+    /// `body`, which otherwise grows past what the type checker finishes in
+    /// time on the store-art runner (it failed there after #432 added a row).
+    @ViewBuilder
+    private var pageByPageControls: some View {
+        if modeRaw == ReadingMode.pageByPage.rawValue {
+            Picker(selection: $twoPageSpread) {
+                Text("One page").tag(false)
+                Text("Two pages").tag(true)
+            } label: {
+                Label("Pages on screen", systemImage: "book.pages")
+            }
+            .pickerStyle(.segmented)
+            .help("On wide screens, show two pages side by side like an open book.")
+            if twoPageSpread {
+                metricSlider("Two-page margins", value: $spreadWidthPercent,
+                             range: ReaderSpread.widthPercentRange,
+                             step: 2.0, unit: "%", icon: "arrow.left.and.right.square")
+            }
+            metricSlider("Top & bottom margins", value: $pageMarginPt,
+                         range: ReaderMetrics.pageMarginRange,
+                         step: 2.0, unit: "pt", icon: "arrow.up.and.down.square")
+            Toggle(isOn: $fullScreenPageNumber) {
+                Label("Page number in full screen", systemImage: "number")
+            }
+            .help("Show the page number at the bottom while the controls are hidden. Off, the text runs to the bottom of the screen.")
+        }
+    }
+
     var body: some View {
         let theme = ReaderTheme(rawValue: themeRaw) ?? .system
         let family = ReaderFontFamily(rawValue: fontFamilyRaw) ?? .newYork
@@ -317,28 +346,7 @@ struct ReaderSettingsView: View {
                 .accessibilityLabel("Reading mode")
                 .help("Choose how stories are paginated and scrolled.")
 
-                if modeRaw == ReadingMode.pageByPage.rawValue {
-                    Picker(selection: $twoPageSpread) {
-                        Text("One page").tag(false)
-                        Text("Two pages").tag(true)
-                    } label: {
-                        Label("Pages on screen", systemImage: "book.pages")
-                    }
-                    .pickerStyle(.segmented)
-                    .help("On wide screens, show two pages side by side like an open book.")
-                    if twoPageSpread {
-                        metricSlider("Two-page margins", value: $spreadWidthPercent,
-                                     range: ReaderSpread.widthPercentRange,
-                                     step: 2.0, unit: "%", icon: "arrow.left.and.right.square")
-                    }
-                    metricSlider("Top & bottom margins", value: $pageMarginPt,
-                                 range: ReaderMetrics.pageMarginRange,
-                                 step: 2.0, unit: "pt", icon: "arrow.up.and.down.square")
-                    Toggle(isOn: $fullScreenPageNumber) {
-                        Label("Page number in full screen", systemImage: "number")
-                    }
-                    .help("Show the page number at the bottom while the controls are hidden. Off, the text runs to the bottom of the screen.")
-                }
+                pageByPageControls
 
                 if Self.hasPageTurnHaptics {
                     Toggle(isOn: $pageTurnHaptics) {
