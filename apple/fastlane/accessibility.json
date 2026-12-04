@@ -1,7 +1,7 @@
 {
   "IPHONE": {
     "supportsVoiceover": true,
-    "supportsVoiceControl": false,
+    "supportsVoiceControl": true,
     "supportsLargerText": false,
     "supportsDarkInterface": true,
     "supportsDifferentiateWithoutColorAlone": true,
@@ -12,7 +12,7 @@
   },
   "IPAD": {
     "supportsVoiceover": true,
-    "supportsVoiceControl": false,
+    "supportsVoiceControl": true,
     "supportsLargerText": false,
     "supportsDarkInterface": true,
     "supportsDifferentiateWithoutColorAlone": true,
@@ -23,7 +23,7 @@
   },
   "MAC": {
     "supportsVoiceover": true,
-    "supportsVoiceControl": false,
+    "supportsVoiceControl": true,
     "supportsLargerText": false,
     "supportsDarkInterface": true,
     "supportsDifferentiateWithoutColorAlone": true,

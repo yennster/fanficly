@@ -761,15 +761,16 @@ struct ReaderView: View {
             enabled: volumeButtonsTurnPages,
             speaking: speech.isActive,
             scenePhase: scenePhase,
-            turn: { performVolumeTurn(forward: $0) }
+            turn: { turnLikePageKeys(forward: $0) }
         ))
         #endif
     }
 
-    /// A volume button press with "Volume buttons turn pages" on: forward or
-    /// back as Page Down / Page Up would (a page, a chapter's screenful, or a
-    /// screen of continuous scroll).
-    private func performVolumeTurn(forward: Bool) {
+    /// A volume button press with "Volume buttons turn pages" on, or the
+    /// Reader menu's Next / Previous Page: forward or back as Page Down /
+    /// Page Up would (a page, a chapter's screenful, or a screen of
+    /// continuous scroll).
+    private func turnLikePageKeys(forward: Bool) {
         guard let action = ReaderKeyAction.action(for: forward ? .pageDown : .pageUp,
                                                   shift: false, otherModifiers: false, mode: mode)
         else { return }
@@ -804,6 +805,7 @@ struct ReaderView: View {
             hasNextChapter: ChapterTracking.adjacentChapter(in: order, current: current, forward: true) != nil,
             isListening: speech.isActive,
             turnChapter: { turnChapterAnnounced(forward: $0) },
+            turnPage: { turnLikePageKeys(forward: $0) },
             toggleListening: { toggleListening() })
     }
 
@@ -1016,13 +1018,16 @@ struct ReaderView: View {
         HStack(spacing: 16) {
             Button { speech.skipBackward() } label: { Image(systemName: "backward.fill") }
                 .accessibilityLabel("Previous paragraph")
+                .accessibilityInputLabels(["Previous paragraph", "Rewind"])
             Button { speech.togglePlayPause() } label: {
                 Image(systemName: speech.isPlaying ? "pause.fill" : "play.fill")
                     .font(.title3)
             }
             .accessibilityLabel(speech.isPlaying ? "Pause" : "Play")
+            .accessibilityInputLabels(speech.isPlaying ? ["Pause", "Play pause"] : ["Play", "Play pause"])
             Button { speech.skipForward() } label: { Image(systemName: "forward.fill") }
                 .accessibilityLabel("Next paragraph")
+                .accessibilityInputLabels(["Next paragraph", "Skip"])
 
             if chapters.count > 1 {
                 Menu {
@@ -1066,6 +1071,8 @@ struct ReaderView: View {
                     .cornerRadius(5)
             }
             .accessibilityLabel("Speaking rate")
+            // It shows only "1.0×": give Voice Control words to say.
+            .accessibilityInputLabels(["Speaking rate", "Speed", "Rate"])
             .accessibilityValue(String(format: "%.1f times normal speed", speech.rateMultiplier))
 
             sleepTimerMenu
@@ -1077,6 +1084,7 @@ struct ReaderView: View {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(fg.opacity(0.45))
             }
             .accessibilityLabel("Stop listening")
+            .accessibilityInputLabels(["Stop listening", "Stop"])
         }
         .foregroundStyle(fg)
         .padding(.horizontal, 18)
@@ -1109,6 +1117,7 @@ struct ReaderView: View {
             Image(systemName: speech.sleepTimer == nil ? "moon.zzz" : "moon.zzz.fill")
         }
         .accessibilityLabel("Sleep timer")
+        .accessibilityInputLabels(["Sleep timer", "Timer"])
         .accessibilityValue(sleepTimerStatus ?? "Off")
     }
 
@@ -3030,6 +3039,7 @@ struct ReaderView: View {
             Label("Chapters", systemImage: "list.bullet")
         }
         .accessibilityLabel("Chapters")
+        .accessibilityInputLabels(["Chapters", "Contents", "Table of contents"])
     }
 
     private var typographyMenu: some View {
@@ -3161,6 +3171,8 @@ struct ReaderView: View {
             Label("Reader settings", systemImage: "textformat")
         }
         .accessibilityLabel("Reader settings")
+        // The button draws "Aa"; Voice Control takes that too (#439).
+        .accessibilityInputLabels(["Reader settings", "Aa", "Text settings"])
         .accessibilityIdentifier("reader_settings_button")
     }
 

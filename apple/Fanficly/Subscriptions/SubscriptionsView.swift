@@ -374,6 +374,7 @@ struct SubscriptionsView: View {
                     .disabled(isBusy)
                     .keyboardShortcut(KeyboardShortcut.phoneOnly("r"))
                     .accessibilityLabel("Refresh subscriptions")
+                    .accessibilityInputLabels(["Refresh subscriptions", "Refresh"])
                 }
             }
         }
@@ -650,6 +651,7 @@ struct BookmarksView: View {
                     .disabled(isLoading)
                     .keyboardShortcut(KeyboardShortcut.phoneOnly("r"))
                     .accessibilityLabel("Refresh bookmarks")
+                    .accessibilityInputLabels(["Refresh bookmarks", "Refresh"])
                 }
             }
         }
@@ -916,6 +918,7 @@ struct ReadingListView: View {
                     .disabled(isLoading)
                     .keyboardShortcut(KeyboardShortcut.phoneOnly("r"))
                     .accessibilityLabel("Refresh \(list.title)")
+                    .accessibilityInputLabels(["Refresh \(list.title)", "Refresh"])
                 }
             }
         }

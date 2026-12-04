@@ -183,7 +183,7 @@ ask. When a change adds or removes one, update the JSON in the same PR and
 | Feature | Claimed | Why |
 | --- | --- | --- |
 | VoiceOver | yes | Labeled controls, page turns and chapter jumps as VoiceOver actions, an accessible Listen player and widgets; `NonReaderAccessibilityTests` checks icon-only buttons. |
-| Voice Control | no | Not yet tested with Voice Control on a device. |
+| Voice Control | yes | Every control has a name Voice Control can show and say (input labels for icon-only buttons and controls that show only a value, such as Aa and the Listen bar's speed), swipe actions are also in each row's context menu ("Long press"), the reader turns pages with "Swipe left", "Show grid" taps or the Reader menu's Next / Previous Page on the Mac and iPad (#439). |
 | Larger Text | no | Story text stops at 30 pt (167% of the 18 pt default) and ignores the system text size; #174 fixes it. |
 | Dark Interface | yes | System colors follow Dark Mode, plus the Dark, OLED Black and Dracula Navy reading themes. |
 | Differentiate Without Color Alone | yes | Status always has a symbol or text with its color (Finished, Starred, Downloaded, errors). |
