@@ -91,13 +91,17 @@ def inline(text: str, source: str) -> str:
 
     # Code spans first, so nothing inside them is formatted.
     text = re.sub(r"`([^`]+)`", lambda m: stash(f"<code>{html.escape(m.group(1), quote=False)}</code>"), text)
+    if UNSUPPORTED_INLINE.search(text):
+        raise MarkdownError(f"{source}: unsupported inline Markdown (image, strikethrough, escape or _emphasis_): {text!r}")
 
     def link(m: re.Match) -> str:
         label, target = m.group(1), m.group(2)
         href = html.escape(resolve_link(target, source))
         return stash(f'<a href="{href}">') + label + stash("</a>")
 
-    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, text)
+    text = re.sub(r"\[([^\]]+)\]\(([^()\s]+)\)", link, text)
+    if re.search(r"\]\(", text):
+        raise MarkdownError(f"{source}: a link this script can't read (a space or parenthesis in its target?): {text!r}")
     text = re.sub(r"<(https?://[^>\s]+)>",
                   lambda m: stash(f'<a href="{html.escape(m.group(1))}">{html.escape(m.group(1))}</a>'), text)
     if re.search(r"<[A-Za-z/!]", text):
@@ -111,8 +115,9 @@ def inline(text: str, source: str) -> str:
 # ---------- Blocks ----------
 
 LIST_ITEM = re.compile(r"^( *)([-*]|\d+\.) +(.*)$")
-HEADING = re.compile(r"^(#{1,6}) +(.*?) *#*$")
-UNSUPPORTED = re.compile(r"^\s*(```|~~~|>|\||<[A-Za-z!/]|---+\s*$|\*\*\*+\s*$)")
+HEADING = re.compile(r"^(#{1,6}) +(.*?)(?: +#+)? *$")
+UNSUPPORTED = re.compile(r"^\s*(```|~~~|>|\||<(?!https?://)[A-Za-z!/]|---+\s*$|\*\*\*+\s*$|\+ |\d+\) )")
+UNSUPPORTED_INLINE = re.compile(r"!\[|~~|\\[\\`*_{}\[\]()#+\-.!]|(?<![\w`])_[^_\s][^_]*_(?![\w`])")
 
 
 def render_list(lines: list[str], source: str) -> str:
@@ -182,7 +187,8 @@ def render(markdown: str, source: str) -> tuple[str, str]:
             else:
                 used_ids[anchor] = 0
             blocks.append(f'<h{level} id="{anchor}">{inline(text, source)}</h{level}>')
-        elif LIST_ITEM.match(line) and not paragraph:
+        elif LIST_ITEM.match(line) and not listing:
+            flush()  # a list can follow a paragraph without a blank line, as on GitHub
             listing.append(line)
         elif listing:
             listing.append(line)
@@ -250,10 +256,12 @@ def build(page: Page) -> str:
     source_path = ROOT / page.source
     title, body = render(source_path.read_text(encoding="utf-8"), page.source)
     section = page.url.split("/")[1]
-    nav = "\n".join(
-        f'    <a href="{href}"{" aria-current=\"page\"" if href == "/" + section else ""}>{label}</a>'
-        for href, label in NAV
-    )
+    def current(href: str) -> str:
+        if href == page.url:
+            return ' aria-current="page"'
+        return ' aria-current="true"' if href == "/" + section else ""
+
+    nav = "\n".join(f'    <a href="{href}"{current(href)}>{label}</a>' for href, label in NAV)
     return TEMPLATE.format(
         source=page.source, title=html.escape(re.sub(r"[*`]", "", title)),
         description=html.escape(page.description), site=SITE, url=page.url,

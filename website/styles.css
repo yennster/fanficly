@@ -305,7 +305,7 @@ h1 em, h2 em { font-style: italic; font-weight: 400; }
 
 /* ---------- Policy and support pages (privacy, accessibility, support) ---------- */
 /* Generated from the repository's Markdown by .github/scripts/website-docs.py. */
-.doc-page .nav nav a[aria-current="page"] { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
+.doc-page .nav nav a[aria-current] { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
 @media (max-width: 760px) {
   .doc-page .nav nav { gap: 16px; }
   .doc-page .nav nav a:not(.nav-cta) { display: inline; }
