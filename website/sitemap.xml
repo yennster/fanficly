@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://fanficly.app/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <image:image><image:loc>https://fanficly.app/assets/windows-spread.jpg</image:loc></image:image>
     <image:image><image:loc>https://fanficly.app/assets/iphone-03-reader.jpg</image:loc></image:image>
     <image:image><image:loc>https://fanficly.app/assets/ipad-reader.jpg</image:loc></image:image>
@@ -12,5 +12,25 @@
     <image:image><image:loc>https://fanficly.app/assets/iphone-02-search-results.jpg</image:loc></image:image>
     <image:image><image:loc>https://fanficly.app/assets/iphone-04-library.jpg</image:loc></image:image>
     <image:image><image:loc>https://fanficly.app/assets/iphone-07-reader-settings.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://fanficly.app/privacy</loc>
+    <lastmod>2026-12-04</lastmod>
+  </url>
+  <url>
+    <loc>https://fanficly.app/privacy/windows</loc>
+    <lastmod>2026-12-04</lastmod>
+  </url>
+  <url>
+    <loc>https://fanficly.app/accessibility</loc>
+    <lastmod>2026-12-04</lastmod>
+  </url>
+  <url>
+    <loc>https://fanficly.app/accessibility/windows</loc>
+    <lastmod>2026-12-04</lastmod>
+  </url>
+  <url>
+    <loc>https://fanficly.app/support</loc>
+    <lastmod>2026-12-04</lastmod>
   </url>
 </urlset>

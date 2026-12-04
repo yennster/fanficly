@@ -25,8 +25,10 @@
 
 - [Website](https://fanficly.app/)
 - [Source code](https://github.com/yennster/fanficly)
-- [Privacy policy for iPhone, iPhone Duo, iPad and Mac](https://github.com/yennster/fanficly/blob/main/PRIVACY.md)
-- [Privacy policy for Windows](https://github.com/yennster/fanficly/blob/main/windows/PRIVACY.md)
+- [Privacy policy for iPhone, iPhone Duo, iPad and Mac](https://fanficly.app/privacy)
+- [Privacy policy for Windows](https://fanficly.app/privacy/windows)
+- [Accessibility for iPhone, iPhone Duo, iPad and Mac](https://fanficly.app/accessibility)
+- [Accessibility for Windows](https://fanficly.app/accessibility/windows)
 - [Release notes](https://github.com/yennster/fanficly/releases)
 - [Sponsor the developer on GitHub Sponsors](https://github.com/sponsors/yennster)
-- [Support](https://github.com/yennster/fanficly/issues)
+- [Support: bug reports, feature requests and questions in GitHub Discussions](https://fanficly.app/support)

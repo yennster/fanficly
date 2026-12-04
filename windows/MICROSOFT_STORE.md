@@ -109,7 +109,8 @@ These are set once in Partner Center and kept from one submission to the next.
   public visibility. Keep the app free: Microsoft documents CI updates for free
   apps.
 - **Properties**: category **Books + reference**. Privacy policy URL:
-  `https://github.com/yennster/fanficly/blob/main/windows/PRIVACY.md` (the Store
+  `https://fanficly.app/privacy/windows`, which the website builds from
+  `windows/PRIVACY.md` (the Store
   requires one because the app uses the internet). Website and support contact
   info are on the same pages; the values are in
   `windows/store/listing/en-us/website.txt` and `support_contact.txt`. The

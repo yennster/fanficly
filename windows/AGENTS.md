@@ -16,7 +16,7 @@ Both apps live on `main`: the Apple app in `apple/` (`apple/Fanficly/`, `apple/F
 - **Data safety:** keep offline chapter text, timestamped progress, subscription notification baselines and forward-only backup merges intact. The library is a local SQLite file, not a cloud database; sync is an opt-in file in a folder the user picks.
 - **Network and privacy:** every AO3 request goes through `IAO3Client` and its throttle. No telemetry, no backend. Never log passwords, cookies or keys (`AppHost.Log` writes a local file).
 - **Validation:** `dotnet test` on the Core tests runs anywhere. The app compiles on Linux and macOS, but running it and the UI tests needs Windows (or CI). See [Tests](#tests) and [Which machine you're on](#which-machine-youre-on).
-- **Related docs** (all in `windows/`): `README.md` (features and setup), `CONTRIBUTING.md`, `ACCESSIBILITY.md`, `PRIVACY.md` (linked from the Store listing, so keep it accurate), `MICROSOFT_STORE.md` (packaging, listing, release tags), `ROADMAP.md`; plus `.github/workflows/windows-ci.yml` and `windows-store.yml`.
+- **Related docs** (all in `windows/`): `README.md` (features and setup), `CONTRIBUTING.md`, `ACCESSIBILITY.md`, `PRIVACY.md` (published at fanficly.app/privacy/windows and linked from the Store listing, so keep it accurate; rerun `.github/scripts/website-docs.py` after editing it or `ACCESSIBILITY.md`), `MICROSOFT_STORE.md` (packaging, listing, release tags), `ROADMAP.md`; plus `.github/workflows/windows-ci.yml` and `windows-store.yml`.
 
 ## Architecture
 
@@ -116,7 +116,7 @@ windows/
   store-art/                   # HTML templates for the Store art (screenshot.html,
                                #   promo.html, brand.css: the iOS store art's look)
   store/
-    listing/en-us/             # Store listing text (privacy URL points at PRIVACY.md)
+    listing/en-us/             # Store listing text (privacy URL: fanficly.app/privacy/windows, built from PRIVACY.md)
     screenshots/               # Store screenshots (en-us/, 3840x2160, generated)
     images/                    # Store art: hero, box, poster (en-us/, generated)
     version.txt                # the app version the release workflow stamps

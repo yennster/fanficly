@@ -547,8 +547,9 @@ private enum LibraryFileAlert: String, Identifiable {
 }
 
 struct PrivacyTransparencyView: View {
-    /// The full policy, the one the App Store listing links to.
-    static let policyURL = URL(string: "https://github.com/yennster/fanficly/blob/main/PRIVACY.md")!
+    /// The full policy, the one the App Store listing links to: the repository's
+    /// PRIVACY.md, published on the website (.github/scripts/website-docs.py).
+    static let policyURL = URL(string: "https://fanficly.app/privacy")!
 
     var body: some View {
         ScrollView {
