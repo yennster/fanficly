@@ -2020,13 +2020,16 @@ struct ReaderView: View {
     }
 
     /// bookTopShift with the controls up, and the page area it was for: a
-    /// new size (a fold, a rotation) lets it go.
+    /// new width (a fold, a rotation) or a shorter area lets it go. A taller
+    /// one keeps it: with Page number in full screen off the footer goes
+    /// with the controls and the area grows downward into its room, and
+    /// letting go there dropped the pages far down the screen (1.14.0).
     struct HeldTopShift: Equatable {
         let shift: CGFloat
         let size: CGSize
 
         func shift(for area: CGSize) -> CGFloat? {
-            abs(area.width - size.width) < 1 && abs(area.height - size.height) < 1 ? shift : nil
+            abs(area.width - size.width) < 1 && area.height > size.height - 1 ? shift : nil
         }
     }
 
