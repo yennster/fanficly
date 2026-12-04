@@ -387,6 +387,9 @@ final class ReaderLayoutTests: XCTestCase {
         }
         let footer = openReader()
         turnToMiddlePage(footer)
+        // Only the open book's spread pins its top: one page would pass
+        // without checking anything.
+        XCTAssertEqual(page(footer)?.isSpread, true, "the unfolded Duo shows a two-page spread (\(footer.label))")
         let bar = footer.frame
         let shown = try storyTexts(above: bar)
         let top = try XCTUnwrap(shown.map(\.frame.minY).min(), "text on the page")

@@ -138,7 +138,8 @@ struct ReaderView: View {
     /// (bookTopShift): the pages sit at a fixed spot under a transparent top bar.
     @State private var duoBookLayout = false
     /// bookTopShift as it was with the controls up, kept while they're
-    /// hidden for as long as the page area keeps its size.
+    /// hidden for as long as HoldStillWhileHidden holds the frame (see
+    /// HeldTopShift).
     @State private var heldTopShift: HeldTopShift?
     /// The sides the page runs under iPhone Duo's column, and its width there
     /// (RunUnderSideColumn); the text keeps clear of it.
@@ -1821,7 +1822,7 @@ struct ReaderView: View {
             // Held while the controls are hidden, like the frame around it
             // (HoldStillWhileHidden): the status bar going can move the top inset.
             let liveTopShift = bookTopShift(geo)
-            let topShift = isUIMinimized ? (heldTopShift?.shift(for: geo.size) ?? liveTopShift) : liveTopShift
+            let topShift = isUIMinimized ? (heldTopShift?.shift(for: geo.size, narrating: speech.isActive) ?? liveTopShift) : liveTopShift
             let area = geo.size.height + topShift
             let areaSample = PageAreaSample(width: geo.size.width, height: area, controlsUp: !isUIMinimized)
             let readingHeight = pageArea.pageHeight > 0 ? pageArea.pageHeight : area
@@ -1922,11 +1923,11 @@ struct ReaderView: View {
                 .onChange(of: isDuoBook(geo), initial: true) { _, book in
                     duoBookLayout = book
                 }
-                .onChange(of: HeldTopShift(shift: liveTopShift, size: geo.size), initial: true) { _, held in
+                .onChange(of: HeldTopShift(shift: liveTopShift, size: geo.size, narrating: speech.isActive), initial: true) { _, held in
                     if !isUIMinimized { heldTopShift = held }
                 }
                 .onChange(of: isUIMinimized) { _, hidden in
-                    if !hidden { heldTopShift = HeldTopShift(shift: liveTopShift, size: geo.size) }
+                    if !hidden { heldTopShift = HeldTopShift(shift: liveTopShift, size: geo.size, narrating: speech.isActive) }
                 }
                 .onChange(of: geo.size, initial: true) { _, newSize in
                     // Pages are measured for the page area on screen, with
@@ -2019,17 +2020,22 @@ struct ReaderView: View {
         return geo.safeAreaInsets.top - Self.duoTopMargin
     }
 
-    /// bookTopShift with the controls up, and the page area it was for: a
-    /// new width (a fold, a rotation) or a shorter area lets it go. A taller
-    /// one keeps it: with Page number in full screen off the footer goes
-    /// with the controls and the area grows downward into its room, and
-    /// letting go there dropped the pages far down the screen (1.14.0).
+    /// bookTopShift with the controls up, and the page area it was for. It
+    /// holds while HoldStillWhileHidden holds the frame: the same width and
+    /// narration state (the hold's `layout`). A new width (a fold, a
+    /// rotation, the sidebar closing), the narration bar coming or going, or
+    /// a shorter area lets it go. A taller area keeps it: with Page number in
+    /// full screen off the footer goes with the controls and the held frame
+    /// grows downward into its room (fillsBottom), and letting go there
+    /// dropped the open book's pages far down the screen (1.14.0).
     struct HeldTopShift: Equatable {
         let shift: CGFloat
         let size: CGSize
+        let narrating: Bool
 
-        func shift(for area: CGSize) -> CGFloat? {
-            abs(area.width - size.width) < 1 && area.height > size.height - 1 ? shift : nil
+        func shift(for area: CGSize, narrating: Bool) -> CGFloat? {
+            narrating == self.narrating && abs(area.width - size.width) < 1
+                && area.height > size.height - 1 ? shift : nil
         }
     }
 
