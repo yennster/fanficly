@@ -169,7 +169,7 @@ struct SearchView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search text")
-                .accessibilityInputLabels(["Clear search text", "Clear"])
+                .accessibilityInputLabels(["Clear search text", "Clear text"])
             }
         }
         .padding(.horizontal, 10)
@@ -257,8 +257,9 @@ struct SearchView: View {
                 .font(.subheadline)
             }
             .accessibilityLabel("Sort by")
-            // It shows the sort it's on, so Voice Control takes that name too.
-            .accessibilityInputLabels(["Sort by", "Sort", active.sortColumn.displayName])
+            // It shows the sort it's on; "Sort by <it>" rather than the bare
+            // name, which can match a sidebar tab (Bookmarks).
+            .accessibilityInputLabels(["Sort by", "Sort", "Sort by \(active.sortColumn.displayName)"])
             .accessibilityValue(active.sortColumn.displayName)
 
             Button {

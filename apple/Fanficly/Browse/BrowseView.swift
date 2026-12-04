@@ -532,7 +532,7 @@ struct FandomWorksView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Sorted by \(filters.sortColumn.displayName), \(filters.sortDirection == .asc ? "ascending" : "descending"). Filters")
                 // Voice Control: the button shows the sort, so that name works too.
-                .accessibilityInputLabels([sortLabel, "Sort", "Sorted by"])
+                .accessibilityInputLabels(["Sort", sortLabel, "Sorted by"])
                 .accessibilityHint("Opens filter options.")
                 ForEach(filterChips) { chip in
                     Button {

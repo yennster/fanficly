@@ -4,7 +4,7 @@
     {
       "version": "1.15.0",
       "themes": [
-        { "icon": "person.wave.2", "title": "Voice Control", "detail": "Use the whole app by voice: every button has a name to say, and \"Next Page\" turns the page on Mac and iPad.", "platforms": ["apple"] }
+        { "icon": "person.wave.2", "title": "Voice Control", "detail": "Use the whole app by voice: every button has a name to say, and the Reader menu turns pages on Mac and iPad.", "platforms": ["apple"] }
       ]
     },
     {

@@ -1152,6 +1152,8 @@ struct ReaderView: View {
         // "¶ 3 / 40" reads as "pilcrow sign" to VoiceOver — speak it properly.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Now reading")
+        // Voice Control: the bar shows the chapter, so its label works too.
+        .accessibilityInputLabels(["Now reading", speech.chapterLabel])
         .accessibilityValue("\(speech.chapterLabel), paragraph \(speech.spokenPosition) of \(speech.spokenCount)")
     }
 

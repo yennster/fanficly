@@ -73,6 +73,8 @@ struct WorkRow: View {
             // Combine only the text stack, so the inline bookmark button stays
             // its own focusable element.
             .accessibilityElement(children: .combine)
+            // Voice Control: "Tap <title>" / "Long press <title>", not the whole label.
+            .accessibilityInputLabels([work.title])
             Spacer(minLength: 8)
             if showsBookmark {
                 bookmarkButton
