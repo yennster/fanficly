@@ -20,6 +20,18 @@ Fanficly is built from standard WinUI controls, so Narrator and other UI Automat
 - **Icons that only decorate** text are hidden from Narrator so they aren't read twice.
 - **Dialogs** are standard Windows dialogs and open one at a time.
 
+## Voice Access
+
+Fanficly works with Windows Voice Access (Settings → Accessibility → Speech, on Windows 11), so you can search, read, listen and manage your Library by voice. It uses the same names Narrator reads.
+
+- **Click by name.** Say "Click" and a button's name: the name is its tooltip, so hover or press Tab to see it. For example **"Click Reader settings"** (the Aa button), **"Click Chapters"**, **"Click Full screen"**, **"Click Back"**, **"Click Filters"** and **"Click Refresh subscriptions"**.
+- **The Listen bar:** **"Click Pause"** or **"Click Play"**, **"Click Previous paragraph"**, **"Click Next paragraph"**, **"Click Speaking rate"**, **"Click Sleep timer"** and **"Click Stop listening"**. The chapter button answers to "Click Now reading".
+- **Filters and chips** answer to their own text, and a chip's x to "Click Remove" and the chip's text.
+- **Turning pages.** Voice Access can press keys, so **"Press Right"** and **"Press Left"** (or "Press Page down" / "Press Page up") turn pages, and "Press Control Right" changes chapter. **"Press Shift F10"** opens the story's menu, with Next and Previous page, Next and Previous chapter, Show or Hide reader controls and Listen, which you can then click by name. "Press Escape" brings the controls back after full screen.
+- **Right-click menus.** Everything in a row's right-click menu (delete, star, pin, folders) can be reached by focusing the row and saying "Press Shift F10", or with "Show numbers" and "Right click" and the number.
+- **Typing.** Dictate into the search box, then say "Press Enter".
+- "Show numbers" and "Show grid" work everywhere too.
+
 ## Keyboard
 
 Every screen can be used from the keyboard. Settings → Input → Keyboard shortcuts lists them all.
