@@ -484,6 +484,9 @@ final class ReaderLayoutTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 8), "the search field", file: file, line: line)
         field.tap()
         field.typeText("river\n")
+        // Results first, with a cheap query: the app is busy as they land,
+        // and the label search below walks every element on screen.
+        _ = app.cells.firstMatch.waitForExistence(timeout: 20)
         let title = "The Long Way Home"
         let result = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
@@ -874,16 +877,20 @@ final class ReaderLayoutTests: XCTestCase {
         usleep(800_000)
         let label = app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier IN {'reader.pageFooter', 'reader.pageNumber'}")).firstMatch
-        // The label changes as a page turn starts; the page's frame moves
-        // until it ends.
+        // The label changes as a page turn starts; the pages' frames move
+        // until it ends (any page will do: they slide together). One query
+        // each, every half second: a busy poll keeps the app answering
+        // accessibility queries, which on a slow simulator ends in "Timed
+        // out while evaluating UI query".
+        let page = app.scrollViews.matching(identifier: "reader.page").firstMatch
         func state() -> String {
-            "\(label.exists ? label.label : "-") \(pageFrames().map { "\($0)" })"
+            "\(label.exists ? label.label : "-") \(page.exists ? "\(page.frame)" : "-")"
         }
         var last = state()
         var stableSince = Date()
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            usleep(300_000)
+            usleep(500_000)
             let now = state()
             if now != last {
                 last = now
