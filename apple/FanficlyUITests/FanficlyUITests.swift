@@ -558,8 +558,15 @@ final class ReaderLayoutTests: XCTestCase {
     /// the middle of a chapter: not its first page (the title page or the
     /// chapter heading) nor its last (which may be short).
     private func turnToMiddlePage(_ footer: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        var turned = false
         for _ in 0..<10 {
-            if let page = page(footer), page.first >= 3, page.last < page.total { return }
+            if let page = page(footer), page.first >= 3, page.last < page.total {
+                // Let the last turn finish: a tap while the page still
+                // slides goes nowhere, and its text is read mid-slide.
+                if turned { settle() }
+                return
+            }
+            turned = true
             let before = footer.label
             let bar = footer.frame
             tap(CGPoint(x: bar.minX + bar.width * 0.9, y: bar.minY - 120))  // the turn-forward third
