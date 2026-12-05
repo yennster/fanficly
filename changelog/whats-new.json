@@ -3,15 +3,17 @@
   "releases": [
     {
       "version": "1.14.0",
+      "date": "2026-12-03",
       "themes": [
         { "icon": "magnifyingglass", "title": "Find in this story", "detail": "Search the words of the story you're reading and jump straight to a match." },
-        { "icon": "textformat", "title": "Reading, your way", "detail": "Text follows your system size and Bold Text up to 60 pt, author's notes show, and Listen picks a voice for the story's language.", "platforms": ["apple"] },
-        { "icon": "speaker.wave.2", "title": "Listen in any language", "detail": "Listen picks a voice for the story's language.", "platforms": ["windows"] },
-        { "icon": "bell", "title": "Never miss a chapter", "detail": "New chapters are checked while Fanficly is open, and Subscriptions lists the stories and authors you follow.", "platforms": ["apple"] },
-        { "icon": "books.vertical", "title": "Library and Search", "detail": "Pick a fandom in Search's Filters, export saved stories offline, and undo a one-tap delete." },
-        { "icon": "square.and.arrow.up", "title": "Shared links", "detail": "A shared AO3 link opens its story, and fanficly.app links open in an App Clip, no install needed.", "platforms": ["apple"] },
-        { "icon": "square.and.arrow.up", "title": "Shared links", "detail": "A shared AO3 link opens its story, with Cancel while it loads.", "platforms": ["windows"] },
-        { "icon": "checkmark.circle", "title": "Steadier", "detail": "Your sign-in and synced settings stay put, and error messages stay up until you close them.", "platforms": ["windows"] }
+        { "icon": "textformat", "title": "Reading, your way", "detail": "Text follows your system size and Bold Text up to 60 pt, author's notes show, and full screen hides the sidebar, page number and wide margins.", "platforms": ["apple"] },
+        { "icon": "textformat", "title": "Reading, your way", "detail": "A Top & bottom margins setting for page by page, and the reader shows chapters as they load.", "platforms": ["windows"] },
+        { "icon": "speaker.wave.2", "title": "Listen in any language", "detail": "Listen picks a voice for the story's language, and says when a chapter has nothing to read aloud." },
+        { "icon": "bell", "title": "Never miss a chapter", "detail": "New chapters are checked while Fanficly is open, with a Notifications page in Settings.", "platforms": ["apple"] },
+        { "icon": "books.vertical", "title": "Library and Search", "detail": "Pick a fandom in Search's Filters, read saved stories offline from anywhere, and undo a one-tap delete." },
+        { "icon": "arrow.down.doc", "title": "Export all your data", "detail": "A spreadsheet of your library and every downloaded EPUB, in one go." },
+        { "icon": "keyboard", "title": "Keyboard shortcuts", "detail": "Read and get around with the keyboard on Mac and iPad.", "platforms": ["apple"] },
+        { "icon": "square.and.arrow.up", "title": "Shared links", "detail": "A shared AO3 link opens its story, with Cancel while it loads." }
       ]
     },
     {

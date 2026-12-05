@@ -184,7 +184,7 @@ ask. When a change adds or removes one, update the JSON in the same PR and
 | --- | --- | --- |
 | VoiceOver | yes | Labeled controls, page turns and chapter jumps as VoiceOver actions, an accessible Listen player and widgets; `NonReaderAccessibilityTests` checks icon-only buttons. |
 | Voice Control | no | Not yet tested with Voice Control on a device. |
-| Larger Text | no | Story text stops at 30 pt (167% of the 18 pt default) and ignores the system text size; #174 fixes it. |
+| Larger Text | yes | Story text starts at the system text size and goes up to 60 pt (#174), the rest of the app follows Dynamic Type, and `NonReaderAccessibilityTests` opens the main screens at the largest accessibility size. |
 | Dark Interface | yes | System colors follow Dark Mode, plus the Dark, OLED Black and Dracula Navy reading themes. |
 | Differentiate Without Color Alone | yes | Status always has a symbol or text with its color (Finished, Starred, Downloaded, errors). |
 | Sufficient Contrast | no | Story text is 10:1 to 18:1, but the reader's page counters and story details are its text color at 50–55% opacity (about 2.7:1 on Sepia) and don't follow Increase Contrast. |
@@ -229,6 +229,11 @@ runner (they show the iPhone and iPad, not the Duo). The art needs Apple's SF Pr
 installs from developer.apple.com.
 
 ## App Clip
+
+**Parked for now (2026-11-30):** the app doesn't embed the clip and none of the
+steps below run (`identifiers` and `experiences` refuse to). `AGENTS.md`, App
+Clip, lists what to switch back on first. The rest of this section is for when
+it ships.
 
 The App Clip (`FanficlyClip`, #292) ships inside the iOS app: the **Release**
 archive builds and embeds it, and nothing about it is set up by hand. Its

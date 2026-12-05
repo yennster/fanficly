@@ -1,6 +1,6 @@
-# Accessibility
+# Accessibility: Fanficly for iPhone, iPad and Mac
 
-This covers Fanficly for iPhone, iPad and Mac. For the Windows app, see [windows/ACCESSIBILITY.md](../windows/ACCESSIBILITY.md).
+This covers Fanficly for iPhone, iPad and Mac. For the Windows app, see [Accessibility in Fanficly for Windows](../windows/ACCESSIBILITY.md).
 
 Fanficly is built to be a calm, flexible reading app, with particular attention
 to readers who need **larger text** or a **darker interface**.
@@ -66,15 +66,13 @@ an ongoing effort.
 ## On the App Store
 
 The App Store product page lists the accessibility features Fanficly claims on
-iPhone, iPad and Mac, by Apple's criteria for each: today VoiceOver, Dark
-Interface and Differentiate Without Color Alone. Larger Text isn't claimed yet:
-story text now follows the system text size up to 60 pt (#174), so it can be
-added the next time the declarations are published. The answers live in `fastlane/accessibility.json`;
+iPhone, iPad and Mac, by Apple's criteria for each: VoiceOver, Larger Text,
+Dark Interface and Differentiate Without Color Alone. The answers live in `fastlane/accessibility.json`;
 [docs/RELEASING.md](docs/RELEASING.md#accessibility-declarations) explains each
 one and how they're published.
 
 ## Feedback
 
-Accessibility is never "done." If something isn't working for you, please open
-an issue at <https://github.com/yennster/fanficly/issues> — we want to hear
-about it.
+Accessibility is never "done." If something isn't working for you, please tell
+us in [GitHub Discussions](https://github.com/yennster/fanficly/discussions) —
+we want to hear about it.

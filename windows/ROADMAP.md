@@ -127,6 +127,13 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 - **Done when:** a reader UI test hides the controls, finds no toolbar button and the page number, checks the page kept its first words and grew into the bar's room, and taps the middle third to bring the controls back.
 - **Touches:** `windows/src/Fanficly.App/Views/Reader/ReaderView.Chrome.cs`, `ReaderView.cs`, `ReaderView.Pages.cs`, `windows/tests/Fanficly.UITests/`.
 
+### RM-130 — Page number in full screen, with a switch to turn it off
+- **Status:** open · **Size:** S · **Validation:** windows
+- **Why:** Ports the Apple app's "Page number in full screen" reader setting (per device, off by default at the maintainer's request). On, full screen keeps the page footer's room with only the page number in it, as Apple Books does (RM-123 brings that here). Off, the footer goes with the other controls and page-by-page's pages take its room too, so the text runs from the top of the screen to the bottom, keeping the page's first words. The maintainer asked for it to read with nothing but the text on screen. The Windows reader already drops the whole footer in full screen, which is the default "off" behavior, so RM-123's page number in full screen should arrive behind this switch.
+- **Scope:** With RM-123: a "Page number in full screen" toggle in page-by-page's reader settings (the Aa flyout and Settings → Reader), stored per device like the Apple app's `reader.fullScreenPageNumber`. Off, `RefreshChrome` leaves the footer out while the controls are hidden and the pages re-paginate for the taller area from their first words.
+- **Done when:** a reader UI test with the setting off hides the controls, finds no page number, and checks the page kept its first words and its text now ends near the bottom of the window.
+- **Touches:** `windows/src/Fanficly.App/Views/Reader/ReaderView.Chrome.cs`, `ReaderPrefs.cs`, `Views/Settings/ReaderSettingsScreen.cs`, `windows/tests/Fanficly.UITests/`.
+
 ### RM-124 — Volume buttons turn pages
 - **Status:** claimed · **Size:** S · **Validation:** windows
 - **Why:** Ports the Apple app's RM-026 (#304). Many cheap page turners and rings only send volume keys in their camera/volume mode.
@@ -137,7 +144,7 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 ### RM-126 — Bring the in-app Privacy screen in line with the policy
 - **Status:** open · **Size:** S · **Validation:** windows
 - **Why:** Ports the Apple app's fix for #179. `windows/PRIVACY.md` is right, but Settings → Privacy (`PrivacyScreen.cs`) still says only "Your AO3 session cookie" is stored (the username is too), lists only AO3 under "What goes off your PC" ("We never send your data anywhere else"), and leaves out opt-in story images, the new-chapter checks and the settings sync file. The Apple screen now names the username and cookies, the widget data, the background checks, the automatic sync, opt-in image hosts, and links the full policy.
-- **Scope:** Rewrite the screen's blocks to match `windows/PRIVACY.md`: the username and cookies (DPAPI), widget data, AO3 requests including the background checks, the sync folder's files only when sync is on, story images only when the setting is on, and a "Read the full privacy policy" link to `windows/PRIVACY.md`. Keep the deletion advice (Clear Synced Data, then uninstall), and add that `fanficly-settings-sync.json` stays in the sync folder until you delete it yourself.
+- **Scope:** Rewrite the screen's blocks to match `windows/PRIVACY.md`: the username and cookies (DPAPI), widget data, AO3 requests including the background checks, the sync folder's files only when sync is on, story images only when the setting is on, and a "Read the full privacy policy" link to https://fanficly.app/privacy/windows (the website's copy of `windows/PRIVACY.md`). Keep the deletion advice (Clear Synced Data, then uninstall), and add that `fanficly-settings-sync.json` stays in the sync folder until you delete it yourself.
 - **Done when:** the screen's text says nothing `windows/PRIVACY.md` contradicts, and the Settings UI tests still pass.
 - **Touches:** `windows/src/Fanficly.App/Views/Settings/PrivacyScreen.cs`.
 

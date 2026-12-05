@@ -28,6 +28,12 @@ import UIKit
 /// going doesn't move it. Page-by-page measures its pages for the taller area
 /// and re-paginates keeping the page's first words (PageAreaTracker).
 ///
+/// With `fillsBottom` (page-by-page with Page number in full screen off),
+/// the page footer goes too while the controls are hidden, and the held frame
+/// reaches down to where the area now ends (`filledBottom`), so the text runs
+/// to the bottom of the screen instead of stopping above an empty band. It
+/// follows the live area's foot, which nothing but the footer moves.
+///
 /// Showing the controls brings the status bar back a layout pass or two after
 /// `hidden` turns false, so the hold lasts until the area is the controls-up
 /// one again (or `releaseTimeout` passes), or the page would slide.
@@ -38,6 +44,9 @@ struct HoldStillWhileHidden: ViewModifier {
     /// Whether the content takes the controls' room at the top while they're
     /// hidden (see above).
     var fillsTop: Bool = false
+    /// Whether the content takes the page footer's room at the bottom while
+    /// the controls are hidden (see above).
+    var fillsBottom: Bool = false
     /// Whether RootView closed the sidebar for full screen (see above).
     var sidebarClosed: Bool = false
 
@@ -77,7 +86,7 @@ struct HoldStillWhileHidden: ViewModifier {
     func body(content: Content) -> some View {
         GeometryReader { geo in
             let live = geo.frame(in: .global)
-            let held = heldFrame(window: window.size)
+            let held = heldFrame(window: window.size, live: live)
             let _ = (window.lastLive = live)
             content
                 .frame(width: held?.width ?? geo.size.width, height: held?.height ?? geo.size.height)
@@ -97,7 +106,11 @@ struct HoldStillWhileHidden: ViewModifier {
                         widened = (frame.minX, frame.width)
                         return
                     }
-                    if releasing, let shown, !Self.same(frame, shown.frame) { return }
+                    // With fillsBottom, a frame recorded while hidden (a
+                    // rotation) ends lower than the area with the footer
+                    // back, so only its top and sides must match.
+                    if releasing, let shown,
+                       !Self.same(frame, shown.frame, ignoringHeight: fillsBottom) { return }
                     releasing = false
                     if !hidden {
                         record(frame)
@@ -146,7 +159,7 @@ struct HoldStillWhileHidden: ViewModifier {
     }
 
     /// Where to lay the content out instead of where the area is now, if anywhere.
-    private func heldFrame(window size: CGSize) -> CGRect? {
+    private func heldFrame(window size: CGSize, live: CGRect) -> CGRect? {
         guard hidden || releasing, let shown, shown.frame.width > 0, shown.frame.height > 0,
               shown.layout == layout,
               abs(size.width - shown.window.width) < 1, abs(size.height - shown.window.height) < 1
@@ -156,8 +169,17 @@ struct HoldStillWhileHidden: ViewModifier {
             frame.origin.x = widened.x
             frame.size.width = widened.width
         }
-        guard hidden, fillsTop else { return frame }
+        guard hidden else { return frame }
+        if fillsBottom { frame = Self.filledBottom(frame, liveBottom: live.maxY) }
+        guard fillsTop else { return frame }
         return Self.filledTop(frame, windowTop: shown.windowTop)
+    }
+
+    /// `frame` grown downward to `liveBottom` when the area now reaches lower:
+    /// the room the page footer leaves at the bottom. Never shorter.
+    static func filledBottom(_ frame: CGRect, liveBottom: CGFloat) -> CGRect {
+        guard liveBottom > frame.maxY else { return frame }
+        return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: liveBottom - frame.minY)
     }
 
     /// `frame` grown upward to `windowTop` (`minimumTop` at least) when it
@@ -172,9 +194,9 @@ struct HoldStillWhileHidden: ViewModifier {
         shown = Snapshot(frame: frame, window: window.size, layout: layout, windowTop: window.safeTop)
     }
 
-    private static func same(_ a: CGRect, _ b: CGRect) -> Bool {
+    private static func same(_ a: CGRect, _ b: CGRect, ignoringHeight: Bool = false) -> Bool {
         abs(a.minX - b.minX) < 1 && abs(a.minY - b.minY) < 1
-            && abs(a.width - b.width) < 1 && abs(a.height - b.height) < 1
+            && abs(a.width - b.width) < 1 && (ignoringHeight || abs(a.height - b.height) < 1)
     }
 }
 

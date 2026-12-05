@@ -11,7 +11,7 @@ Fanficly is a free, ad-free app for reading fanfiction from [Archive of Our Own 
 ## What it does
 
 - **Search that does what you typed.** Keywords go to AO3's own search, and live tag suggestions turn words into exact filters with one tap. `teen wolf` means Teen Wolf.
-- **A reader made for long stories.** Scroll, swipe by chapter or turn pages like a book, with two-page spreads on wide screens, themes, fonts and named typography profiles.
+- **A reader made for long stories.** Scroll, swipe by chapter or turn pages like a book, with two-page spreads on wide screens, themes, fonts, named typography profiles and find in the story.
 - **Your library, offline.** Save stories, read them without a connection, sort them into folders, and pick up at the exact paragraph you left.
 - **New chapter alerts.** Follow works and authors without an account and get a notification when something new is posted. Turn on alerts for a saved search to hear about new fics that match it.
 - **Listen.** Stories read aloud with the device's own voices, nothing sent anywhere.
@@ -20,7 +20,7 @@ Fanficly is a free, ad-free app for reading fanfiction from [Archive of Our Own 
 
 ## Pick your platform
 
-Every app has the same core features. Open a platform for its screenshots, extras and docs. The iPhone, iPhone Duo, iPad and Mac sections share one guide: [features](apple/README.md#features) · [build and run](apple/README.md#development) · [accessibility](apple/ACCESSIBILITY.md) · [roadmap](apple/docs/ROADMAP.md) · [privacy](PRIVACY.md).
+Every app has the same core features. Open a platform for its screenshots, extras and docs. The iPhone, iPhone Duo, iPad and Mac sections share one guide: [features](apple/README.md#features) · [build and run](apple/README.md#development) · [accessibility](https://fanficly.app/accessibility) · [roadmap](apple/docs/ROADMAP.md) · [privacy](https://fanficly.app/privacy).
 
 <details>
 <summary><b>iPhone</b>: the SwiftUI app, iOS 17 and later</summary>
@@ -88,7 +88,7 @@ A resizable window, ⌘1–9 for the tabs, ⌘+ / ⌘− for the story's text si
 
 Widgets on Windows 11, taskbar jump lists, sync through OneDrive or any folder you already sync, keyboard, controller and Narrator support. The backup format matches the Apple app, so a PC and an iPhone can share one library.
 
-**Docs:** [features and setup](windows/README.md) · [build and run](windows/README.md#development) · [accessibility](windows/ACCESSIBILITY.md) · [roadmap](windows/ROADMAP.md) · [privacy](windows/PRIVACY.md) · screenshots: [desktop](windows/docs/screenshots/desktop/), [tablet](windows/docs/screenshots/tablet/), [narrow window](windows/docs/screenshots/compact/)
+**Docs:** [features and setup](windows/README.md) · [build and run](windows/README.md#development) · [accessibility](https://fanficly.app/accessibility/windows) · [roadmap](windows/ROADMAP.md) · [privacy](https://fanficly.app/privacy/windows) · screenshots: [desktop](windows/docs/screenshots/desktop/), [tablet](windows/docs/screenshots/tablet/), [narrow window](windows/docs/screenshots/compact/)
 
 </details>
 
@@ -144,7 +144,7 @@ No. Searching, reading, saving works for offline reading, and following works an
 
 ### Can I read AO3 fanfiction offline?
 
-Yes. Download a work and its chapters are saved on your device. You can also export a work as EPUB, MOBI, AZW3, PDF or HTML, and import EPUB files you already have (AO3 downloads or any other e-book) to read them in Fanficly without AO3.
+Yes. Download a work and its chapters are saved on your device. You can also export a work as EPUB, MOBI, AZW3, PDF or HTML, and import EPUB files you already have (AO3 downloads or any other e-book) to read them in Fanficly without AO3. Export All My Data saves a spreadsheet of your library and every downloaded EPUB in one go.
 
 ### Will Fanficly tell me when a story updates?
 
@@ -162,13 +162,17 @@ AO3 has no public API, so Fanficly reads the same web pages the AO3 website serv
 
 No. Fanficly is an independent app, not affiliated with, endorsed by or sponsored by AO3 or the Organization for Transformative Works. Every work is hosted and moderated by AO3.
 
+### Where do I report a bug or ask for a feature?
+
+In [GitHub Discussions](https://github.com/yennster/fanficly/discussions). Bug reports, feature requests, questions and comments all go there, and anyone can read them. The [support page](https://fanficly.app/support) says what to include.
+
 ### Is Fanficly's source code available?
 
 Yes. The source code for every app is public in this repository under the [PolyForm Noncommercial License 1.0.0](LICENSE), which allows reading, changing and sharing it for any noncommercial purpose.
 
 ## Privacy
 
-We collect nothing. Each store listing links its own policy: [PRIVACY.md](PRIVACY.md) for iPhone, iPhone Duo, iPad and Mac, and [windows/PRIVACY.md](windows/PRIVACY.md) for Windows.
+We collect nothing. Each store listing links its own policy: [fanficly.app/privacy](https://fanficly.app/privacy) for iPhone, iPhone Duo, iPad and Mac, and [fanficly.app/privacy/windows](https://fanficly.app/privacy/windows) for Windows. The website builds them from [PRIVACY.md](PRIVACY.md) and [windows/PRIVACY.md](windows/PRIVACY.md).
 
 ## Contributing
 

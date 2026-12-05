@@ -2,7 +2,7 @@
 
 Effective: 2026-11-16
 
-This policy covers Fanficly for Windows, the app in the Microsoft Store. The iPhone, iPad and Mac app has its own policy, [`PRIVACY.md`](../PRIVACY.md) at the root of this repository.
+This policy covers Fanficly for Windows, the app in the Microsoft Store. The iPhone, iPad and Mac app has [its own policy](../PRIVACY.md).
 
 ## What we collect
 
@@ -113,4 +113,4 @@ If Fanficly ever starts collecting data (we don't intend to), we will:
 
 ## Contact
 
-Issues and questions: [github.com/yennster/fanficly/issues](https://github.com/yennster/fanficly/issues).
+Questions about this policy, and anything else: [GitHub Discussions](https://github.com/yennster/fanficly/discussions). See [Help and feedback](../SUPPORT.md) for where to post what.

@@ -15,7 +15,7 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
     ENABLE_USER_SCRIPT_SANDBOXING: YES
-    MARKETING_VERSION: "1.13.0"
+    MARKETING_VERSION: "1.14.0"
     CURRENT_PROJECT_VERSION: "32"
     CODE_SIGN_STYLE: Automatic
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
@@ -61,10 +61,11 @@ targets:
       - package: KeychainAccess
       - target: FanficlyShare
       - target: FanficlyWidget
-      # The App Clip (#292) rides inside the iOS app; App Clips don't exist
-      # on the Mac, so the Catalyst build leaves it out.
-      - target: FanficlyClip
-        platformFilter: iOS
+      # The App Clip (#292) is parked: the app doesn't embed it until the
+      # maintainer is ready to put it on the App Store (AGENTS.md, App Clip).
+      # To ship it, put these back (iOS only; App Clips don't exist on the Mac):
+      # - target: FanficlyClip
+      #   platformFilter: iOS
     info:
       path: Fanficly/Info.plist
       properties:

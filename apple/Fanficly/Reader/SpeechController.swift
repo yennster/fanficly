@@ -171,7 +171,20 @@ final class SpeechController: NSObject {
         NotificationCenter.default.removeObserver(self)
     }
 
-    @objc private func handleUserDefaultsChange() {
+    /// `UserDefaults.didChangeNotification` arrives on whichever thread wrote
+    /// the setting, and some writers are off the main actor (Popular's refresh
+    /// stamps its attempt time from a background task). Calling a main-actor
+    /// method from there traps under Swift 6, so this hops first.
+    @objc nonisolated private func handleUserDefaultsChange() {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { applyStoredRate() }
+        } else {
+            Task { @MainActor [weak self] in self?.applyStoredRate() }
+        }
+    }
+
+    /// Picks up a speed change written elsewhere (another reader, Settings).
+    private func applyStoredRate() {
         if let stored = UserDefaults.standard.object(forKey: Self.rateKey) as? Double {
             let newMultiplier = stored / Double(Self.defaultRate)
             if abs(self.rateMultiplier - newMultiplier) > 0.001 {

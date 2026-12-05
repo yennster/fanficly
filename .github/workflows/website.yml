@@ -1,0 +1,43 @@
+name: Website
+
+# fanficly.app's privacy, accessibility and support pages are generated from
+# the repository's Markdown (.github/scripts/website-docs.py), because the
+# store listings and the apps link the website's copies. This fails a pull
+# request that changes the Markdown without regenerating the pages, or edits
+# a generated page by hand. Vercel deploys the site itself (website/README.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - 'PRIVACY.md'
+      - 'SUPPORT.md'
+      - 'windows/PRIVACY.md'
+      - 'apple/ACCESSIBILITY.md'
+      - 'windows/ACCESSIBILITY.md'
+      - '.github/scripts/website-docs.py'
+      - '.github/workflows/website.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - 'PRIVACY.md'
+      - 'SUPPORT.md'
+      - 'windows/PRIVACY.md'
+      - 'apple/ACCESSIBILITY.md'
+      - 'windows/ACCESSIBILITY.md'
+      - '.github/scripts/website-docs.py'
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    name: Policy pages match their Markdown
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the generated pages
+        run: python3 .github/scripts/website-docs.py --check

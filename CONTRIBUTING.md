@@ -8,9 +8,13 @@ Thanks for wanting to help. This repository holds two apps, each with its own gu
 What applies to both:
 
 1. **Be a good guest to AO3.** Every request goes through the app's AO3 client and its one-request-a-second throttle. Never scrape in parallel or retry a POST.
-2. **No telemetry, no analytics, no third-party SDKs.** If you change what's stored or sent, update that app's privacy policy ([PRIVACY.md](PRIVACY.md) or [windows/PRIVACY.md](windows/PRIVACY.md)).
+2. **No telemetry, no analytics, no third-party SDKs.** If you change what's stored or sent, update that app's privacy policy ([PRIVACY.md](PRIVACY.md) or [windows/PRIVACY.md](windows/PRIVACY.md)), then run `python3 .github/scripts/website-docs.py` so fanficly.app's copy, the one the store listings link, matches.
 3. **Never make search guess.** Typed words stay keywords; tags become filters only when the user picks a suggestion.
 4. **One app per pull request**, against `main`. CI builds only the app whose folder you changed.
+
+## Questions, bugs and ideas
+
+Ask, report a bug or suggest a feature in [GitHub Discussions](https://github.com/yennster/fanficly/discussions); [SUPPORT.md](SUPPORT.md) says what to include.
 
 ## What to work on
 
