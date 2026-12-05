@@ -39,8 +39,10 @@ final class ReaderLayoutTests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         var arguments = ["-demoMode", "-demoLongChapters",
-                         "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
-                         "-app.selectedTabRaw", "search", "-app.zoomScale", "1.0"]
+                         "-AppleLocale", "en_US", "-AppleLanguages", "(en)", "-app.zoomScale", "1.0"]
+        // Starts on Search, except where the test picks sidebar rows: an
+        // argument outranks what the app stores, so picking would do nothing.
+        if !name.contains("ClosedSidebar") { arguments += ["-app.selectedTabRaw", "search"] }
         // Default typography in page-by-page, whatever this simulator was set to.
         for device in ["phone", "pad", "mac"] {
             arguments += ["-reader.mode.\(device)", "pageByPage",
@@ -315,6 +317,84 @@ final class ReaderLayoutTests: XCTestCase {
         }
         systemBack.tap()
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 8), "Back returned to Search")
+    }
+
+    func test_fullScreen_keepsAClosedSidebarClosed() throws {
+        // An overlay sidebar (an unfolded iPhone Duo held upright) closed
+        // with a tap beside it is left collapsed. Full screen then removed
+        // the sidebar button, and the split view, left with no way to bring
+        // the sidebar back, opened it over the page, every time (#446). Full
+        // screen leaves only the page, and the controls coming back don't
+        // open it either.
+        #if targetEnvironment(macCatalyst)
+        throw XCTSkip("The Mac has no sidebar button to remove.")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .pad || isDuoUnfolded else {
+            throw XCTSkip("No sidebar beside a compact iPhone's reader.")
+        }
+        let sidebarButton = app.buttons.matching(NSPredicate(
+            format: "identifier == 'ToggleSidebar' OR label IN {'Show Sidebar', 'Hide Sidebar'}"))
+        // The sidebar's list (the detail has a "Recently Viewed" title too).
+        let sidebar = app.collectionViews["Sidebar"]
+        // On screen and in front, not just in the tree.
+        func sidebarShows() -> Bool {
+            let row = sidebar.buttons["Recently Viewed"]
+            return row.exists && row.isHittable
+                && row.frame.intersection(app.windows.firstMatch.frame).width > 20
+        }
+        // As in the report: open the sidebar with its button, go to Library
+        // and then Recently Viewed, close the sidebar (its button, or a tap
+        // on the dimmed detail beside an overlay) and open a work there.
+        XCTAssertTrue(sidebarButton.firstMatch.waitForExistence(timeout: 30), "the sidebar button")
+        if !sidebarShows() {
+            sidebarButton.allElementsBoundByIndex.first { $0.isHittable }?.tap()
+            settle()
+        }
+        XCTAssertTrue(sidebarShows(), "the sidebar opened")
+        for row in ["Library", "Recently Viewed"] {
+            sidebar.buttons[row].tap()
+            settle()
+        }
+        if sidebarShows() {
+            // An overlay sidebar (the unfolded Duo held upright) covers the
+            // detail's list: a tap beside it closes it, as in the report
+            // (closing it with its button didn't bring the bug on). Decided
+            // by layout, not device, so an iPad showing an overlay is caught
+            // too. Beside the detail it closes with its button.
+            let window = app.windows.firstMatch.frame
+            let listed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Long Way Home'")).firstMatch
+            let overlay = listed.exists && listed.frame.minX < sidebar.frame.maxX - 1
+            if overlay {
+                tap(CGPoint(x: window.maxX - 40, y: window.midY))
+            } else {
+                sidebarButton.allElementsBoundByIndex.first { $0.isHittable }?.tap()
+            }
+            settle()
+        }
+        XCTAssertFalse(sidebarShows(), "the sidebar closed")
+        let work = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Long Way Home'")).firstMatch
+        XCTAssertTrue(work.waitForExistence(timeout: 10), "Recently Viewed lists the work")
+        work.tap()
+        let footer = app.descendants(matching: .any).matching(identifier: "reader.pageFooter").firstMatch
+        XCTAssertTrue(footer.waitForExistence(timeout: 20), "the reader")
+        settle()
+        turnToMiddlePage(footer)
+        let bar = footer.frame
+        let middle = CGPoint(x: bar.midX, y: bar.minY - 200)
+        XCTAssertFalse(sidebarShows(), "no sidebar beside the reader with the controls up")
+        for round in 1...2 {
+            tap(middle)
+            XCTAssertTrue(waitForAbsence(footer), "round \(round): the controls hid")
+            settle()
+            if round == 1 { capture("21-full-screen-closed-sidebar") }
+            XCTAssertFalse(sidebarShows(), "round \(round): full screen opened the sidebar")
+            XCTAssertEqual(sidebarButton.count, 0, "round \(round): full screen hides the sidebar button")
+            tap(middle)
+            XCTAssertTrue(footer.waitForExistence(timeout: 5), "round \(round): a tap brought the controls back")
+            settle()
+            XCTAssertFalse(sidebarShows(), "round \(round): the controls came back without the sidebar")
+        }
+        #endif
     }
 
     func test_fullScreenWithoutPageNumber_runsToTheBottom() throws {
