@@ -184,7 +184,7 @@ ask. When a change adds or removes one, update the JSON in the same PR and
 | --- | --- | --- |
 | VoiceOver | yes | Labeled controls, page turns and chapter jumps as VoiceOver actions, an accessible Listen player and widgets; `NonReaderAccessibilityTests` checks icon-only buttons. |
 | Voice Control | yes | Every control has a name Voice Control can show and say (input labels for icon-only buttons and controls that show only a value, such as Aa and the Listen bar's speed), rows answer to their story's title, swipe actions are also in each row's context menu ("Long press"), the reader turns pages with "Swipe left", "Show grid" taps or the Reader menu's Next / Previous Page on the Mac and iPad (#439). |
-| Larger Text | no | Story text stops at 30 pt (167% of the 18 pt default) and ignores the system text size; #174 fixes it. |
+| Larger Text | yes | Story text starts at the system text size and goes up to 60 pt (#174), the rest of the app follows Dynamic Type, and `NonReaderAccessibilityTests` opens the main screens at the largest accessibility size. |
 | Dark Interface | yes | System colors follow Dark Mode, plus the Dark, OLED Black and Dracula Navy reading themes. |
 | Differentiate Without Color Alone | yes | Status always has a symbol or text with its color (Finished, Starred, Downloaded, errors). |
 | Sufficient Contrast | no | Story text is 10:1 to 18:1, but the reader's page counters and story details are its text color at 50–55% opacity (about 2.7:1 on Sepia) and don't follow Increase Contrast. |

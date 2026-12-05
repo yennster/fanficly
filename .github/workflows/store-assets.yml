@@ -167,7 +167,10 @@ jobs:
       !cancelled() && needs.capture.result != 'failure' && inputs.what != 'upload_only' &&
       github.repository == 'yennster/fanficly' &&
       (github.actor == 'yennster' || github.actor == 'github-actions[bot]')
-    runs-on: macos-26
+    # It builds the app for the previews, so it needs Xcode 27 like every
+    # Apple build (ci.yml): macos-26's newest is Xcode 26.6, whose type
+    # checker timed out on SwiftUI bodies Xcode 27 builds fine (1.14.0).
+    runs-on: xcode-27
     timeout-minutes: 180
     permissions:
       contents: write   # only for the optional store-assets/ branch push
@@ -181,13 +184,15 @@ jobs:
         with:
           ref: ${{ inputs.sha || github.sha }}
 
-      - name: Select newest installed Xcode
+      # The image's own Xcode, as in ci.yml: the newest installed one can be a
+      # beta whose simulator runtimes the image doesn't have, and then
+      # creating the preview simulators fails.
+      - name: Xcode 27 or later
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
-          echo "Using $XCODE_APP"
-          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
-          echo "DEVELOPER_DIR=$XCODE_APP/Contents/Developer" >> "$GITHUB_ENV"
+          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
           xcodebuild -version
+          xcode=$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\).*/\1/p')
+          [ "${xcode:-0}" -ge 27 ] || { echo "::error::Xcode ${xcode:-?}: Fanficly builds need Xcode 27 or later (iPhone Duo)"; exit 1; }
           # Only the app previews still build here: the screenshots come from
           # Xcode Cloud (the capture job).
           xcrun simctl list devicetypes | grep -E "iPhone 17 Pro Max|iPad Pro 13" || true
