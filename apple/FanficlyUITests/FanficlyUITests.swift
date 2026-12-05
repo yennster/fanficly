@@ -356,15 +356,14 @@ final class ReaderLayoutTests: XCTestCase {
             settle()
         }
         if sidebarShows() {
-            // An overlay sidebar (the unfolded Duo held upright) covers the
-            // detail's list: a tap beside it closes it, as in the report
-            // (closing it with its button didn't bring the bug on). Decided
-            // by layout, not device, so an iPad showing an overlay is caught
-            // too. Beside the detail it closes with its button.
+            // The unfolded Duo upright shows it as an overlay: a tap beside
+            // it closes it, as in the report (closing it with its button
+            // didn't bring the bug on). Elsewhere it sits beside the detail
+            // and closes with its button. (Not told apart by frames: the
+            // detail's rows run under a sidebar beside them too, iPadOS 26's
+            // floating sidebar, so they overlap it either way.)
             let window = app.windows.firstMatch.frame
-            let listed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'The Long Way Home'")).firstMatch
-            let overlay = listed.exists && listed.frame.minX < sidebar.frame.maxX - 1
-            if overlay {
+            if isDuoUnfolded && window.height > window.width {
                 tap(CGPoint(x: window.maxX - 40, y: window.midY))
             } else {
                 sidebarButton.allElementsBoundByIndex.first { $0.isHittable }?.tap()
