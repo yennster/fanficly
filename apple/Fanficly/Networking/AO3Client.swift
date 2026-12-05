@@ -102,6 +102,12 @@ public struct AO3WorkSummary: Sendable, Equatable, Hashable, Identifiable {
     /// The series this work belongs to ("Part 2 of …"), parsed from the work
     /// page's `dd.series`. Empty for search blurbs and saved works.
     public let series: [AO3SeriesPart]
+    /// The signed-in reader's own notes on their bookmark of this work, from
+    /// their Bookmarks page (`div.user blockquote.notes`). Empty everywhere
+    /// else. A `var` so the list can show an edit without refetching.
+    public var bookmarkNotes: String
+    /// The bookmark is private (only the reader sees it), from the same page.
+    public var isPrivateBookmark: Bool
 
     // Explicit init (rather than the synthesized memberwise one) so adding
     // `authorUsername` or `series` with a default keeps every existing call site compiling.
@@ -111,7 +117,8 @@ public struct AO3WorkSummary: Sendable, Equatable, Hashable, Identifiable {
         fandoms: [String], characters: [String], relationships: [String], freeforms: [String],
         wordCount: Int, chapterCount: Int, totalChapters: Int?, language: String,
         kudos: Int, hits: Int, isComplete: Bool, updatedAt: Date?,
-        series: [AO3SeriesPart] = []
+        series: [AO3SeriesPart] = [],
+        bookmarkNotes: String = "", isPrivateBookmark: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -134,6 +141,8 @@ public struct AO3WorkSummary: Sendable, Equatable, Hashable, Identifiable {
         self.isComplete = isComplete
         self.updatedAt = updatedAt
         self.series = series
+        self.bookmarkNotes = bookmarkNotes
+        self.isPrivateBookmark = isPrivateBookmark
     }
 }
 

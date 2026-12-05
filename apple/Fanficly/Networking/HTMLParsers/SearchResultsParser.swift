@@ -160,8 +160,28 @@ enum SearchResultsParser {
             kudos: kudos,
             hits: hits,
             isComplete: isComplete,
-            updatedAt: updatedAt
+            updatedAt: updatedAt,
+            bookmarkNotes: try bookmarkNotes(in: li),
+            isPrivateBookmark: try !li.select("p.status span.private").isEmpty()
         )
+    }
+
+    /// The bookmarker's notes on a bookmarks-page blurb: the
+    /// `blockquote.userstuff.notes` in its `div.user` module, one line per
+    /// paragraph or `<br>`. Empty when the bookmark has none, and on every
+    /// other listing (they have no `div.user` module).
+    static func bookmarkNotes(in li: Element) throws -> String {
+        guard let quote = try li.select("div.user blockquote.notes").first() else { return "" }
+        // `text()` folds line breaks into spaces, so mark each `<br>` first.
+        let lineBreak = "\u{1E}"
+        for br in try quote.select("br").array() { try br.after(lineBreak) }
+        let paragraphs = try quote.select("p").array()
+        let blocks = paragraphs.isEmpty ? [try quote.text()] : try paragraphs.map { try $0.text() }
+        return blocks
+            .flatMap { $0.components(separatedBy: lineBreak) }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
     }
 
     /// The numeric work id from a title link href like `/works/12345` or

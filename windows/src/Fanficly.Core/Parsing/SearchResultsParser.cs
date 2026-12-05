@@ -145,7 +145,28 @@ public static partial class SearchResultsParser
             Hits = hits,
             IsComplete = isComplete,
             UpdatedAt = updatedAt,
+            BookmarkNotes = BookmarkNotes(li),
+            IsPrivateBookmark = li.SelectFirst("p.status span.private") is not null,
         };
+    }
+
+    /// <summary>The bookmarker's notes on a bookmarks-page blurb: the
+    /// <c>blockquote.userstuff.notes</c> in its <c>div.user</c> module, one line per
+    /// paragraph or <c>&lt;br&gt;</c>. Empty when the bookmark has none, and on every
+    /// other listing (they have no <c>div.user</c> module).</summary>
+    public static string BookmarkNotes(IElement li)
+    {
+        if (li.SelectFirst("div.user blockquote.notes") is not { } quote) return "";
+        // Text() folds line breaks into spaces, so mark each <br> first.
+        const string lineBreak = "\u001E";
+        foreach (var br in quote.Select("br"))
+            br.After(br.Owner!.CreateTextNode(lineBreak));
+        var paragraphs = quote.Select("p");
+        List<string> blocks = paragraphs.Count == 0 ? [quote.Text()] : paragraphs.Select(p => p.Text()).ToList();
+        return string.Join("\n", blocks
+            .SelectMany(b => b.Split(lineBreak))
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0));
     }
 
     /// <summary>The numeric work id from a title link href like <c>/works/12345</c> or
