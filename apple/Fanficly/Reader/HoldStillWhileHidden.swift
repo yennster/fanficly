@@ -129,7 +129,8 @@ struct HoldStillWhileHidden: ViewModifier {
                     releasing = false
                     if !hidden {
                         record(frame)
-                    } else if let shown, abs(shown.window.width - window.size.width) >= 1
+                    } else if let shown, shown.window != .zero,
+                              abs(shown.window.width - window.size.width) >= 1
                                 || abs(shown.window.height - window.size.height) >= 1 {
                         // The window changed size with the controls hidden (a
                         // rotation, a fold): hold the new area, so the top
