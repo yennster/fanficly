@@ -639,9 +639,6 @@ struct BookmarksView: View {
                                 }
                                 .tint(.accentColor)
                             }
-                            .accessibilityAction(named: Text(BookmarkNoteView.actionTitle(for: work))) {
-                                editingNote = work
-                            }
                             // After a failure, the footer's Try Again loads on.
                             .onAppear {
                                 if work.id == visibleWorks.last?.id, paging.error == nil {
@@ -791,6 +788,7 @@ struct BookmarksView: View {
 /// private bookmark. Shows nothing for a public bookmark without notes.
 struct BookmarkNoteView: View {
     let work: AO3WorkSummary
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The row action that writes or changes the note.
     static func actionTitle(for work: AO3WorkSummary) -> String {
@@ -809,7 +807,7 @@ struct BookmarkNoteView: View {
                     Label {
                         Text(work.bookmarkNotes)
                             .font(.callout)
-                            .lineLimit(6)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 6)
                             .multilineTextAlignment(.leading)
                     } icon: {
                         Image(systemName: "note.text").foregroundStyle(.secondary)

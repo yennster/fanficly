@@ -276,6 +276,26 @@ public class SearchResultsParserTests
     }
 
     [Fact]
+    public void BookmarkNotesKeepListsAndLooseText()
+    {
+        var html = BookmarksWithNotesHtml.Replace(
+            "<p>Reread at Christmas.</p>",
+            "Favourite bits:<ul><li>the kiss</li><li>chapter 9</li></ul><p>Reread at Christmas.</p>",
+            StringComparison.Ordinal);
+        var work = SearchResultsParser.Parse(html, blurbSelector: "li.bookmark.blurb").Works[0];
+        Assert.Equal("Favourite bits:\nthe kiss\nchapter 9\nReread at Christmas.\nChapter 3 wrecked me.\nBring tissues.",
+                     work.BookmarkNotes);
+    }
+
+    [Fact]
+    public void TypedNotesReadAsTheBookmarksPageWould()
+    {
+        Assert.Equal("Reread at Christmas.\nChapter 3 wrecked me.",
+                     SearchResultsParser.BookmarkNotesFromTyped("  Reread at Christmas.\r\n\r\nChapter 3 <em>wrecked</em> me.\n"));
+        Assert.Equal("", SearchResultsParser.BookmarkNotesFromTyped("   "));
+    }
+
+    [Fact]
     public void SearchBlurbsHaveNoBookmarkNotes()
     {
         var work = SearchResultsParser.Parse(BookmarksHtml, blurbSelector: "li.bookmark.blurb").Works[0];

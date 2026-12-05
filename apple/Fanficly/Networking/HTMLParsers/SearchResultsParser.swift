@@ -168,17 +168,36 @@ enum SearchResultsParser {
 
     /// The bookmarker's notes on a bookmarks-page blurb: the
     /// `blockquote.userstuff.notes` in its `div.user` module, one line per
-    /// paragraph or `<br>`. Empty when the bookmark has none, and on every
-    /// other listing (they have no `div.user` module).
+    /// paragraph, list item or `<br>`. Empty when the bookmark has none, and on
+    /// every other listing (they have no `div.user` module).
     static func bookmarkNotes(in li: Element) throws -> String {
         guard let quote = try li.select("div.user blockquote.notes").first() else { return "" }
-        // `text()` folds line breaks into spaces, so mark each `<br>` first.
+        return try notesText(quote)
+    }
+
+    /// Notes as typed in the bookmark editor (AO3's allowed HTML, and line
+    /// breaks AO3 turns into paragraphs), as `bookmarkNotes(in:)` would read
+    /// them back from the Bookmarks page, so a saved row matches a refetch.
+    static func bookmarkNotes(typed notes: String) -> String {
+        let html = notes.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\n", with: "<br>")
+        guard let doc = try? SwiftSoup.parseBodyFragment("<blockquote>\(html)</blockquote>"),
+              let quote = try? doc.select("blockquote").first(),
+              let text = try? notesText(quote) else {
+            return notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return text
+    }
+
+    private static func notesText(_ quote: Element) throws -> String {
+        // `text()` folds line breaks into spaces, so mark each `<br>` and block first.
         let lineBreak = "\u{1E}"
         for br in try quote.select("br").array() { try br.after(lineBreak) }
-        let paragraphs = try quote.select("p").array()
-        let blocks = paragraphs.isEmpty ? [try quote.text()] : try paragraphs.map { try $0.text() }
-        return blocks
-            .flatMap { $0.components(separatedBy: lineBreak) }
+        for block in try quote.select("p, div, li, h1, h2, h3, h4, h5, h6, blockquote, pre").array() where block !== quote {
+            try block.before(lineBreak)
+            try block.after(lineBreak)
+        }
+        return try quote.text()
+            .components(separatedBy: lineBreak)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .joined(separator: "\n")

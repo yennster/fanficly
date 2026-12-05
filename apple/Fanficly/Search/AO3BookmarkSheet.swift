@@ -144,7 +144,7 @@ struct AO3BookmarkSheet: View {
             NotificationCenter.default.post(
                 name: .ao3BookmarkSaved,
                 object: AO3BookmarkSaved(workId: workId,
-                                         notes: form.notes.trimmingCharacters(in: .whitespacesAndNewlines),
+                                         notes: SearchResultsParser.bookmarkNotes(typed: form.notes),
                                          isPrivate: form.isPrivate))
             UIAccessibility.post(notification: .announcement,
                                  argument: form.isExisting ? "Bookmark updated" : "Bookmarked on AO3")

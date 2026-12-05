@@ -25,6 +25,7 @@ public sealed class BookmarksScreen : Screen
     private string? _shownUser;
     private AppBarButton? _refresh;
     private bool _isVisible;
+    private int? _returnFocusWorkId;
 
     public BookmarksScreen()
     {
@@ -57,7 +58,20 @@ public sealed class BookmarksScreen : Screen
     /// <summary>A bookmark saved here or from a work's page: show its note now.</summary>
     private void OnBookmarkSaved(int workId, string notes, bool isPrivate) =>
         AccountKit.OnUIThread(() =>
-            _works?.UpdateWork(workId, w => w with { BookmarkNotes = notes, IsPrivateBookmark = isPrivate }));
+        {
+            if (_works?.UpdateWork(workId, w => w with { BookmarkNotes = notes, IsPrivateBookmark = isPrivate }) == true)
+                _returnFocusWorkId = workId;
+        });
+
+    /// <summary>The row whose note was just saved is rebuilt, so the remembered focus
+    /// is gone: put it back on the new row (as the Library does).</summary>
+    protected override bool RestoreFocus()
+    {
+        var id = _returnFocusWorkId;
+        _returnFocusWorkId = null;
+        return id is { } workId && _works?.RowFor(workId) is { } row
+               && FirstFocusable(row)?.Focus(FocusState.Programmatic) == true;
+    }
 
     private void OnAuthChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -146,17 +160,19 @@ public sealed class BookmarksScreen : Screen
         work.BookmarkNotes.Length == 0 ? "Add Note" : "Edit Note";
 
     /// <summary>The result row, the reader's note under it, and Add/Edit Note in
-    /// its context menu (Shift+F10 or the menu key from the keyboard).</summary>
+    /// the context menu of both (Shift+F10 or the menu key from the keyboard).</summary>
     private static FrameworkElement BuildRow(AO3WorkSummary work)
     {
         var row = WorkRow.Build(work);
         var action = NoteActionTitle(work);
-        row.ContextFlyout = UI.UI.Menu(UI.UI.MenuItem(action, () => Routes.OpenBookmark(work.Id, work.Title), "note.text"));
         // Narrator reads the note after the row's name (WorkRow keeps setting the
         // name itself), then where to change it.
         var help = $"{action} from the context menu.";
         AutomationProperties.SetHelpText(row, NoteSpoken(work) is { } spoken ? $"{spoken}. {help}" : help);
-        return NoteView(work) is { } note ? UI.UI.VStack(0, row, note) : row;
+        // On the whole row, so the note box offers it too (the menu bubbles up).
+        var stack = UI.UI.VStack(0, row, NoteView(work)?.OnTapped(() => Routes.OpenWork(work.Id, work)));
+        stack.ContextFlyout = UI.UI.Menu(UI.UI.MenuItem(action, () => Routes.OpenBookmark(work.Id, work.Title), "note.text"));
+        return stack;
     }
 
     /// <summary>The reader's note and a Private label (BookmarkNoteView), or null for

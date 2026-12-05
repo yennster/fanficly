@@ -169,16 +169,21 @@ internal sealed class PagedWorksList
     }
 
     /// <summary>Changes one fetched work in place (a bookmark's note saved), rebuilding
-    /// only its row and keeping the scroll position.</summary>
-    public void UpdateWork(int workId, Func<AO3WorkSummary, AO3WorkSummary> change)
+    /// only its row and keeping the scroll position. Returns true when its row was rebuilt.</summary>
+    public bool UpdateWork(int workId, Func<AO3WorkSummary, AO3WorkSummary> change)
     {
         var index = _works.FindIndex(w => w.Id == workId);
-        if (index < 0) return;
+        if (index < 0) return false;
         var updated = change(_works[index]);
         _works[index] = updated;
         var shown = _list.Items.FindIndex(w => w.Id == workId);
-        if (shown >= 0) _list.Replace(shown, updated);
+        if (shown < 0) return false;
+        _list.Replace(shown, updated);
+        return true;
     }
+
+    /// <summary>The row showing a work, realizing it if it was scrolled away.</summary>
+    public UIElement? RowFor(int workId) => _list.ElementAt(_list.Items.FindIndex(w => w.Id == workId));
 
     /// <summary>Drops everything and loads page 1 again (the toolbar's Refresh).</summary>
     public Task RefreshAsync()

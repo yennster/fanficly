@@ -257,6 +257,21 @@ final class SearchResultsParserTests: XCTestCase {
         XCTAssertFalse(plain.isPrivateBookmark)
     }
 
+    func test_bookmarkNotesKeepListsAndLooseText() throws {
+        let html = bookmarksWithNotesHTML.replacingOccurrences(
+            of: "<p>Reread at Christmas.</p>",
+            with: "Favourite bits:<ul><li>the kiss</li><li>chapter 9</li></ul><p>Reread at Christmas.</p>")
+        let work = try SearchResultsParser.parse(html: html, blurbSelector: "li.bookmark.blurb").works[0]
+        XCTAssertEqual(work.bookmarkNotes,
+                       "Favourite bits:\nthe kiss\nchapter 9\nReread at Christmas.\nChapter 3 wrecked me.\nBring tissues.")
+    }
+
+    func test_typedNotesReadAsTheBookmarksPageWould() {
+        XCTAssertEqual(SearchResultsParser.bookmarkNotes(typed: "  Reread at Christmas.\r\n\r\nChapter 3 <em>wrecked</em> me.\n"),
+                       "Reread at Christmas.\nChapter 3 wrecked me.")
+        XCTAssertEqual(SearchResultsParser.bookmarkNotes(typed: "   "), "")
+    }
+
     func test_searchBlurbsHaveNoBookmarkNotes() throws {
         let result = try SearchResultsParser.parse(html: bookmarksHTML, blurbSelector: "li.bookmark.blurb")
         XCTAssertEqual(result.works.first?.bookmarkNotes, "")

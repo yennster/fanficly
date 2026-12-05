@@ -278,7 +278,7 @@ public sealed class BookmarkScreen : Screen
         {
             // Never cancelled: leaving the screen mustn't abort a POST silently.
             await AppHost.Client.SaveBookmarkAsync(form);
-            Saved?.Invoke(_workId, form.Notes.Trim(), form.IsPrivate);
+            Saved?.Invoke(_workId, SearchResultsParser.BookmarkNotesFromTyped(form.Notes), form.IsPrivate);
             MainWindow.Current.Announce(form.IsExisting ? "Bookmark updated" : "Bookmarked on AO3");
             if (!_isRemoved) Navigator.Remove(this);
         }
