@@ -378,6 +378,9 @@ final class ReaderLayoutTests: XCTestCase {
         XCTAssertTrue(footer.waitForExistence(timeout: 20), "the reader")
         settle()
         turnToMiddlePage(footer)
+        // Let the last page turn finish: a tap while it slides goes nowhere
+        // (CI's iPad: "round 1: the controls hid").
+        settle()
         let bar = footer.frame
         let middle = CGPoint(x: bar.midX, y: bar.minY - 200)
         XCTAssertFalse(sidebarShows(), "no sidebar beside the reader with the controls up")
