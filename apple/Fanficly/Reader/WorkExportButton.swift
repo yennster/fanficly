@@ -117,6 +117,7 @@ struct WorkExportButton: View {
         }
         .disabled(exporter.isExporting)
         .accessibilityLabel("Share and export")
+        .accessibilityInputLabels(["Share and export", "Share", "Export"])
     }
 }
 

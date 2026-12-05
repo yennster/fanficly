@@ -39,6 +39,40 @@ to readers who need **larger text** or a **darker interface**.
   devices you can narrate with your own **Personal Voice**. Narration is fully
   on-device — no network, no data usage.
 
+## Voice Control
+
+Fanficly works with Voice Control on iPhone, iPad and Mac (Settings ›
+Accessibility › Voice Control), so you can search, read, listen and manage your
+Library by voice alone.
+
+- **Every control has a name.** Say "Show names" to see them, then
+  "Tap" and the name. Buttons that show only an icon or a value also answer to
+  a shorter or more natural word:
+  - In the reader: **"Tap Aa"** (or "Reader settings"), **"Tap Chapters"** (or
+    "Contents"), and **"Tap Options"** (or "More" in a saved story) for
+    Share, Download and the story's other options.
+  - The Listen bar: **"Tap Play"**, **"Tap Pause"**, **"Tap Rewind"** (previous
+    paragraph), **"Tap Skip"** (next paragraph), **"Tap Speed"**, **"Tap
+    Timer"**, **"Tap Stop"**, and **"Tap Now reading"** (or the chapter it
+    shows) to pick a chapter to listen to.
+  - Search: **"Tap Filters"**, **"Tap Sort"**, **"Tap Clear text"**, and
+    "Tap" with the text a filter shows, to remove that filter.
+  - **"Tap Refresh"** on Subscriptions, Bookmarks, AO3 lists and Comments.
+- **Turning pages.** In page by page, say **"Swipe left"** for the next page
+  and **"Swipe right"** for the previous one, or "Show grid" and tap a number
+  on the right or left third of the page. In the scrolling modes, say "Scroll
+  down" and "Scroll up" (in swipe by chapter, "Swipe left" and "Swipe right"
+  change chapter). On the Mac and on an iPad with a menu bar, the Reader menu
+  has **Next Page**, **Previous Page**, **Next Chapter** and **Previous
+  Chapter**: say "Click Reader", then "Click Next Page". Tap the middle of the page (or use
+  "Show grid") to show or hide the reader's controls.
+- **Swipe actions have named alternatives.** Everything you can do by swiping
+  a row (delete, star, pin, unfollow) is also in its menu: say "Long press" and
+  the story's title, then tap the action. "Tap" and a title opens the story.
+- **Typing.** Dictate into the search box, then tap the keyboard's Search key
+  (on a Mac, say "Press Return") or pick a suggestion by its name.
+- "Show numbers" works everywhere too, if you'd rather not say names.
+
 ## More reading-comfort features
 
 - Continuous-scroll, swipe-by-chapter, or page-by-page reading modes.
@@ -66,8 +100,8 @@ an ongoing effort.
 ## On the App Store
 
 The App Store product page lists the accessibility features Fanficly claims on
-iPhone, iPad and Mac, by Apple's criteria for each: VoiceOver, Larger Text,
-Dark Interface and Differentiate Without Color Alone. The answers live in `fastlane/accessibility.json`;
+iPhone, iPad and Mac, by Apple's criteria for each: VoiceOver, Voice Control,
+Larger Text, Dark Interface and Differentiate Without Color Alone. The answers live in `fastlane/accessibility.json`;
 [docs/RELEASING.md](docs/RELEASING.md#accessibility-declarations) explains each
 one and how they're published.
 

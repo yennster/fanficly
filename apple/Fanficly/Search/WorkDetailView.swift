@@ -140,6 +140,7 @@ struct WorkDetailView: View {
             Label("Work options", systemImage: "book.circle")
         }
         .accessibilityLabel("Work options")
+        .accessibilityInputLabels(["Work options", "Options"])
     }
     #endif
 
@@ -204,6 +205,7 @@ struct WorkDetailView: View {
             }
         }
         .accessibilityLabel("Work options")
+        .accessibilityInputLabels(["Work options", "Options"])
     }
 
     // MARK: - Actions

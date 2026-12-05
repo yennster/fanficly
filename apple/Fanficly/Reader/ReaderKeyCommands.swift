@@ -198,6 +198,9 @@ struct ReaderMenuActions {
     let hasNextChapter: Bool
     let isListening: Bool
     let turnChapter: @MainActor (Bool) -> Void
+    /// Next / Previous Page: what Page Down / Page Up do in the reading mode
+    /// on screen (a page, a screenful, or a chapter's screenful).
+    let turnPage: @MainActor (Bool) -> Void
     let toggleListening: @MainActor () -> Void
 }
 
@@ -212,12 +215,19 @@ extension FocusedValues {
     }
 }
 
-/// The Reader menu's Previous / Next Chapter (⌘← / ⌘→) and Listen (⌘L),
-/// enabled only while a reader is in front.
+/// The Reader menu's Previous / Next Page, Previous / Next Chapter (⌘← / ⌘→)
+/// and Listen (⌘L), enabled only while a reader is in front. The page items
+/// have no shortcut of their own (the reader's arrow, Page and Space keys
+/// already turn pages); they're there so Voice Control can turn a page by
+/// name ("Click Next Page") on the Mac and an iPad's menu bar (#439).
 struct ReaderMenuCommands: View {
     @FocusedValue(\.readerMenu) private var reader
 
     var body: some View {
+        Button("Previous Page") { reader?.turnPage(false) }
+            .disabled(reader == nil)
+        Button("Next Page") { reader?.turnPage(true) }
+            .disabled(reader == nil)
         Button("Previous Chapter") { reader?.turnChapter(false) }
             .keyboardShortcut(.leftArrow, modifiers: [.command])
             .disabled(reader?.hasPreviousChapter != true)

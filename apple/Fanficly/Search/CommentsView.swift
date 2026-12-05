@@ -93,6 +93,7 @@ struct CommentsView: View {
                     }
                     .disabled(isLoading)
                     .accessibilityLabel("Refresh comments")
+                    .accessibilityInputLabels(["Refresh comments", "Refresh"])
                 }
             }
             .safeAreaInset(edge: .bottom) { composer }
@@ -175,6 +176,7 @@ struct CommentsView: View {
                         }
                         .disabled(isPosting || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityLabel("Post comment")
+                        .accessibilityInputLabels(["Post comment", "Post", "Send"])
                     }
                 }
                 .padding(.horizontal, 12)

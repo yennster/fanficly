@@ -112,6 +112,10 @@ struct AuthorWorksView: View {
         .accessibilityLabel(isFollowingAuthor
                             ? "Unfollow \(author.displayName)"
                             : "Follow \(author.displayName)")
+        // Voice Control: "Following", as shown, works as well as "Unfollow".
+        .accessibilityInputLabels(isFollowingAuthor
+                                  ? ["Unfollow \(author.displayName)", "Following", "Unfollow"]
+                                  : ["Follow \(author.displayName)", "Follow"])
     }
 
     private func loadFirst() async {
