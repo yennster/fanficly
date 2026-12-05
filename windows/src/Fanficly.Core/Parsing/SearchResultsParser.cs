@@ -145,7 +145,46 @@ public static partial class SearchResultsParser
             Hits = hits,
             IsComplete = isComplete,
             UpdatedAt = updatedAt,
+            BookmarkNotes = BookmarkNotes(li),
+            IsPrivateBookmark = li.SelectFirst("p.status span.private") is not null,
         };
+    }
+
+    /// <summary>The bookmarker's notes on a bookmarks-page blurb: the
+    /// <c>blockquote.userstuff.notes</c> in its <c>div.user</c> module, one line per
+    /// paragraph, list item or <c>&lt;br&gt;</c>. Empty when the bookmark has none, and on
+    /// every other listing (they have no <c>div.user</c> module).</summary>
+    public static string BookmarkNotes(IElement li) =>
+        li.SelectFirst("div.user blockquote.notes") is { } quote ? NotesText(quote) : "";
+
+    /// <summary>Notes as typed in the bookmark editor (AO3's allowed HTML, and line
+    /// breaks AO3 turns into paragraphs), as <see cref="BookmarkNotes(IElement)"/>
+    /// would read them back from the Bookmarks page, so a saved row matches a refetch.</summary>
+    public static string BookmarkNotesFromTyped(string notes)
+    {
+        var html = notes.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "<br>", StringComparison.Ordinal);
+        var quote = HtmlDom.Parse($"<blockquote>{html}</blockquote>").SelectFirst("blockquote");
+        return quote is null ? notes.Trim() : NotesText(quote);
+    }
+
+    private const string NoteBlocks = "p, div, li, h1, h2, h3, h4, h5, h6, blockquote, pre";
+
+    private static string NotesText(IElement quote)
+    {
+        // Text() folds line breaks into spaces, so mark each <br> and block first.
+        const string lineBreak = "\u001E";
+        var owner = quote.Owner!;
+        foreach (var br in quote.Select("br"))
+            br.After(owner.CreateTextNode(lineBreak));
+        foreach (var block in quote.Select(NoteBlocks).Where(e => e != quote))
+        {
+            block.Before(owner.CreateTextNode(lineBreak));
+            block.After(owner.CreateTextNode(lineBreak));
+        }
+        return string.Join("\n", quote.Text()
+            .Split(lineBreak)
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0));
     }
 
     /// <summary>The numeric work id from a title link href like <c>/works/12345</c> or

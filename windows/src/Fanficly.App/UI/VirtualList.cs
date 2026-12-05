@@ -97,6 +97,14 @@ public sealed class VirtualList<T>
         for (var i = 0; i < Items.Count; i++) _indices.Add(i);
     }
 
+    /// <summary>Swaps the item at <paramref name="index"/>, rebuilding only its row.</summary>
+    public void Replace(int index, T item)
+    {
+        if (index < 0 || index >= Items.Count) return;
+        Items[index] = item;
+        _indices[index] = index;
+    }
+
     /// <summary>Rebuilds every realized row (e.g. after a sort or a state change).</summary>
     public void Refresh()
     {
