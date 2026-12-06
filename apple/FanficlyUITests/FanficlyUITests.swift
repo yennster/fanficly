@@ -848,8 +848,10 @@ final class NonReaderAccessibilityTests: XCTestCase {
     func test_library() throws {
         open(tab: "library", title: "Library")
         assertLabeled(["Sort"])
-        // The search box is on the screen itself, never folded into a
-        // toolbar button (the unfolded iPhone Duo did that to `.searchable`).
+        // The search box is on the screen itself, not a system search bar
+        // (the unfolded iPhone Duo folded `.searchable` into a toolbar
+        // button; this job runs on iPhone and iPad, so it checks the box is
+        // there and takes typing, not the Duo itself).
         let search = app.textFields["library.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the Library's search box")
         XCTAssertTrue(search.isHittable, "the Library's search box is on screen")

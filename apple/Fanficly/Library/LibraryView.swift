@@ -114,17 +114,6 @@ struct LibraryView: View {
                 // menu's download ends (#191).
                 let _ = downloads.inFlight
                 List {
-                    // The Library's own field, not `.searchable`: on the
-                    // unfolded iPhone Duo (and wherever iOS 26+ minimizes a
-                    // search bar in a split view's detail column) the system
-                    // folds `.searchable` into a toolbar button, so there was
-                    // no search box on screen.
-                    Section {
-                        LibrarySearchField(text: $searchText, focused: $searchFocused,
-                                           prompt: "Search titles, authors, tags, or notes")
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 4, trailing: 12))
-                    }
                     if !readingStats.isEmpty {
                         Section {
                             Button {
@@ -360,6 +349,21 @@ struct LibraryView: View {
                     }
                 }
                 .listStyle(.plain)
+                .scrollDismissesKeyboard(.immediately)
+                // The Library's own field, not `.searchable`: on the
+                // unfolded iPhone Duo (and wherever iOS 26+ minimizes a
+                // search bar in a split view's detail column) the system
+                // folds `.searchable` into a toolbar button, so there was
+                // no search box on screen. Pinned over the list, so it never
+                // scrolls away and ⌘F always finds it.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    LibrarySearchField(text: $searchText, focused: $searchFocused,
+                                       prompt: "Search titles, authors, tags, or notes")
+                        .padding(.horizontal, 12)
+                        .padding(.top, 8)
+                        .padding(.bottom, 6)
+                        .background(Color(.systemBackground))
+                }
             }
         }
         .navigationTitle("Library")
@@ -551,11 +555,6 @@ struct FolderDetailView: View {
 
         VStack(spacing: 0) {
             List(selection: $selectedWorkIds) {
-                // Its own field, like the Library's (see there).
-                LibrarySearchField(text: $searchText, focused: $searchFocused,
-                                   prompt: "Search stories in folder")
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
                 if editMode != .active && !sortedWorks.isEmpty {
                     HStack {
                         Text(sortedWorks.count == 1 ? "1 story" : "\(sortedWorks.count) stories")
@@ -656,6 +655,19 @@ struct FolderDetailView: View {
                     // the keyboard leaves it too little room.
                     ContentUnavailableView.search(text: searchText)
                         .scrollsWhenShort()
+                }
+            }
+            .scrollDismissesKeyboard(.immediately)
+            // Its own field, pinned over the list like the Library's (see
+            // there). Outside the overlay, so an empty state never covers it.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if !folderWorks.isEmpty {
+                    LibrarySearchField(text: $searchText, focused: $searchFocused,
+                                       prompt: "Search stories in folder")
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 6)
+                        .background(Color(.systemBackground))
                 }
             }
 
@@ -1057,6 +1069,7 @@ struct LibrarySearchField: View {
                 .submitLabel(.search)
                 .focused(focused)
                 .onSubmit { focused.wrappedValue = false }
+                .accessibilityAddTraits(.isSearchField)
                 .accessibilityIdentifier("library.search")
             if !text.isEmpty {
                 Button {
