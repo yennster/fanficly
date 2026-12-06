@@ -852,7 +852,9 @@ final class NonReaderAccessibilityTests: XCTestCase {
         // (the unfolded iPhone Duo folded `.searchable` into a toolbar
         // button; this job runs on iPhone and iPad, so it checks the box is
         // there and takes typing, not the Duo itself).
-        let search = app.textFields["library.search"]
+        // Any element type: with the search-field trait XCUITest can report
+        // it as a SearchField or a TextField.
+        let search = app.descendants(matching: .any)["library.search"].firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the Library's search box")
         XCTAssertTrue(search.isHittable, "the Library's search box is on screen")
         audit("library")
