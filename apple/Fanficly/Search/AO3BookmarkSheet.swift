@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// Posted (as the notification's `object`) after a bookmark saves, so the
+/// Bookmarks tab can show the new note without refetching.
+struct AO3BookmarkSaved: Sendable {
+    let workId: Int
+    let notes: String
+    let isPrivate: Bool
+}
+
+extension Notification.Name {
+    static let ao3BookmarkSaved = Notification.Name("Fanficly.ao3BookmarkSaved")
+}
+
 /// Creates or edits the signed-in user's AO3 bookmark for a work: notes,
 /// their own tags, rec and private. Loads AO3's own form from the work page
 /// (prefilled when the work is already bookmarked) and posts it back, so the
@@ -129,6 +141,11 @@ struct AO3BookmarkSheet: View {
         defer { isSaving = false }
         do {
             try await client.saveBookmark(form)
+            NotificationCenter.default.post(
+                name: .ao3BookmarkSaved,
+                object: AO3BookmarkSaved(workId: workId,
+                                         notes: SearchResultsParser.bookmarkNotes(typed: form.notes),
+                                         isPrivate: form.isPrivate))
             UIAccessibility.post(notification: .announcement,
                                  argument: form.isExisting ? "Bookmark updated" : "Bookmarked on AO3")
             dismiss()

@@ -72,8 +72,24 @@ public sealed class DemoAO3Client : IAO3Client
         return Task.FromResult(new AO3SearchResults(mine.Count == 0 ? DemoCatalog.Works : mine, 1, page));
     }
 
+    // Two carry the reader's own notes, one of them private, so the tab shows
+    // what a note looks like (the Swift demo's).
     public Task<AO3SearchResults> FetchBookmarksAsync(string username, int page, CancellationToken ct = default) =>
-        Task.FromResult(new AO3SearchResults(DemoCatalog.Works, 1, page));
+        Task.FromResult(new AO3SearchResults(DemoCatalog.Works.Select(w => DemoBookmarkNotes().TryGetValue(w.Id, out var note)
+            ? w with { BookmarkNotes = note.Notes, IsPrivateBookmark = note.IsPrivate }
+            : w).ToList(), 1, page));
+
+    /// <summary>The demo Bookmarks tab's notes, by work id: the first two catalogue works.</summary>
+    private static Dictionary<int, (string Notes, bool IsPrivate)> DemoBookmarkNotes()
+    {
+        var ids = DemoCatalog.Works.Take(2).Select(w => w.Id).ToList();
+        if (ids.Count < 2) return [];
+        return new()
+        {
+            [ids[0]] = ("Reread when I need cheering up. The ending gets me every time.", true),
+            [ids[1]] = ("Rec'd by a friend. Start with chapter 2.", false),
+        };
+    }
 
     // A few catalogue works, so the tab looks lived-in but differs from Bookmarks
     // (the Swift demo's choice).
@@ -155,9 +171,16 @@ public sealed class DemoAO3Client : IAO3Client
     public Task SubscribeToWorkAsync(int workId, CancellationToken ct = default) => Task.CompletedTask;
 
     public Task<KudosOutcome> LeaveKudosAsync(int workId, CancellationToken ct = default) => Task.FromResult(KudosOutcome.Left);
-    public Task<AO3BookmarkForm> FetchBookmarkFormAsync(int workId, CancellationToken ct = default) =>
-        Task.FromResult(new AO3BookmarkForm(new Uri($"https://archiveofourown.org/works/{workId}/bookmarks"),
-            new Dictionary<string, string>(), IsExisting: false));
+    public Task<AO3BookmarkForm> FetchBookmarkFormAsync(int workId, CancellationToken ct = default)
+    {
+        var known = DemoBookmarkNotes().TryGetValue(workId, out var note);
+        return Task.FromResult(new AO3BookmarkForm(new Uri($"https://archiveofourown.org/works/{workId}/bookmarks"),
+            new Dictionary<string, string>(), IsExisting: known)
+        {
+            Notes = known ? note.Notes : "",
+            IsPrivate = known && note.IsPrivate,
+        });
+    }
 
     public Task SaveBookmarkAsync(AO3BookmarkForm form, CancellationToken ct = default) => Task.CompletedTask;
 }

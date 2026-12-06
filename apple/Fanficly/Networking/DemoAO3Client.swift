@@ -69,7 +69,25 @@ public final class DemoAO3Client: AO3ClientProtocol, @unchecked Sendable {
     }
 
     public func fetchBookmarks(username: String, page: Int) async throws -> AO3SearchResults {
-        AO3SearchResults(works: DemoCatalog.works, totalPages: 1, currentPage: page)
+        // Two carry the reader's own notes, one of them private, so the
+        // tab shows what a note looks like.
+        let works = DemoCatalog.works.map { work -> AO3WorkSummary in
+            var work = work
+            if let note = Self.demoBookmarkNotes[work.id] {
+                work.bookmarkNotes = note.notes
+                work.isPrivateBookmark = note.isPrivate
+            }
+            return work
+        }
+        return AO3SearchResults(works: works, totalPages: 1, currentPage: page)
+    }
+
+    /// The demo Bookmarks tab's notes, by work id: the first two catalog works.
+    private static var demoBookmarkNotes: [Int: (notes: String, isPrivate: Bool)] {
+        let ids = DemoCatalog.works.prefix(2).map(\.id)
+        guard ids.count == 2 else { return [:] }
+        return [ids[0]: ("Reread when I need cheering up. The ending gets me every time.", true),
+                ids[1]: ("Rec'd by a friend. Start with chapter 2.", false)]
     }
 
     public func fetchMarkedForLater(username: String, page: Int) async throws -> AO3SearchResults {
@@ -146,8 +164,10 @@ public final class DemoAO3Client: AO3ClientProtocol, @unchecked Sendable {
     public func leaveKudos(workId: Int) async throws -> KudosOutcome { .left }
 
     public func fetchBookmarkForm(workId: Int) async throws -> AO3BookmarkForm {
-        AO3BookmarkForm(action: URL(string: "https://archiveofourown.org/works/\(workId)/bookmarks")!,
-                        hiddenFields: [:], isExisting: false)
+        let note = Self.demoBookmarkNotes[workId]
+        return AO3BookmarkForm(action: URL(string: "https://archiveofourown.org/works/\(workId)/bookmarks")!,
+                               hiddenFields: [:], isExisting: note != nil,
+                               notes: note?.notes ?? "", isPrivate: note?.isPrivate ?? false)
     }
 
     public func saveBookmark(_ form: AO3BookmarkForm) async throws {}
