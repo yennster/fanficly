@@ -387,7 +387,7 @@ struct ReaderView: View {
         self.title = title
         self.author = author
         self.authorUsername = summary?.authorUsername ?? ""
-        self.chapters = chapters
+        self.chapters = chapters.map(ReaderChapterText.cleaned)
         self.summary = summary
     }
 
@@ -400,7 +400,7 @@ struct ReaderView: View {
         self.authorUsername = work.authorUsername
         self.chapters = work.chapters
             .sorted(by: { $0.index < $1.index })
-            .map(\.payload)
+            .map { ReaderChapterText.cleaned($0.payload) }
         self.summary = work.workSummary
     }
 
@@ -410,7 +410,7 @@ struct ReaderView: View {
         self.title = payload.summary.title
         self.author = payload.summary.author
         self.authorUsername = payload.summary.authorUsername
-        self.chapters = payload.chapters
+        self.chapters = payload.chapters.map(ReaderChapterText.cleaned)
         self.summary = payload.summary
     }
 

@@ -134,6 +134,13 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 - **Done when:** a reader UI test with the setting off hides the controls, finds no page number, and checks the page kept its first words and its text now ends near the bottom of the window.
 - **Touches:** `windows/src/Fanficly.App/Views/Reader/ReaderView.Chrome.cs`, `ReaderPrefs.cs`, `Views/Settings/ReaderSettingsScreen.cs`, `windows/tests/Fanficly.UITests/`.
 
+### RM-131 — Chapter titles shown once and readable
+- **Status:** open · **Size:** S · **Validation:** windows
+- **Why:** Ports the Apple app's `ReaderChapterText` (`apple/Fanficly/Reader/ReaderChapterText.swift`). Some stories' titles carry markup escaped twice, so a title read "The Decree &amp;amp; Draco's Hunt", and many chapters open with their title again, which the reader's own chapter heading already shows. The Apple reader drops that opening line, so its saved paragraph positions count without it; until Windows does the same, a place synced between the two apps can land a paragraph off in those chapters.
+- **Scope:** In `Fanficly.Core/Reader/`, a pure `ReaderChapterText.Cleaned(chapter)` the reader runs once on its chapters: leftover entities decoded (`&amp;`, `&quot;`, numeric), this chapter's own "Chapter N:" prefix dropped (up to twice; another chapter's number is the author's), and an opening paragraph or heading that only repeats the title or "Chapter N" removed when it's set out as a heading (a heading tag, centred, all bold or italic) or names the chapter's number. Notes and summaries are kept. Mirror the Swift tests in `ReaderChapterTextTests`.
+- **Done when:** the ported unit tests pass and a chapter opening with its title shows it once.
+- **Touches:** `windows/src/Fanficly.Core/Reader/ReaderChapterText.cs` (new), the reader view model where chapters load, `windows/tests/Fanficly.Core.Tests/`.
+
 ### RM-124 — Volume buttons turn pages
 - **Status:** claimed · **Size:** S · **Validation:** windows
 - **Why:** Ports the Apple app's RM-026 (#304). Many cheap page turners and rings only send volume keys in their camera/volume mode.
