@@ -19,6 +19,7 @@ struct LibraryView: View {
     @State private var workMovingToFolder: Work?
     @State private var workEditingNotes: Work?
     @State private var searchText = ""
+    @FocusState private var searchFocused: Bool
     @State private var showingEPUBImporter = false
     @State private var epubImport = EPUBImportCenter.shared
     @Environment(\.ao3Client) private var client
@@ -113,6 +114,17 @@ struct LibraryView: View {
                 // menu's download ends (#191).
                 let _ = downloads.inFlight
                 List {
+                    // The Library's own field, not `.searchable`: on the
+                    // unfolded iPhone Duo (and wherever iOS 26+ minimizes a
+                    // search bar in a split view's detail column) the system
+                    // folds `.searchable` into a toolbar button, so there was
+                    // no search box on screen.
+                    Section {
+                        LibrarySearchField(text: $searchText, focused: $searchFocused,
+                                           prompt: "Search titles, authors, tags, or notes")
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 4, trailing: 12))
+                    }
                     if !readingStats.isEmpty {
                         Section {
                             Button {
@@ -351,8 +363,7 @@ struct LibraryView: View {
             }
         }
         .navigationTitle("Library")
-        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search titles, authors, tags, or notes")
-        .modifier(SearchableFindShortcut())
+        .modifier(LibraryFindShortcut(focused: $searchFocused))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -503,6 +514,7 @@ private struct LibraryFilterBar: View {
 struct FolderDetailView: View {
     let folder: CustomFolder
     @State private var searchText: String
+    @FocusState private var searchFocused: Bool
     @Environment(\.modelContext) private var context
     @AppStorage(LibrarySort.keyStorageKey) private var sortKeyRaw = LibrarySort.default.key.rawValue
     @AppStorage(LibrarySort.ascendingStorageKey) private var sortAscending = LibrarySort.default.ascending
@@ -539,6 +551,11 @@ struct FolderDetailView: View {
 
         VStack(spacing: 0) {
             List(selection: $selectedWorkIds) {
+                // Its own field, like the Library's (see there).
+                LibrarySearchField(text: $searchText, focused: $searchFocused,
+                                   prompt: "Search stories in folder")
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
                 if editMode != .active && !sortedWorks.isEmpty {
                     HStack {
                         Text(sortedWorks.count == 1 ? "1 story" : "\(sortedWorks.count) stories")
@@ -667,8 +684,7 @@ struct FolderDetailView: View {
         }
         .navigationTitle(folder.name)
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search stories in folder")
-        .modifier(SearchableFindShortcut())
+        .modifier(LibraryFindShortcut(focused: $searchFocused))
         .sheet(item: $workEditingNotes) { work in
             WorkNotesSheet(work: work)
         }
@@ -1022,21 +1038,52 @@ private struct LibraryStatsStrip: View {
     }
 }
 
-/// ⌘F for a `.searchable` field (the Library, a folder): Edit → Find on iPad
-/// and the Mac, a hidden shortcut on iPhone. Focusing a search field from
-/// code takes iOS 18 (`searchFocused`); on iOS 17 ⌘F does nothing here.
-private struct SearchableFindShortcut: ViewModifier {
-    @FocusState private var focused: Bool
+/// The search box at the top of the Library and of a folder: always on
+/// screen, on every device, styled like the Search tab's field.
+struct LibrarySearchField: View {
+    @Binding var text: String
+    var focused: FocusState<Bool>.Binding
+    let prompt: LocalizedStringKey
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField(prompt, text: $text)
+                // Fandom names and ships aren't dictionary words.
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused(focused)
+                .onSubmit { focused.wrappedValue = false }
+                .accessibilityIdentifier("library.search")
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search text")
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+/// ⌘F for the Library's and a folder's search field: Edit → Find on iPad
+/// and the Mac, a hidden shortcut on iPhone.
+private struct LibraryFindShortcut: ViewModifier {
+    var focused: FocusState<Bool>.Binding
 
     func body(content: Content) -> some View {
-        if #available(iOS 18.0, *) {
-            content
-                .searchFocused($focused)
-                .menuAction(\.focusSearch) { focused = true }
-                .phoneOnlyShortcut("f") { focused = true }
-        } else {
-            content
-        }
+        content
+            .menuAction(\.focusSearch) { focused.wrappedValue = true }
+            .phoneOnlyShortcut("f") { focused.wrappedValue = true }
     }
 }
 
