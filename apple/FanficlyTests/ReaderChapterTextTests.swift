@@ -94,4 +94,37 @@ final class ReaderChapterTextTests: XCTestCase {
         XCTAssertEqual(cleaned.notesHTML, "<p>Notes</p>")
         XCTAssertEqual(cleaned.endNotesHTML, "<p>End</p>")
     }
+
+    func test_title_keepsANumberThatGoesOnFromThePrefix() {
+        XCTAssertEqual(ReaderChapterText.title("Chapter 2.5: Interlude", index: 2), "Chapter 2.5: Interlude")
+        XCTAssertEqual(ReaderChapterText.title("Chapter 2, Part 1", index: 2), "Chapter 2, Part 1")
+        XCTAssertEqual(ReaderChapterText.title("Chapter 2 and a Half", index: 2), "Chapter 2 and a Half")
+        XCTAssertEqual(ReaderChapterText.title("Chapter 2. Homecoming", index: 2), "Homecoming")
+        XCTAssertEqual(ReaderChapterText.title("Chapter 2 \u{2014} Homecoming", index: 2), "Homecoming")
+    }
+
+    func test_title_leavesControlCharacterReferencesAsTyped() {
+        XCTAssertEqual(ReaderChapterText.title("Null &#0; and escape &#27;", index: 1), "Null &#0; and escape &#27;")
+    }
+
+    func test_cleaned_keepsAnEmphasisedOpeningLineThatIsMoreThanTheTitle() {
+        for body in ["<p><em>Run!</em></p><p>They ran.</p>", "<p><b>Run, run.</b></p><p>They ran.</p>"] {
+            let chapter = AO3ChapterPayload(index: 4, title: "Run", bodyHTML: body)
+            XCTAssertEqual(ReaderChapterText.cleaned(chapter).bodyHTML, body, body)
+        }
+    }
+
+    func test_cleaned_keepsATitleThatStartsWithTheChaptersNumber() {
+        let chapter = AO3ChapterPayload(index: 3, title: "3 a.m.", bodyHTML: "<p>3 a.m.</p><p>Nobody slept.</p>")
+        XCTAssertEqual(ReaderChapterText.cleaned(chapter).bodyHTML, chapter.bodyHTML)
+    }
+
+    func test_cleaned_givesTheSameTextBackForTheSameChapter() {
+        let chapter = AO3ChapterPayload(index: 8, title: "Landfall", bodyHTML: "<h3>Landfall</h3><p>The ship came in.</p>")
+        let first = ReaderChapterText.cleaned(chapter)
+        XCTAssertEqual(first.bodyHTML, "<p>The ship came in.</p>")
+        XCTAssertEqual(ReaderChapterText.cleaned(chapter).bodyHTML, first.bodyHTML)
+        let edited = AO3ChapterPayload(index: 8, title: "Landfall", bodyHTML: "<h3>Landfall</h3><p>The ship left.</p>")
+        XCTAssertEqual(ReaderChapterText.cleaned(edited).bodyHTML, "<p>The ship left.</p>")
+    }
 }
