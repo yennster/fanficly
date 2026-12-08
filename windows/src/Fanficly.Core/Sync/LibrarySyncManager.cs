@@ -135,6 +135,40 @@ public sealed class LibrarySyncManager
     private static string PlaceholderPath(string path) =>
         Path.Combine(Path.GetDirectoryName(path) ?? "", $".{Path.GetFileName(path)}.icloud");
 
+    /// <summary>How long <see cref="BackedUpChaptersAsync"/> waits for a backup
+    /// iCloud hasn't downloaded to this PC yet.</summary>
+    public TimeSpan BackupDownloadWait { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>The chapter text the backup holds for one work, or null when it
+    /// holds none (or there's no backup here: sync off, or still a placeholder
+    /// after <see cref="BackupDownloadWait"/>). For a work AO3 no longer has,
+    /// whose text only the device that imported it had. Decodes off the UI
+    /// thread, since a backup can be tens of megabytes.</summary>
+    public async Task<IReadOnlyList<ChapterBackup>?> BackedUpChaptersAsync(int workId, CancellationToken ct = default)
+    {
+        if (BackupPath is not { } path) return null;
+        var deadline = DateTimeOffset.UtcNow + BackupDownloadWait;
+        while (!File.Exists(path))
+        {
+            if (!File.Exists(PlaceholderPath(path)) || DateTimeOffset.UtcNow >= deadline) return null;
+            await Task.Delay(250, ct);
+        }
+        try
+        {
+            var chapters = await Task.Run(() =>
+            {
+                var backup = LibraryBackupJson.Decode(File.ReadAllBytes(path));
+                return backup.Works.FirstOrDefault(w => w.Ao3Id == workId)?.Chapters;
+            }, ct);
+            return chapters is { Count: > 0 } ? chapters.OrderBy(c => c.Index).ToList() : null;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            LibraryHooks.Log?.Invoke($"Reading the backup for work {workId} failed: {e.Message}");
+            return null;
+        }
+    }
+
     /// <summary>Whether a backup exists in the sync folder (downloaded or as a placeholder).</summary>
     public bool IsBackupAvailable =>
         BackupPath is { } path && (File.Exists(path) || File.Exists(PlaceholderPath(path)));
