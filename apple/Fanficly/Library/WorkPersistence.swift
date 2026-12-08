@@ -254,15 +254,124 @@ enum WorkPersistence {
         guard !UndoCenter.shared.isPending(UndoCenter.Key.work(workId)),
               let work = try? context.fetch(descriptor).first else { return false }
         if work.chapters.isEmpty {
-            let payload = try await client.fetchWork(id: workId)
+            let text = try await offlineText(workId: workId, client: client)
             // Deleted while the fetch ran: don't bring it back.
             guard work.modelContext != nil, !work.isDeleted,
                   !UndoCenter.shared.isPending(UndoCenter.Key.work(workId)) else { return false }
-            _ = upsert(payload: payload, into: context)
+            save(text, to: work, in: context)
             iCloudSyncManager.shared.queueBackup(context: context)
+            // From the backup: AO3 just said it has no EPUB to give.
+            if case .backedUp = text { return true }
         }
-        _ = try await client.downloadEPUB(workId: workId)
+        try await downloadEPUBIfOnAO3(workId: workId, client: client)
         return true
+    }
+
+    // MARK: - Works gone from AO3
+
+    /// AO3 answered 404: the work was deleted there. A story imported from
+    /// an EPUB (a Google Drive archive, say) keeps its AO3 id after that, so
+    /// it still reads here from its saved text, but AO3 has nothing to give.
+    static func isGoneFromAO3(_ error: any Error) -> Bool {
+        if case .http(status: 404)? = error as? AO3Error { return true }
+        return false
+    }
+
+    /// Save Offline of a work AO3 no longer has, with no copy of its text
+    /// on this device or in the iCloud backup.
+    struct GoneFromAO3Error: LocalizedError {
+        var errorDescription: String? {
+            String(localized: "AO3 doesn't have this work anymore, and there's no copy of its text on this device or in your iCloud backup.")
+        }
+    }
+
+    /// Where Save Offline got a work's chapter text.
+    enum OfflineText {
+        /// AO3's current copy.
+        case fetched(AO3WorkPayload)
+        /// AO3 no longer has the work: the text another device (one that
+        /// imported or saved it) put in the iCloud backup.
+        case backedUp([ChapterBackup])
+    }
+
+    /// The chapter text for saving a work offline: AO3's, or, when AO3 no
+    /// longer has the work, the iCloud backup's (`GoneFromAO3Error` when
+    /// that has none either). Any other failure is AO3's error.
+    @MainActor
+    static func offlineText(workId: Int, client: any AO3ClientProtocol) async throws -> OfflineText {
+        do {
+            return .fetched(try await client.fetchWork(id: workId))
+        } catch let error where isGoneFromAO3(error) {
+            guard let chapters = await backedUpChapters(workId: workId) else { throw GoneFromAO3Error() }
+            return .backedUp(chapters)
+        }
+    }
+
+    /// Saves `text` as the work's chapters, and saves the context.
+    @MainActor
+    static func save(_ text: OfflineText, to work: Work, in context: ModelContext) {
+        switch text {
+        case .fetched(let payload):
+            _ = upsert(payload: payload, into: context)
+        case .backedUp(let chapters):
+            saveBackedUpText(chapters, to: work, in: context)
+        }
+    }
+
+    /// AO3's EPUB, when AO3 still has the work. One it no longer has isn't a
+    /// failure: the saved text is the offline copy, and Export builds an
+    /// EPUB from it (#173).
+    static func downloadEPUBIfOnAO3(workId: Int, client: any AO3ClientProtocol) async throws {
+        do {
+            _ = try await client.downloadEPUB(workId: workId)
+        } catch let error where isGoneFromAO3(error) {
+            return
+        }
+    }
+
+    /// How long Save Offline waits for an iCloud backup this device hasn't
+    /// downloaded yet before giving up on it.
+    static let backupDownloadWait: Duration = .seconds(30)
+
+    /// The chapter text the iCloud backup holds for a work, or nil when it
+    /// holds none (or there's no backup here: iCloud off, or still
+    /// downloading after `backupDownloadWait`). Read off the main thread,
+    /// since a backup can be tens of megabytes.
+    @MainActor
+    static func backedUpChapters(workId: Int) async -> [ChapterBackup]? {
+        guard let url = iCloudSyncManager.backupURL else { return nil }
+        let wait = backupDownloadWait
+        return await Task.detached(priority: .userInitiated) { () -> [ChapterBackup]? in
+            if iCloudSyncManager.isUndownloaded(url) {
+                try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+                let deadline = ContinuousClock.now + wait
+                while iCloudSyncManager.isUndownloaded(url) || !FileManager.default.fileExists(atPath: url.path) {
+                    guard ContinuousClock.now < deadline, !Task.isCancelled else { return nil }
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+            }
+            guard case .backup(let backup, _) = iCloudSyncManager.readBackup(at: url) else { return nil }
+            let chapters = backup.works.first { $0.ao3Id == workId }?.chapters ?? []
+            return chapters.isEmpty ? nil : chapters.sorted { $0.index < $1.index }
+        }.value
+    }
+
+    /// Saves chapter text from the iCloud backup as the work's chapters, as a
+    /// restore does, and saves. Like saving AO3's text, it undoes an earlier
+    /// Remove Download on this device.
+    @MainActor
+    static func saveBackedUpText(_ chapters: [ChapterBackup], to work: Work, in context: ModelContext) {
+        // The text is new here; a saved EPUB would be older (#173).
+        removeSavedEPUB(workId: work.ao3Id)
+        for ch in work.chapters { context.delete(ch) }
+        work.chapters.removeAll()
+        for ch in chapters {
+            context.insert(Chapter(work: work, index: ch.index, title: ch.title, bodyHTML: ch.bodyHTML, aoId: ch.aoId,
+                                   summaryHTML: ch.summaryHTML, notesHTML: ch.notesHTML, endNotesHTML: ch.endNotesHTML))
+        }
+        work.chapterCount = max(work.chapterCount, chapters.count)
+        setDownloadRemoved(work.ao3Id, removed: false)
+        try? context.save()
     }
 
     // MARK: - Renaming a folder
