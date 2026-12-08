@@ -62,6 +62,12 @@ struct HoldStillWhileHidden: ViewModifier {
     @State private var releaseID = UUID()
     /// The x and width the sidebar's closing gave the held frame.
     @State private var widened: (x: CGFloat, width: CGFloat)?
+    /// The window changed size (or turned) with the controls hidden: the
+    /// held frame follows the area until they're shown again. A turn lays
+    /// out through half-turned frames first (on the folded Duo, landscape's
+    /// x with portrait's size), and holding the first one kept the page the
+    /// wrong size, its text under the camera.
+    @State private var resizedWhileHidden = false
 
     private struct Snapshot: Equatable {
         var frame: CGRect
@@ -118,12 +124,16 @@ struct HoldStillWhileHidden: ViewModifier {
                     releasing = false
                     if !hidden {
                         record(frame)
+                    } else if resizedWhileHidden {
+                        record(frame)
                     } else if let shown, abs(shown.window.width - window.size.width) >= 1
                                 || abs(shown.window.height - window.size.height) >= 1
                                 || Self.turned(window.isLandscape, from: shown.landscape) {
                         // The window changed size with the controls hidden (a
                         // rotation, a fold): hold the new area, so the top
-                        // still fills (fillsTop) rather than leaving the band.
+                        // still fills (fillsTop) rather than leaving the band,
+                        // and keep following it while the turn settles.
+                        resizedWhileHidden = true
                         record(frame)
                     }
                 }
@@ -131,6 +141,7 @@ struct HoldStillWhileHidden: ViewModifier {
                     if !closed { widened = nil }
                 }
                 .onChange(of: hidden) { _, isHidden in
+                    resizedWhileHidden = false
                     if !isHidden { widened = nil }
                     guard !isHidden else {
                         if releasing {
