@@ -223,6 +223,86 @@ public class SearchResultsParserTests
         Assert.Equal(5, work.TotalChapters);
     }
 
+    /// <summary>The reader's own bookmarks page (the Swift tests' fixture): AO3's
+    /// <c>_bookmark_user_module</c> puts their notes in <c>div.user blockquote.userstuff.notes</c>
+    /// (paragraphs and <c>&lt;br&gt;</c>s) and the status symbol says when it's private.</summary>
+    private const string BookmarksWithNotesHtml = """
+    <html><body>
+    <ol class="bookmark index group">
+      <li id="bookmark_1" class="bookmark blurb group" role="article">
+        <p class="status" title="12 Bookmarks">
+          <a class="help symbol question modal" href="/help/bookmark-symbols-key.html"><span class="private" title="Private Bookmark"><span class="text">Private Bookmark</span></span></a>
+        </p>
+        <div class="header module">
+          <h4 class="heading"><a href="/works/111">Noted Fic</a> by <a rel="author" href="/users/erin/pseuds/erin">erin</a></h4>
+          <p class="datetime">05 Dec 2026</p>
+        </div>
+        <blockquote class="userstuff summary"><p>The creator's summary.</p></blockquote>
+        <div class="own user module group">
+          <h5 class="byline heading">Bookmarked by <a href="/users/me/pseuds/me/bookmarks">me</a></h5>
+          <p class="datetime">01 Dec 2026</p>
+          <h6 class="landmark heading">Bookmarker's Notes</h6>
+          <blockquote class="userstuff notes">
+            <p>Reread at Christmas.</p>
+            <p>Chapter 3 <em>wrecked</em> me.<br />Bring tissues.</p>
+          </blockquote>
+        </div>
+      </li>
+      <li id="bookmark_2" class="bookmark blurb group" role="article">
+        <p class="status"><a><span class="public" title="Public Bookmark"><span class="text">Public Bookmark</span></span></a></p>
+        <div class="header module">
+          <h4 class="heading"><a href="/works/222">Plain Fic</a> by <a rel="author" href="/users/fay/pseuds/fay">fay</a></h4>
+        </div>
+        <div class="own user module group">
+          <h5 class="byline heading">Bookmarked by <a href="/users/me/pseuds/me/bookmarks">me</a></h5>
+        </div>
+      </li>
+    </ol>
+    </body></html>
+    """;
+
+    [Fact]
+    public void BookmarksParseReadsTheReadersNotesAndPrivacy()
+    {
+        var result = SearchResultsParser.Parse(BookmarksWithNotesHtml, blurbSelector: "li.bookmark.blurb");
+        Assert.Equal([111, 222], result.Works.Select(w => w.Id));
+        var noted = result.Works[0];
+        Assert.Equal("Reread at Christmas.\nChapter 3 wrecked me.\nBring tissues.", noted.BookmarkNotes);
+        Assert.True(noted.IsPrivateBookmark);
+        Assert.Equal("The creator's summary.", noted.Summary); // the notes must not leak into the summary
+        var plain = result.Works[1];
+        Assert.Equal("", plain.BookmarkNotes);
+        Assert.False(plain.IsPrivateBookmark);
+    }
+
+    [Fact]
+    public void BookmarkNotesKeepListsAndLooseText()
+    {
+        var html = BookmarksWithNotesHtml.Replace(
+            "<p>Reread at Christmas.</p>",
+            "Favourite bits:<ul><li>the kiss</li><li>chapter 9</li></ul><p>Reread at Christmas.</p>",
+            StringComparison.Ordinal);
+        var work = SearchResultsParser.Parse(html, blurbSelector: "li.bookmark.blurb").Works[0];
+        Assert.Equal("Favourite bits:\nthe kiss\nchapter 9\nReread at Christmas.\nChapter 3 wrecked me.\nBring tissues.",
+                     work.BookmarkNotes);
+    }
+
+    [Fact]
+    public void TypedNotesReadAsTheBookmarksPageWould()
+    {
+        Assert.Equal("Reread at Christmas.\nChapter 3 wrecked me.",
+                     SearchResultsParser.BookmarkNotesFromTyped("  Reread at Christmas.\r\n\r\nChapter 3 <em>wrecked</em> me.\n"));
+        Assert.Equal("", SearchResultsParser.BookmarkNotesFromTyped("   "));
+    }
+
+    [Fact]
+    public void SearchBlurbsHaveNoBookmarkNotes()
+    {
+        var work = SearchResultsParser.Parse(BookmarksHtml, blurbSelector: "li.bookmark.blurb").Works[0];
+        Assert.Equal("", work.BookmarkNotes);
+        Assert.False(work.IsPrivateBookmark);
+    }
+
     // MARK: - Readings page (Marked for Later)
 
     /// <summary>Markup from AO3's readings templates (otwarchive

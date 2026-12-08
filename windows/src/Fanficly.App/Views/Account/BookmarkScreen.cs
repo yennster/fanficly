@@ -43,6 +43,11 @@ public sealed class BookmarkScreen : Screen
     private bool _isVisible;
     private bool _isRemoved;
 
+    /// <summary>Raised on the UI thread after a bookmark saves, with the work id, its
+    /// notes and whether it's private, so the Bookmarks tab can show the note
+    /// without refetching (the Swift app's <c>ao3BookmarkSaved</c> notification).</summary>
+    public static event Action<int, string, bool>? Saved;
+
     public BookmarkScreen(int workId, string workTitle)
     {
         _workId = workId;
@@ -273,6 +278,7 @@ public sealed class BookmarkScreen : Screen
         {
             // Never cancelled: leaving the screen mustn't abort a POST silently.
             await AppHost.Client.SaveBookmarkAsync(form);
+            Saved?.Invoke(_workId, SearchResultsParser.BookmarkNotesFromTyped(form.Notes), form.IsPrivate);
             MainWindow.Current.Announce(form.IsExisting ? "Bookmark updated" : "Bookmarked on AO3");
             if (!_isRemoved) Navigator.Remove(this);
         }
