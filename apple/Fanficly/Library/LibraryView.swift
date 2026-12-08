@@ -382,6 +382,7 @@ struct LibraryView: View {
                 .disabled(epubImport.isImporting)
                 .help("Import EPUB files, like AO3 downloads, to read offline")
                 .accessibilityLabel("Import EPUB")
+                .accessibilityInputLabels(["Import EPUB", "Import"])
                 .accessibilityHint("Adds EPUB files from your device to the Library to read offline.")
             }
         }

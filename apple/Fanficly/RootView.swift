@@ -67,6 +67,11 @@ struct RootView: View {
     /// back as it was when the controls return (`sidebarBeforeFullScreen`).
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @State private var sidebarBeforeFullScreen: NavigationSplitViewVisibility?
+    /// When the reader last went full screen, or the window changed size or
+    /// size class during it: the split view opening the sidebar within a
+    /// second of that is answering the sidebar button full screen removes,
+    /// not the reader (#446; see innerBody).
+    @State private var sidebarGuardStartedAt: ContinuousClock.Instant?
     /// What's New after an update (#422).
     @State private var whatsNewRelease: WhatsNewRelease?
     @State private var showWhatsNewHistory = false
@@ -79,6 +84,11 @@ struct RootView: View {
         GeometryReader { geo in
             innerBody
                 .environment(statusBar)
+                // A fold or rotation during full screen can leave the
+                // sidebar collapsed with no button again (#446).
+                .onChange(of: geo.size) { _, _ in
+                    if statusBar.hidden { sidebarGuardStartedAt = .now }
+                }
                 .frame(width: geo.size.width / scale, height: geo.size.height / scale)
                 .scaleEffect(scale, anchor: .topLeading)
         }
@@ -259,12 +269,32 @@ struct RootView: View {
             // its columns there could move you to the sidebar menu.
             // A fold or Split View resize during full screen closes it on
             // becoming regular, or puts it back once regular again.
-            .onChange(of: statusBar.hidden) { _, _ in fitSidebarToFullScreen() }
-            .onChange(of: horizontalSizeClass) { _, _ in fitSidebarToFullScreen() }
+            .onChange(of: statusBar.hidden) { _, hidden in
+                sidebarGuardStartedAt = hidden ? .now : nil
+                fitSidebarToFullScreen()
+            }
+            .onChange(of: horizontalSizeClass) { _, _ in
+                if statusBar.hidden { sidebarGuardStartedAt = .now }
+                fitSidebarToFullScreen()
+            }
+            // Full screen removes the sidebar button (mainSplitView), and a
+            // split view whose collapsed sidebar has no button left to bring
+            // it back opens it, in the same update: over the page on an
+            // unfolded iPhone Duo held upright, every time (#446). That's
+            // after an overlay sidebar was closed with a tap beside it, which
+            // leaves it collapsed (.detailOnly) rather than closed by us.
+            // Closed again at once, so full screen leaves only the page.
             // Opened or closed some other way during full screen (View →
-            // Show Sidebar, ⌃⌘S): that's the reader's choice, kept.
+            // Show Sidebar, ⌃⌘S, not within a second of the tap, a fold or
+            // a rotation): that's the reader's choice, kept.
             .onChange(of: columnVisibility) { _, visibility in
-                guard statusBar.sidebarClosed, visibility != .detailOnly else { return }
+                guard visibility != .detailOnly else { return }
+                if horizontalSizeClass == .regular, let started = sidebarGuardStartedAt,
+                   ContinuousClock.now - started < .seconds(1) {
+                    columnVisibility = .detailOnly
+                    return
+                }
+                guard statusBar.sidebarClosed else { return }
                 sidebarBeforeFullScreen = nil
                 statusBar.sidebarClosed = false
             }

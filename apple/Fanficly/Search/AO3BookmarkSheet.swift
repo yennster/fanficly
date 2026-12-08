@@ -75,6 +75,7 @@ struct AO3BookmarkSheet: View {
                         }
                         .disabled(isSaving)
                         .accessibilityLabel("Save bookmark")
+                        .accessibilityInputLabels(["Save bookmark", "Save"])
                     }
                 }
             }

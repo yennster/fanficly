@@ -233,6 +233,7 @@ struct StatsView: View {
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Previous \(period.title.lowercased())")
+                    .accessibilityInputLabels(["Previous \(period.title.lowercased())", "Previous"])
                     .disabled(!canPageBackward)
 
                     Spacer(minLength: 0)
@@ -250,6 +251,7 @@ struct StatsView: View {
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Next \(period.title.lowercased())")
+                    .accessibilityInputLabels(["Next \(period.title.lowercased())", "Next"])
                     .disabled(!canPageForward)
                 }
                 .buttonStyle(.borderless)
