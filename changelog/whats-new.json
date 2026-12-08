@@ -2,6 +2,12 @@
   "about": "What's New in every Fanficly app: the pop-up after an update and Settings > About > What's New. Newest release first. Each release has a few short themes (an icon, a title, one line). A theme with \"platforms\" shows only in those apps (\"apple\" = iPhone, iPhone Duo, iPad and Mac; \"windows\"); one without shows everywhere. \"icon\" is an SF Symbol name the Windows app also maps (windows/src/Fanficly.App/UI/Symbols.cs). The release workflow's store notes come from the newest entry (apple/bin/release-notes.py). See changelog/README.md.",
   "releases": [
     {
+      "version": "1.15.0",
+      "themes": [
+        { "icon": "person.wave.2", "title": "Voice Control", "detail": "Use the whole app by voice: every button has a name to say, and the Reader menu turns pages on Mac and iPad.", "platforms": ["apple"] }
+      ]
+    },
+    {
       "version": "1.14.0",
       "date": "2026-12-03",
       "themes": [

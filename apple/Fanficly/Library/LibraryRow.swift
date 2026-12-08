@@ -109,6 +109,8 @@ struct LibraryRow: View {
         .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] }
         // One VoiceOver element per row; swipe actions/context menus are unaffected.
         .accessibilityElement(children: .combine)
+        // Voice Control: "Tap <title>" / "Long press <title>", not the whole label.
+        .accessibilityInputLabels([work.title])
     }
 
     /// Reading-progress strip: a bar plus a "% read · Ch n · last read …" line,

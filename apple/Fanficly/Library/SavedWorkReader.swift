@@ -200,6 +200,7 @@ struct SavedWorkReader: View {
                         }
                     }
                     .accessibilityLabel("More")
+                    .accessibilityInputLabels(["More", "Work options", "Options"])
                 }
             }
         }
