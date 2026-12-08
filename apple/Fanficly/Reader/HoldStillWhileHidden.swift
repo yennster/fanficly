@@ -10,7 +10,9 @@ import UIKit
 /// back), which would shift the text and re-paginate it. So while `hidden`,
 /// the content is laid out in the frame it had with the controls up, at the
 /// same place on screen. It lets go when the reader's own window changes size
-/// (rotation, a fold or unfold, a split-view or Mac window resize) or `layout`
+/// (rotation, a fold or unfold, a split-view or Mac window resize), the area
+/// turns between portrait and landscape (`turned`: the folded Duo's window
+/// keeps its size through a turn), or `layout`
 /// changes (the narration bar coming or going), and the content lays out for
 /// the new area.
 ///
@@ -68,6 +70,8 @@ struct HoldStillWhileHidden: ViewModifier {
         /// The window's top safe area with the controls up: where the status
         /// bar (or the sensor housing) ends.
         var windowTop: CGFloat
+        /// Whether the interface was in landscape (nil: unknown).
+        var landscape: Bool?
     }
 
     static let releaseTimeout: Duration = .milliseconds(500)
@@ -115,7 +119,8 @@ struct HoldStillWhileHidden: ViewModifier {
                     if !hidden {
                         record(frame)
                     } else if let shown, abs(shown.window.width - window.size.width) >= 1
-                                || abs(shown.window.height - window.size.height) >= 1 {
+                                || abs(shown.window.height - window.size.height) >= 1
+                                || Self.turned(window.isLandscape, from: shown.landscape) {
                         // The window changed size with the controls hidden (a
                         // rotation, a fold): hold the new area, so the top
                         // still fills (fillsTop) rather than leaving the band.
@@ -139,6 +144,7 @@ struct HoldStillWhileHidden: ViewModifier {
                             // controls-up frame was recorded.
                             shown?.window = window.size
                             shown?.windowTop = window.safeTop
+                            shown?.landscape = window.isLandscape
                         }
                         return
                     }
@@ -162,7 +168,8 @@ struct HoldStillWhileHidden: ViewModifier {
     private func heldFrame(window size: CGSize, live: CGRect) -> CGRect? {
         guard hidden || releasing, let shown, shown.frame.width > 0, shown.frame.height > 0,
               shown.layout == layout,
-              abs(size.width - shown.window.width) < 1, abs(size.height - shown.window.height) < 1
+              abs(size.width - shown.window.width) < 1, abs(size.height - shown.window.height) < 1,
+              !Self.turned(window.isLandscape, from: shown.landscape)
         else { return nil }
         var frame = shown.frame
         if hidden, let widened {
@@ -173,6 +180,16 @@ struct HoldStillWhileHidden: ViewModifier {
         if fillsBottom { frame = Self.filledBottom(frame, liveBottom: live.maxY) }
         guard fillsTop else { return frame }
         return Self.filledTop(frame, windowTop: shown.windowTop)
+    }
+
+    /// Whether the interface turned between portrait and landscape since the
+    /// controls-up frame was recorded. The folded iPhone Duo's window kept its
+    /// size through a turn, so the size check alone held the portrait page in
+    /// landscape (and the other way round), its text under the outer
+    /// display's camera. Unknown on either side counts as not turned.
+    nonisolated static func turned(_ now: Bool?, from recorded: Bool?) -> Bool {
+        guard let now, let recorded else { return false }
+        return now != recorded
     }
 
     /// `frame` grown downward to `liveBottom` when the area now reaches lower:
@@ -191,7 +208,8 @@ struct HoldStillWhileHidden: ViewModifier {
 
     private func record(_ frame: CGRect) {
         widened = nil
-        shown = Snapshot(frame: frame, window: window.size, layout: layout, windowTop: window.safeTop)
+        shown = Snapshot(frame: frame, window: window.size, layout: layout, windowTop: window.safeTop,
+                         landscape: window.isLandscape)
     }
 
     private static func same(_ a: CGRect, _ b: CGRect, ignoringHeight: Bool = false) -> Bool {
@@ -209,6 +227,13 @@ struct HoldStillWhileHidden: ViewModifier {
     var size: CGSize { window?.bounds.size ?? .zero }
     /// The window's top safe area (the status bar's or sensor housing's).
     var safeTop: CGFloat { window?.safeAreaInsets.top ?? 0 }
+    /// Whether the window's interface is in landscape; nil where it has no
+    /// orientation (the Mac) or no window yet.
+    var isLandscape: Bool? {
+        guard let orientation = window?.windowScene?.effectiveGeometry.interfaceOrientation,
+              orientation != .unknown else { return nil }
+        return orientation.isLandscape
+    }
 }
 
 private struct HostWindowFinder: UIViewRepresentable {
