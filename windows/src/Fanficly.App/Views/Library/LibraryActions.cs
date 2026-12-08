@@ -248,7 +248,8 @@ internal static class LibraryActions
         }
         catch (Exception e)
         {
-            MainWindow.Current?.ShowMessage("Download failed", DownloadFailureWording.For(textSaved, fetchingEpub, e.Message),
+            MainWindow.Current?.ShowMessage("Download failed", e is WorkPersistence.GoneFromAO3Exception
+                ? e.Message : DownloadFailureWording.For(textSaved, fetchingEpub, e.Message),
                 InfoBarSeverity.Error);
         }
         finally

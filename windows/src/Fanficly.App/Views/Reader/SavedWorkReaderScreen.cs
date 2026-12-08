@@ -132,7 +132,7 @@ internal sealed class SavedWorkReaderScreen : ReaderHostScreen
             // another device): read the text that device put in the synced
             // backup, unless this PC's download was removed on purpose.
             if (!SyncDeletions.RemovedDownloads(LibrarySyncManager.SharedSettings).Contains(_work.Ao3Id)
-                && AppHost.Sync is { } sync
+                && LibrarySyncManager.Shared is { } sync
                 && await sync.BackedUpChaptersAsync(_work.Ao3Id) is { } chapters
                 && !IsRemoved && AppHost.Library.GetWork(_work.Ao3Id) is not null)
             {
@@ -142,8 +142,11 @@ internal sealed class SavedWorkReaderScreen : ReaderHostScreen
                 ShowReader(MakeReader(OfflineReader()));
                 return;
             }
+            var removedHere = SyncDeletions.RemovedDownloads(LibrarySyncManager.SharedSettings).Contains(_work.Ao3Id);
             ShowError("exclamationmark.triangle", "No longer on AO3",
-                "AO3 doesn't have this work anymore, and its text isn't on this PC. If another device has it downloaded, turn on sync on both, then open it again.",
+                removedHere
+                    ? "AO3 doesn't have this work anymore, and its download was removed from this PC. Download it from the Library to bring its text back from your synced backup."
+                    : "AO3 doesn't have this work anymore, and its text isn't on this PC. If another device has it downloaded, turn on sync on both, then open it again.",
                 () => _ = LoadAsync());
         }
         catch (Exception e)
@@ -303,6 +306,7 @@ internal sealed class SavedWorkReaderScreen : ReaderHostScreen
                         if (AppHost.Library.GetWork(_work.Ao3Id) is null) return;
                         UndoQueue.Shared.Cancel(UndoQueue.Keys.Work(_work.Ao3Id));
                         WorkPersistence.SaveBackedUpText(chapters, _work, AppHost.Library);
+                        LibrarySyncManager.QueueBackupShared(AppHost.Library);
                         fromBackup = true;
                     }
                 }
@@ -335,7 +339,8 @@ internal sealed class SavedWorkReaderScreen : ReaderHostScreen
         catch (Exception e)
         {
             AppHost.Log($"Save offline failed: {e}");
-            await Dialogs.AlertAsync("Download failed", DownloadFailureWording.For(textSaved, fetchingEpub, e.Message));
+            await Dialogs.AlertAsync("Download failed", e is WorkPersistence.GoneFromAO3Exception
+                ? e.Message : DownloadFailureWording.For(textSaved, fetchingEpub, e.Message));
         }
         finally
         {

@@ -587,7 +587,8 @@ public sealed class SubscriptionPollerTests
         Assert.Equal([987650002, 987650001, 987650003], center.ProposedIds!); // by title, case-insensitive
 
         var client = new PollerFakeClient();
-        client.FailingDownloads.Add(987650001);
+        // Not a 404: a work gone from AO3 since isn't a failure (its text is restored).
+        client.DownloadErrors[987650001] = AO3Exception.Http(503);
         await center.StartDownloads(client, signedIn: true);
 
         Assert.Equal(["epub:987650002", "epub:987650001", "epub:987650003"], client.Requests);

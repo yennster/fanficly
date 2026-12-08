@@ -28,6 +28,8 @@ final class LibraryDownloads {
         let hadText = !work.chapters.isEmpty
         do {
             guard try await WorkPersistence.saveOffline(workId: id, client: client, context: context) else { return nil }
+        } catch let error as WorkPersistence.GoneFromAO3Error {
+            return error.localizedDescription
         } catch {
             let textSaved = hadText || (!work.isDeleted && work.modelContext != nil && !work.chapters.isEmpty)
             return textSaved

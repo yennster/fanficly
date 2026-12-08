@@ -338,22 +338,27 @@ enum WorkPersistence {
     /// downloading after `backupDownloadWait`). Read off the main thread,
     /// since a backup can be tens of megabytes.
     @MainActor
-    static func backedUpChapters(workId: Int) async -> [ChapterBackup]? {
-        guard let url = iCloudSyncManager.backupURL else { return nil }
-        let wait = backupDownloadWait
-        return await Task.detached(priority: .userInitiated) { () -> [ChapterBackup]? in
-            if iCloudSyncManager.isUndownloaded(url) {
-                try? FileManager.default.startDownloadingUbiquitousItem(at: url)
-                let deadline = ContinuousClock.now + wait
-                while iCloudSyncManager.isUndownloaded(url) || !FileManager.default.fileExists(atPath: url.path) {
-                    guard ContinuousClock.now < deadline, !Task.isCancelled else { return nil }
-                    try? await Task.sleep(for: .milliseconds(250))
-                }
+    static func backedUpChapters(workId: Int, defaults: UserDefaults = .standard) async -> [ChapterBackup]? {
+        // Only while iCloud Sync is on: with it off the file is no longer this
+        // library's, and the reader turned syncing off.
+        guard defaults.bool(forKey: "settings.iCloudSyncEnabled"),
+              let url = iCloudSyncManager.backupURL else { return nil }
+        if iCloudSyncManager.isUndownloaded(url) {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+            // Polled on the caller's task, so cancelling it (Download All's
+            // Cancel, closing the reader) ends the wait.
+            let deadline = ContinuousClock.now + backupDownloadWait
+            while iCloudSyncManager.isUndownloaded(url) || !FileManager.default.fileExists(atPath: url.path) {
+                guard ContinuousClock.now < deadline, !Task.isCancelled else { return nil }
+                try? await Task.sleep(for: .milliseconds(250))
             }
+        }
+        let chapters = await Task.detached(priority: .userInitiated) { () -> [ChapterBackup]? in
             guard case .backup(let backup, _) = iCloudSyncManager.readBackup(at: url) else { return nil }
             let chapters = backup.works.first { $0.ao3Id == workId }?.chapters ?? []
             return chapters.isEmpty ? nil : chapters.sorted { $0.index < $1.index }
         }.value
+        return Task.isCancelled ? nil : chapters
     }
 
     /// Saves chapter text from the iCloud backup as the work's chapters, as a

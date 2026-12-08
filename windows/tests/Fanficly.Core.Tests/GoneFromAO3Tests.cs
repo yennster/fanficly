@@ -35,7 +35,9 @@ public sealed class GoneFromAO3Tests : IDisposable
         using var pc = LibraryStore.OpenInMemory();
         pc.Insert(new Work(731_400, "Imported 731400", "A"));
         pc.Save();
-        LibrarySyncManager.Shared = MakeSync();
+        var settings = new InMemoryKeyValueStore();
+        settings.SetBool(LibrarySyncManager.SyncEnabledKey, true);
+        LibrarySyncManager.Shared = new LibrarySyncManager(settings) { BackupPathOverride = _backupPath };
         var client = new PollerFakeClient(); // no scripted work: AO3 answers 404
 
         await RestoreDownloadCenter.SaveOfflineAsync(client, pc, 731_400);
@@ -46,6 +48,10 @@ public sealed class GoneFromAO3Tests : IDisposable
         Assert.True(WorkPersistence.IsDownloaded(work));
         // AO3 has no EPUB for it either, so none is asked for.
         Assert.Equal(["fetch:731400"], client.Requests);
+
+        // With sync off, the file isn't this library's any more.
+        settings.SetBool(LibrarySyncManager.SyncEnabledKey, false);
+        Assert.Null(await LibrarySyncManager.Shared.BackedUpChaptersAsync(731_400));
     }
 
     [Fact]

@@ -82,6 +82,12 @@ final class iCloudSyncManager {
     }
     
     /// Triggers a debounced backup to iCloud.
+    /// Drops a backup `queueBackup` scheduled and hasn't started (tests that
+    /// turn iCloud Sync on for a moment, so none runs after they end).
+    func cancelQueuedBackup() {
+        backupTask?.cancel()
+    }
+
     func queueBackup(context: ModelContext) {
         WidgetDataStore.updateAll(context: context)
         

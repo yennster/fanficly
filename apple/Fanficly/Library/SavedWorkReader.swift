@@ -333,7 +333,9 @@ struct SavedWorkReader: View {
                 isDownloaded = true
                 return
             }
-            errorMessage = "AO3 doesn't have this work anymore, and its text isn't on this device. If another device has it downloaded, turn on iCloud Sync on both, then choose Download in the More menu."
+            errorMessage = WorkPersistence.removedDownloads().contains(work.ao3Id)
+                ? "AO3 doesn't have this work anymore, and its download was removed from this device. Choose Download in the More menu to bring its text back from your iCloud backup."
+                : "AO3 doesn't have this work anymore, and its text isn't on this device. If another device has it downloaded, turn on iCloud Sync on both, then choose Download in the More menu."
         } catch {
             errorMessage = "This bookmarked work loads on demand. Connect to the internet to read it, then choose Download in the More menu to keep it on this device."
         }
@@ -365,6 +367,9 @@ struct SavedWorkReader: View {
                     isDownloaded = true
                     return
                 }
+            } catch let error as WorkPersistence.GoneFromAO3Error {
+                saveError = error.localizedDescription
+                return
             } catch {
                 saveError = "Couldn't get the story's text from AO3, so nothing was saved: \(error.localizedDescription)"
                 return

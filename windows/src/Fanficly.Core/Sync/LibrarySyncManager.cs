@@ -146,7 +146,8 @@ public sealed class LibrarySyncManager
     /// thread, since a backup can be tens of megabytes.</summary>
     public async Task<IReadOnlyList<ChapterBackup>?> BackedUpChaptersAsync(int workId, CancellationToken ct = default)
     {
-        if (BackupPath is not { } path) return null;
+        // Only while sync is on: with it off the file is no longer this library's.
+        if (!IsSyncEnabled || BackupPath is not { } path) return null;
         var deadline = DateTimeOffset.UtcNow + BackupDownloadWait;
         while (!File.Exists(path))
         {

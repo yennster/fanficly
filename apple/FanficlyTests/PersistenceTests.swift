@@ -1965,6 +1965,16 @@ final class PersistenceTests: XCTestCase {
                 _ = WorkPersistence.upsert(payload: payload(id: 77, chapters: 3), into: phone)
                 XCTAssertTrue(iCloudSyncManager.shared.backupToiCloud(context: phone).succeeded)
 
+                // The backup is read only while iCloud Sync is on.
+                let syncKey = "settings.iCloudSyncEnabled"
+                let syncWasOn = UserDefaults.standard.object(forKey: syncKey)
+                UserDefaults.standard.set(true, forKey: syncKey)
+                defer {
+                    // Download queued a backup while sync was on: never let it run.
+                    iCloudSyncManager.shared.cancelQueuedBackup()
+                    UserDefaults.standard.set(syncWasOn, forKey: syncKey)
+                }
+
                 let mac = try makeContext()
                 WorkPersistence.upsertMetadata(summary: payload(id: 77, chapters: 3).summary, into: mac)
                 let client = StubAO3Client()
@@ -1978,6 +1988,11 @@ final class PersistenceTests: XCTestCase {
                 XCTAssertTrue(WorkPersistence.isDownloaded(work))
                 XCTAssertEqual(work.chapters.sorted { $0.index < $1.index }.map(\.bodyHTML),
                                ["<p>Body 1</p>", "<p>Body 2</p>", "<p>Body 3</p>"])
+
+                // With iCloud Sync off, the file isn't this library's any more.
+                UserDefaults.standard.set(false, forKey: syncKey)
+                let backedUp = await WorkPersistence.backedUpChapters(workId: 77)
+                XCTAssertNil(backedUp)
             }
         }
     }
