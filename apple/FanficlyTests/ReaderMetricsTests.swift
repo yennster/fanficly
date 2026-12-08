@@ -229,14 +229,14 @@ final class ReaderSideColumnTests: XCTestCase {
                        SideColumn(edges: .trailing))
     }
 
-    func test_hiddenControls_holdTheColumn_untilTheScreenTurns() {
+    func test_hiddenControls_holdTheColumn_exceptInLandscape() {
         // Hiding the status bar may take the inset away: hold the column.
-        XCTAssertFalse(RunUnderSideColumn.applies(.empty, controlsHidden: true, rotated: false))
-        XCTAssertTrue(RunUnderSideColumn.applies(foldedColumn, controlsHidden: true, rotated: false))
-        XCTAssertTrue(RunUnderSideColumn.applies(.empty, controlsHidden: false, rotated: false))
+        XCTAssertFalse(RunUnderSideColumn.applies(.empty, controlsHidden: true, compactHeight: false))
+        XCTAssertTrue(RunUnderSideColumn.applies(foldedColumn, controlsHidden: true, compactHeight: false))
+        XCTAssertTrue(RunUnderSideColumn.applies(.empty, controlsHidden: false, compactHeight: false))
         // Turned to landscape in full screen: a held column ran the page
         // footer under the folded Duo's camera once the controls came back.
-        XCTAssertTrue(RunUnderSideColumn.applies(.empty, controlsHidden: true, rotated: true))
+        XCTAssertTrue(RunUnderSideColumn.applies(.empty, controlsHidden: true, compactHeight: true))
     }
 }
 

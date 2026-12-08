@@ -42,17 +42,6 @@ struct RunUnderSideColumn: ViewModifier {
     @Binding var reported: SideColumn
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    /// Whether the area was wider than tall when `column` was last set.
-    @State private var columnLandscape: Bool?
-
-    /// A measurement and the area's shape it came with. Watched together:
-    /// in a rotation the size, the size class and the insets can change in
-    /// different layout passes.
-    private struct Sample: Equatable {
-        var measured: SideColumn
-        var landscape: Bool
-    }
-
     /// Wider than this, a side inset isn't the Duo's column.
     nonisolated static let maxColumnWidth: CGFloat = 100
 
@@ -64,19 +53,16 @@ struct RunUnderSideColumn: ViewModifier {
             .background {
                 GeometryReader { geo in
                     let insets = geo.safeAreaInsets
-                    let edges = Self.columnEdges(insets, isPhone: Self.isPhone,
-                                                 compactHeight: verticalSizeClass == .compact)
+                    let compactHeight = verticalSizeClass == .compact
+                    let edges = Self.columnEdges(insets, isPhone: Self.isPhone, compactHeight: compactHeight)
                     let measured = SideColumn(edges: edges,
                                               leading: edges.contains(.leading) ? ceil(insets.leading) : 0,
                                               trailing: edges.contains(.trailing) ? ceil(insets.trailing) : 0)
-                    let landscape = geo.size.width > geo.size.height
                     Color.clear
-                        .onChange(of: Sample(measured: measured, landscape: landscape), initial: true) { _, sample in
-                            reported = sample.measured
-                            let rotated = columnLandscape.map { $0 != sample.landscape } ?? false
-                            if Self.applies(sample.measured, controlsHidden: controlsHidden, rotated: rotated) {
-                                column = sample.measured
-                                columnLandscape = sample.landscape
+                        .onChange(of: measured, initial: true) { _, value in
+                            reported = value
+                            if Self.applies(value, controlsHidden: controlsHidden, compactHeight: compactHeight) {
+                                column = value
                             }
                         }
                 }
@@ -85,12 +71,12 @@ struct RunUnderSideColumn: ViewModifier {
 
     /// Whether a new measurement replaces the column. With the controls
     /// hidden, an empty one is held off (hiding the status bar may take the
-    /// inset away, and the page would narrow for a layout pass), unless the
-    /// area turned between portrait and landscape: a landscape phone keeps
-    /// its insets, and a held column there ran the page footer and text under
-    /// the folded Duo's camera.
-    nonisolated static func applies(_ measured: SideColumn, controlsHidden: Bool, rotated: Bool) -> Bool {
-        !controlsHidden || !measured.edges.isEmpty || rotated
+    /// inset away, and the page would narrow for a layout pass), except at a
+    /// compact height: a phone turned to landscape keeps its insets, and a
+    /// column held there ran the page footer and text under the folded Duo's
+    /// camera.
+    nonisolated static func applies(_ measured: SideColumn, controlsHidden: Bool, compactHeight: Bool) -> Bool {
+        !controlsHidden || !measured.edges.isEmpty || compactHeight
     }
 
     private static var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
