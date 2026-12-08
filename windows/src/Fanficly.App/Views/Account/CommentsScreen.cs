@@ -76,11 +76,11 @@ public sealed class CommentsScreen : Screen
     private string NavTitle =>
         _chapterNumber is { } n && (_totalChapters ?? 1) > 1 ? $"Comments · Ch {n}" : "Comments";
 
-    /// <summary>A per-chapter empty state names the chapter, so an empty later
-    /// chapter reads as "this chapter has none", not "failed to load".</summary>
     /// <summary>A multi-chapter work's per-chapter thread, as the title names it.</summary>
     private bool IsChapterThread => _chapterId is not null && _chapterNumber is not null && (_totalChapters ?? 1) > 1;
 
+    /// <summary>A per-chapter empty state names the chapter, so an empty later
+    /// chapter reads as "this chapter has none", not "failed to load".</summary>
     private string EmptyTitle =>
         _chapterNumber is { } n && (_totalChapters ?? 1) > 1 ? $"No comments on Chapter {n} yet" : "No comments yet";
 
