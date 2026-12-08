@@ -43,6 +43,9 @@ public sealed class CommentsScreen : Screen
     private CancellationTokenSource? _postCts;
     private bool _isLoading;
     private string? _errorMessage;
+    /// <summary>AO3 answered 404: the work (or chapter) is gone from AO3, e.g. an
+    /// imported EPUB of a deleted work. A calm state, no Retry or composer.</summary>
+    private bool _isGoneFromAO3;
     private bool _isPosting;
     private string? _postError;
     private string? _composerUser = "\0";
@@ -75,6 +78,9 @@ public sealed class CommentsScreen : Screen
 
     /// <summary>A per-chapter empty state names the chapter, so an empty later
     /// chapter reads as "this chapter has none", not "failed to load".</summary>
+    /// <summary>A multi-chapter work's per-chapter thread, as the title names it.</summary>
+    private bool IsChapterThread => _chapterId is not null && _chapterNumber is not null && (_totalChapters ?? 1) > 1;
+
     private string EmptyTitle =>
         _chapterNumber is { } n && (_totalChapters ?? 1) > 1 ? $"No comments on Chapter {n} yet" : "No comments yet";
 
@@ -152,6 +158,7 @@ public sealed class CommentsScreen : Screen
         {
             var page = await AppHost.Client.FetchCommentsAsync(_workId, _chapterId, 1, cts.Token);
             if (cts.IsCancellationRequested) return;
+            _isGoneFromAO3 = false;
             _comments = page.Comments;
             _currentPage = page.CurrentPage;
             _totalPages = page.TotalPages;
@@ -161,8 +168,17 @@ public sealed class CommentsScreen : Screen
         {
             return;
         }
+        catch (Exception e) when (CommentsGone.Matches(e))
+        {
+            _isGoneFromAO3 = true;
+            _comments = [];
+            _currentPage = 1;
+            _totalPages = 1;
+            _list.Reset(_comments);
+        }
         catch (Exception e)
         {
+            // Kept through a failed refresh (offline, say): AO3 said it's gone.
             _errorMessage = e.Message;
         }
         finally
@@ -174,9 +190,12 @@ public sealed class CommentsScreen : Screen
             }
         }
         RenderContent();
+        RenderComposer();
         // Also after a failed reload: a Load more it cancelled must not leave its spinner.
         RenderLoadMore();
-        if (_errorMessage is not null && _comments.Count == 0)
+        if (_isGoneFromAO3)
+            MainWindow.Current.Announce($"{CommentsGone.Title}. {CommentsGone.Message(IsChapterThread)}");
+        else if (_errorMessage is not null && _comments.Count == 0)
             MainWindow.Current.Announce($"Couldn't load comments. {_errorMessage}");
     }
 
@@ -255,6 +274,8 @@ public sealed class CommentsScreen : Screen
         FrameworkElement content;
         if (_isLoading && _comments.Count == 0)
             content = UI.UI.Loading("Loading comments…");
+        else if (_isGoneFromAO3)
+            content = UI.UI.EmptyState("book.closed", CommentsGone.Title, CommentsGone.Message(IsChapterThread));
         else if (_errorMessage is not null && _comments.Count == 0)
             content = UI.UI.EmptyState("exclamationmark.triangle", "Couldn't load comments", _errorMessage, "Retry", () => _ = LoadAsync());
         else if (_comments.Count == 0)
@@ -314,6 +335,8 @@ public sealed class CommentsScreen : Screen
 
     private void RenderComposer()
     {
+        // Nothing to post to on a page AO3 no longer has.
+        _composerHost.Visibility = _isGoneFromAO3 ? Visibility.Collapsed : Visibility.Visible;
         var username = AppHost.Auth.Username;
         if (username == _composerUser && _composerHost.Child is not null) return;
         _composerUser = username;
