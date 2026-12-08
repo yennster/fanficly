@@ -6,7 +6,7 @@ This policy covers Fanficly for iPhone, iPad and Mac. Fanficly for Windows has [
 
 ## What we collect
 
-**Nothing.** The app collects no data. (The fanficly.app website counts anonymous page views; see [The fanficly.app website](#the-fanficlyapp-website).)
+**Nothing.**
 
 Fanficly has no servers. There is no analytics, no crash reporting, no telemetry, no advertising SDKs, no device identifiers logged anywhere outside your device.
 

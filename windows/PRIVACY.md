@@ -6,7 +6,7 @@ This policy covers Fanficly for Windows, the app in the Microsoft Store. The iPh
 
 ## What we collect
 
-**Nothing.** The app collects no data. (The fanficly.app website counts anonymous page views; see [The fanficly.app website](#the-fanficlyapp-website).)
+**Nothing.**
 
 Fanficly has no servers. It has no analytics, crash reporting, telemetry or advertising SDKs, and it logs no device identifiers anywhere off your PC.
 
