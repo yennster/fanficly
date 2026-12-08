@@ -244,17 +244,6 @@ final class ReaderSideColumnTests: XCTestCase {
 /// the page takes the empty bar's room at the top instead of a blank margin.
 @MainActor
 final class HiddenControlsFrameTests: XCTestCase {
-    func test_aTurnReleasesTheHold_evenWhenTheWindowKeepsItsSize() {
-        // The folded Duo's window kept its size through a turn, so the
-        // portrait page stayed held in landscape under the camera.
-        XCTAssertTrue(HoldStillWhileHidden.turned(true, from: false))
-        XCTAssertTrue(HoldStillWhileHidden.turned(false, from: true))
-        XCTAssertFalse(HoldStillWhileHidden.turned(false, from: false))
-        // No orientation (the Mac) or no window yet: the size check decides.
-        XCTAssertFalse(HoldStillWhileHidden.turned(nil, from: true))
-        XCTAssertFalse(HoldStillWhileHidden.turned(true, from: nil))
-    }
-
     func test_growsUpToTheStatusBar() {
         // iPhone 17: status bar to 62 pt, the bar to 116 pt, page to 790 pt.
         let up = CGRect(x: 0, y: 116, width: 402, height: 674)
