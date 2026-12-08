@@ -172,7 +172,7 @@ Yes. The source code for every app is public in this repository under the [PolyF
 
 ## Privacy
 
-We collect nothing. Each store listing links its own policy: [fanficly.app/privacy](https://fanficly.app/privacy) for iPhone, iPhone Duo, iPad and Mac, and [fanficly.app/privacy/windows](https://fanficly.app/privacy/windows) for Windows. The website builds them from [PRIVACY.md](PRIVACY.md) and [windows/PRIVACY.md](windows/PRIVACY.md).
+The apps collect nothing; the fanficly.app website counts anonymous page views (no cookies), as both policies explain. Each store listing links its own policy: [fanficly.app/privacy](https://fanficly.app/privacy) for iPhone, iPhone Duo, iPad and Mac, and [fanficly.app/privacy/windows](https://fanficly.app/privacy/windows) for Windows. The website builds them from [PRIVACY.md](PRIVACY.md) and [windows/PRIVACY.md](windows/PRIVACY.md).
 
 ## Contributing
 

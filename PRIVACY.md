@@ -6,7 +6,7 @@ This policy covers Fanficly for iPhone, iPad and Mac. Fanficly for Windows has [
 
 ## What we collect
 
-**Nothing.**
+**Nothing.** The app collects no data. (The fanficly.app website counts anonymous page views; see [The fanficly.app website](#the-fanficlyapp-website).)
 
 Fanficly has no servers. There is no analytics, no crash reporting, no telemetry, no advertising SDKs, no device identifiers logged anywhere outside your device.
 
@@ -84,11 +84,11 @@ AO3 itself requires users to be 13 or older. Fanficly's App Store age rating is 
 
 ## The fanficly.app website
 
-This section is about the website, not the app. The fanficly.app website is hosted on Vercel and uses Vercel Web Analytics to count page views. It sets no cookies and does not identify you or follow you to other sites. For each page view Vercel records the page's address, the referring site, an approximate location (country, region and city), and your browser, operating system and device type; it groups visits with a hash of the request that is discarded after 24 hours. The shared work-link page (fanficly.app/works/…) has no analytics, so no record is kept of which works are shared or opened. The app itself never loads the website's analytics.
+This section is about the website, not the app. The fanficly.app website is hosted on Vercel and uses Vercel Web Analytics to count page views. It sets no cookies and does not identify you or follow you to other sites. For each page view Vercel records the time, the page's address (with query parameters filtered), the referring site, an approximate location (country, region and city), and your browser, operating system and device type; it groups visits with a hash of the request that is discarded after 24 hours. The shared work-link page (fanficly.app/works/…) has no analytics, so the website's analytics record nothing about which works are shared or opened (Vercel, like any web host, still receives each request). The app never loads the website's analytics; a link in the app that opens a fanficly.app page in your browser, such as this policy, counts as a page view like any other visit.
 
 ## Changes
 
-If we ever begin collecting data (we don't intend to), we will publish a new version of this policy on this page, increment the version in the app, and surface the changes in the Settings screen before continuing.
+If the app ever begins collecting data (we don't intend to), we will publish a new version of this policy on this page, increment the version in the app, and surface the changes in the Settings screen before continuing.
 
 ## Contact
 

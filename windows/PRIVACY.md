@@ -6,7 +6,7 @@ This policy covers Fanficly for Windows, the app in the Microsoft Store. The iPh
 
 ## What we collect
 
-**Nothing.**
+**Nothing.** The app collects no data. (The fanficly.app website counts anonymous page views; see [The fanficly.app website](#the-fanficlyapp-website).)
 
 Fanficly has no servers. It has no analytics, crash reporting, telemetry or advertising SDKs, and it logs no device identifiers anywhere off your PC.
 
@@ -105,11 +105,11 @@ AO3 requires its users to be at least 13. Fanficly is rated for ages 17 and up, 
 
 ## The fanficly.app website
 
-This section is about the website, not the app. The fanficly.app website is hosted on Vercel and uses Vercel Web Analytics to count page views. It sets no cookies and does not identify you or follow you to other sites. For each page view Vercel records the page's address, the referring site, an approximate location (country, region and city), and your browser, operating system and device type; it groups visits with a hash of the request that is discarded after 24 hours. The shared work-link page (fanficly.app/works/…) has no analytics, so no record is kept of which works are shared or opened. The app itself never loads the website's analytics.
+This section is about the website, not the app. The fanficly.app website is hosted on Vercel and uses Vercel Web Analytics to count page views. It sets no cookies and does not identify you or follow you to other sites. For each page view Vercel records the time, the page's address (with query parameters filtered), the referring site, an approximate location (country, region and city), and your browser, operating system and device type; it groups visits with a hash of the request that is discarded after 24 hours. The shared work-link page (fanficly.app/works/…) has no analytics, so the website's analytics record nothing about which works are shared or opened (Vercel, like any web host, still receives each request). The app never loads the website's analytics; a link in the app that opens a fanficly.app page in your browser, such as this policy, counts as a page view like any other visit.
 
 ## Changes
 
-If Fanficly ever starts collecting data (we don't intend to), we will:
+If the app ever starts collecting data (we don't intend to), we will:
 
 1. publish a new version of this policy here;
 2. update the app;
