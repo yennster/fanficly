@@ -4235,4 +4235,39 @@ final class ReadingSpeedTests: XCTestCase {
         XCTAssertEqual(ReadingSpeed.spokenEstimate(words: 15_000), "About 1 hour to read")
         XCTAssertEqual(ReadingSpeed.spokenEstimate(words: 31_250), "About 2 hours 5 minutes to read")
     }
+    // Restore Failed used to say only "make sure you are logged into iCloud",
+    // whatever went wrong. Each failure now says why, and a success clears it.
+    func test_restoreFailure_saysWhy() async throws {
+        let ctx = try makeContext()
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("library_backup.json")
+        iCloudSyncManager.overrideBackupURL = url
+        defer { iCloudSyncManager.overrideBackupURL = nil }
+        let sync = iCloudSyncManager.shared
+
+        var restored = await sync.restoreFromiCloud(context: ctx)
+        XCTAssertFalse(restored)
+        XCTAssertEqual(sync.lastRestoreFailure, .noBackup)
+
+        try Data("not a backup".utf8).write(to: url)
+        restored = await sync.restoreFromiCloud(context: ctx)
+        XCTAssertFalse(restored)
+        guard case .unreadable = sync.lastRestoreFailure else {
+            return XCTFail("expected unreadable, got \(String(describing: sync.lastRestoreFailure))")
+        }
+
+        try iCloudSyncManager.encodeBackup(sync.makeLocalBackup(context: ctx)).write(to: url)
+        restored = await sync.restoreFromiCloud(context: ctx)
+        XCTAssertTrue(restored)
+        XCTAssertNil(sync.lastRestoreFailure)
+    }
+
+    func test_restoreFailure_messagesNameTheProblem() {
+        XCTAssertTrue(RestoreFailure.stillDownloading.message.contains("still downloading"))
+        XCTAssertTrue(RestoreFailure.downloadFailed("The network is offline.").message.contains("The network is offline."))
+        XCTAssertTrue(RestoreFailure.saveFailed("x").logDescription.contains("x"))
+        XCTAssertFalse(RestoreFailure.noBackup.message.contains("logged into"))
+    }
 }

@@ -326,7 +326,8 @@ struct SettingsView: View {
         .alert("Restore Failed", isPresented: $showingRestoreFailure) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Could not restore backup from iCloud. Please make sure you are logged into iCloud and try again.")
+            Text(syncManager.lastRestoreFailure?.message
+                 ?? String(localized: "Could not restore backup from iCloud. Please make sure you are logged into iCloud and try again."))
         }
         .sheet(item: $exportItem) { ShareSheet(items: [$0.url]) }
         .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json]) { result in
