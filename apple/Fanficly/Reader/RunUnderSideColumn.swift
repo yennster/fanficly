@@ -17,9 +17,10 @@ import UIKit
 /// than any strip and is kept too. The unfolded Duo's open book runs under
 /// it as well: its pages are placed around the fold on the whole display,
 /// and each page's text keeps the column's width on its outer side
-/// (ReaderView.spreadTextColumn), except in full screen. Kept clear, the
-/// spread sat beside the column, centred on the fold, so the same blank band
-/// showed on the other side too, controls hidden or not. The paging scroll
+/// (ReaderView.spreadTextColumn), except in full screen where the window no
+/// longer reports the column (the folded Duo's still does: its camera is in
+/// it). Kept clear, the spread sat beside the column, centred on the fold, so
+/// the same blank band showed on the other side too, controls hidden or not. The paging scroll
 /// view needs PagingInsetsOff there too, or the spread came out a column's
 /// width to the left.
 struct RunUnderSideColumn: ViewModifier {
@@ -33,8 +34,16 @@ struct RunUnderSideColumn: ViewModifier {
     /// wider frame. The pages' paging scroll view is UIKit and needs
     /// PagingInsetsOff.
     @Binding var column: SideColumn
+    /// What the window reports on the column's sides right now, controls
+    /// hidden or not. On the folded Duo the column's inset stays with the
+    /// status bar hidden, because the camera sits in it (37 pt across, 29 pt
+    /// from the top and side of the outer display), so full screen's text
+    /// keeps clear of it (ReaderView.pageTextColumn).
+    @Binding var reported: SideColumn
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// Whether the area was wider than tall at the last measurement.
+    @State private var measuredLandscape: Bool?
 
     /// Wider than this, a side inset isn't the Duo's column.
     nonisolated static let maxColumnWidth: CGFloat = 100
@@ -52,12 +61,26 @@ struct RunUnderSideColumn: ViewModifier {
                     let measured = SideColumn(edges: edges,
                                               leading: edges.contains(.leading) ? ceil(insets.leading) : 0,
                                               trailing: edges.contains(.trailing) ? ceil(insets.trailing) : 0)
+                    let landscape = geo.size.width > geo.size.height
                     Color.clear
                         .onChange(of: measured, initial: true) { _, value in
-                            if !(controlsHidden && value.edges.isEmpty) { column = value }
+                            let rotated = measuredLandscape.map { $0 != landscape } ?? false
+                            measuredLandscape = landscape
+                            reported = value
+                            if Self.applies(value, controlsHidden: controlsHidden, rotated: rotated) { column = value }
                         }
                 }
             }
+    }
+
+    /// Whether a new measurement replaces the column. With the controls
+    /// hidden, an empty one is held off (hiding the status bar may take the
+    /// inset away, and the page would narrow for a layout pass), unless the
+    /// area turned between portrait and landscape: a landscape phone keeps
+    /// its insets, and a held column there ran the page footer and text under
+    /// the folded Duo's camera.
+    nonisolated static func applies(_ measured: SideColumn, controlsHidden: Bool, rotated: Bool) -> Bool {
+        !controlsHidden || !measured.edges.isEmpty || rotated
     }
 
     private static var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
@@ -83,6 +106,18 @@ struct SideColumn: Equatable {
     var trailing: CGFloat = 0
 
     static let empty = SideColumn()
+
+    /// The column page-by-page's text keeps clear of in full screen: none
+    /// where the window stops reporting it with the status bar hidden, but
+    /// whatever it still reports, which on the folded Duo is the camera's
+    /// column. `reported` is the window's latest measurement.
+    nonisolated static func whileHidden(_ column: SideColumn, reported: SideColumn) -> SideColumn {
+        SideColumn(edges: column.edges,
+                   leading: column.edges.contains(.leading) && reported.edges.contains(.leading)
+                       ? min(column.leading, reported.leading) : 0,
+                   trailing: column.edges.contains(.trailing) && reported.edges.contains(.trailing)
+                       ? min(column.trailing, reported.trailing) : 0)
+    }
 }
 
 /// Turns off the safe-area content inset of the paging scroll view a page

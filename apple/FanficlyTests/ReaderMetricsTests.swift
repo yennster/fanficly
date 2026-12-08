@@ -206,6 +206,38 @@ final class ReaderSideColumnTests: XCTestCase {
     func test_iPadAndMac_keepTheirInsets() {
         XCTAssertEqual(edges(leading: 0, trailing: 64, isPhone: false), [])
     }
+
+    // The folded Duo's outer display: the camera sits in the 84 pt column,
+    // and the window keeps reporting that inset with the status bar hidden.
+    private let foldedColumn = SideColumn(edges: .trailing, trailing: 84)
+
+    func test_fullScreen_keepsTheTextClearOfAColumnTheWindowStillReports() {
+        XCTAssertEqual(SideColumn.whileHidden(foldedColumn, reported: foldedColumn), foldedColumn,
+                       "the text ran under the camera when full screen dropped the column")
+    }
+
+    func test_fullScreen_dropsAColumnTheWindowNoLongerReports() {
+        XCTAssertEqual(SideColumn.whileHidden(foldedColumn, reported: .empty),
+                       SideColumn(edges: .trailing))
+    }
+
+    func test_fullScreen_keepsOnlyWhatIsStillReported() {
+        let narrower = SideColumn(edges: .trailing, trailing: 40)
+        XCTAssertEqual(SideColumn.whileHidden(foldedColumn, reported: narrower), narrower)
+        // A column on the other side now isn't this page's.
+        XCTAssertEqual(SideColumn.whileHidden(foldedColumn, reported: SideColumn(edges: .leading, leading: 84)),
+                       SideColumn(edges: .trailing))
+    }
+
+    func test_hiddenControls_holdTheColumn_untilTheScreenTurns() {
+        // Hiding the status bar may take the inset away: hold the column.
+        XCTAssertFalse(RunUnderSideColumn.applies(.empty, controlsHidden: true, rotated: false))
+        XCTAssertTrue(RunUnderSideColumn.applies(foldedColumn, controlsHidden: true, rotated: false))
+        XCTAssertTrue(RunUnderSideColumn.applies(.empty, controlsHidden: false, rotated: false))
+        // Turned to landscape in full screen: a held column ran the page
+        // footer under the folded Duo's camera once the controls came back.
+        XCTAssertTrue(RunUnderSideColumn.applies(.empty, controlsHidden: true, rotated: true))
+    }
 }
 
 /// Page-by-page's frame with the controls hidden:
