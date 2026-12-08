@@ -42,8 +42,16 @@ struct RunUnderSideColumn: ViewModifier {
     @Binding var reported: SideColumn
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    /// Whether the area was wider than tall at the last measurement.
-    @State private var measuredLandscape: Bool?
+    /// Whether the area was wider than tall when `column` was last set.
+    @State private var columnLandscape: Bool?
+
+    /// A measurement and the area's shape it came with. Watched together:
+    /// in a rotation the size, the size class and the insets can change in
+    /// different layout passes.
+    private struct Sample: Equatable {
+        var measured: SideColumn
+        var landscape: Bool
+    }
 
     /// Wider than this, a side inset isn't the Duo's column.
     nonisolated static let maxColumnWidth: CGFloat = 100
@@ -63,11 +71,13 @@ struct RunUnderSideColumn: ViewModifier {
                                               trailing: edges.contains(.trailing) ? ceil(insets.trailing) : 0)
                     let landscape = geo.size.width > geo.size.height
                     Color.clear
-                        .onChange(of: measured, initial: true) { _, value in
-                            let rotated = measuredLandscape.map { $0 != landscape } ?? false
-                            measuredLandscape = landscape
-                            reported = value
-                            if Self.applies(value, controlsHidden: controlsHidden, rotated: rotated) { column = value }
+                        .onChange(of: Sample(measured: measured, landscape: landscape), initial: true) { _, sample in
+                            reported = sample.measured
+                            let rotated = columnLandscape.map { $0 != sample.landscape } ?? false
+                            if Self.applies(sample.measured, controlsHidden: controlsHidden, rotated: rotated) {
+                                column = sample.measured
+                                columnLandscape = sample.landscape
+                            }
                         }
                 }
             }
