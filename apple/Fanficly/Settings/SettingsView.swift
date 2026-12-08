@@ -23,6 +23,8 @@ struct SettingsView: View {
     @State private var lastBackupFailure: String? = nil
     @State private var showingRestoreSuccess = false
     @State private var showingRestoreFailure = false
+    /// Why the last Restore didn't work, for the Restore Failed alert.
+    @State private var restoreFailure: RestoreFailure?
     @State private var isRestoring = false
     @State private var isSyncing = false
     /// What the last Sync Now did, shown under "Last synced" until the
@@ -74,7 +76,8 @@ struct SettingsView: View {
                             if worksCount == 0 && syncManager.isBackupAvailable {
                                 isRestoring = true
                                 Task {
-                                    let success = await syncManager.restoreFromiCloud(context: context)
+                                    restoreFailure = await syncManager.restore(context: context)
+                                    let success = restoreFailure == nil
                                     isRestoring = false
                                     if success {
                                         lastSync = syncManager.lastBackupDate
@@ -153,7 +156,8 @@ struct SettingsView: View {
                         Button {
                             isRestoring = true
                             Task {
-                                let success = await syncManager.restoreFromiCloud(context: context)
+                                restoreFailure = await syncManager.restore(context: context)
+                                let success = restoreFailure == nil
                                 isRestoring = false
                                 if success {
                                     lastSync = syncManager.lastBackupDate
@@ -197,7 +201,8 @@ struct SettingsView: View {
                     Button {
                         isRestoring = true
                         Task {
-                            let success = await syncManager.restoreFromiCloud(context: context)
+                            restoreFailure = await syncManager.restore(context: context)
+                            let success = restoreFailure == nil
                             isRestoring = false
                             if success {
                                 iCloudSyncEnabled = true
@@ -326,7 +331,7 @@ struct SettingsView: View {
         .alert("Restore Failed", isPresented: $showingRestoreFailure) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(syncManager.lastRestoreFailure?.message
+            Text(restoreFailure?.message
                  ?? String(localized: "Could not restore backup from iCloud. Please make sure you are logged into iCloud and try again."))
         }
         .sheet(item: $exportItem) { ShareSheet(items: [$0.url]) }

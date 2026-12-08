@@ -1160,56 +1160,70 @@ final class iCloudSyncManager {
                              backup: await backupInBackground(context: context))
     }
 
-    /// Why the last restore didn't bring the backup in, or nil after one
-    /// that did. Settings shows it in the Restore Failed alert.
-    private(set) var lastRestoreFailure: RestoreFailure?
+    /// How long the Restore button waits for a backup iCloud hasn't put on
+    /// this device yet. A library with saved chapter text is tens of
+    /// megabytes, which can take well over 5 seconds: a Mac whose 52 MB backup
+    /// was still arriving showed Restore Failed.
+    static let restoreDownloadWait: Duration = .seconds(120)
 
-    /// How long a restore waits for a backup iCloud hasn't put on this device
-    /// yet. A library with saved chapter text is tens of megabytes, which can
-    /// take well over the 5 seconds this used to allow: a Mac whose 52 MB
-    /// backup was still arriving showed Restore Failed. Tests shorten it.
-    static var downloadWaitLimit: Duration = .seconds(120)
+    /// How long the launch auto-sync and Sync Now wait instead: they hold up
+    /// other work, and when the backup isn't here yet the stamp doesn't move,
+    /// so the next launch or Sync Now tries again.
+    static let backgroundDownloadWait: Duration = .seconds(5)
 
     private static let logger = Logger(subsystem: "io.github.yennster.fanficly", category: "iCloudSync")
 
-    /// Restores all records from iCloud backup. Returns true if successful;
-    /// otherwise `lastRestoreFailure` says why.
+    /// Restores all records from the iCloud backup. Returns true if successful.
     @discardableResult
-    func restoreFromiCloud(context: ModelContext) async -> Bool {
-        let failure = await restore(context: context)
-        lastRestoreFailure = failure
+    func restoreFromiCloud(context: ModelContext, downloadWait: Duration = iCloudSyncManager.backgroundDownloadWait) async -> Bool {
+        await restore(context: context, downloadWait: downloadWait) == nil
+    }
+
+    /// Restores all records from the iCloud backup, and says why when it
+    /// couldn't (nil on success). The reason also goes to the unified log,
+    /// since a release build drops `print`.
+    func restore(context: ModelContext, downloadWait: Duration = iCloudSyncManager.restoreDownloadWait) async -> RestoreFailure? {
+        let failure = await attemptRestore(context: context, downloadWait: downloadWait)
         if let failure {
             Self.logger.error("Restore from iCloud failed: \(failure.logDescription, privacy: .public)")
         }
-        return failure == nil
+        return failure
     }
 
-    private func restore(context: ModelContext) async -> RestoreFailure? {
+    private func attemptRestore(context: ModelContext, downloadWait: Duration) async -> RestoreFailure? {
         guard let url = Self.backupURL else {
             return .iCloudUnavailable
         }
         
         let fileManager = FileManager.default
         // Not downloaded yet (an iOS `.icloud` placeholder, or a file under
-        // its real name on newer macOS): start the download and wait for it,
-        // rather than block on a coordinated read of it. The wait stops early
-        // when iCloud reports the download failed.
+        // its real name on newer macOS): start the download and wait for it
+        // (up to `downloadWait`), rather than block on a coordinated read of
+        // it. The wait stops early when iCloud reports the download failed.
         if Self.isUndownloaded(url) {
+            // An error left from an earlier attempt doesn't end this one: only
+            // a different error (or one that appears now) stops the wait.
+            let earlierError = Self.downloadError(of: url).map { $0 as NSError }
             do {
                 try fileManager.startDownloadingUbiquitousItem(at: url)
             } catch {
                 return .downloadFailed(error.localizedDescription)
             }
             let clock = ContinuousClock()
-            let deadline = clock.now + Self.downloadWaitLimit
+            let deadline = clock.now + downloadWait
             while Self.isUndownloaded(url) || !fileManager.fileExists(atPath: url.path) {
-                if let error = Self.downloadError(of: url) {
-                    return .downloadFailed(error.localizedDescription)
-                }
                 if clock.now >= deadline {
                     return .stillDownloading
                 }
-                try? await Task.sleep(for: .milliseconds(250))
+                do {
+                    try await Task.sleep(for: .milliseconds(250))
+                } catch {
+                    return .stillDownloading
+                }
+                if let error = Self.downloadError(of: url).map({ $0 as NSError }),
+                   error.domain != earlierError?.domain || error.code != earlierError?.code {
+                    return .downloadFailed(error.localizedDescription)
+                }
             }
         }
         
