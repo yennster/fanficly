@@ -10,9 +10,10 @@ import UIKit
 /// back), which would shift the text and re-paginate it. So while `hidden`,
 /// the content is laid out in the frame it had with the controls up, at the
 /// same place on screen. It lets go when the reader's own window changes size
-/// (rotation, a fold or unfold, a split-view or Mac window resize), or `layout`
+/// (rotation, a fold or unfold, a split-view or Mac window resize) or `layout`
 /// changes (the narration bar coming or going), and the content lays out for
-/// the new area.
+/// the new area. After a resize with the controls hidden it follows the area
+/// until they come back, as the first layout can still be the old one.
 ///
 /// With `sidebarClosed` (RootView closes the split view's sidebar for full
 /// screen, as Apple Books shows only the page), the held frame takes the
@@ -60,12 +61,9 @@ struct HoldStillWhileHidden: ViewModifier {
     @State private var releaseID = UUID()
     /// The x and width the sidebar's closing gave the held frame.
     @State private var widened: (x: CGFloat, width: CGFloat)?
-    /// The window changed size (or turned) with the controls hidden: the
-    /// held frame follows the area until they're shown again. A turn lays
-    /// out through half-turned frames first (on the folded Duo, landscape's
-    /// x with portrait's size), and holding the first one kept the page the
-    /// wrong size, its text under the camera.
-    @State private var resizedWhileHidden = false
+    /// True from the window changing size with the controls hidden until
+    /// they come back: the held frame follows the area meanwhile.
+    @State private var followsArea = false
 
     private struct Snapshot: Equatable {
         var frame: CGRect
@@ -100,6 +98,17 @@ struct HoldStillWhileHidden: ViewModifier {
                         y: held.map { $0.minY - live.minY } ?? 0)
                 .background(HostWindowFinder(window: window))
                 .onChange(of: live, initial: true) { _, frame in
+                    // After the window changed size with the controls
+                    // hidden, the first layout can still report the old
+                    // area (an iPhone Duo unfolding: the outer screen's
+                    // frame in the inner screen's window), so the hold
+                    // follows the area until the controls come back rather
+                    // than keep that frame, where the page would stop short
+                    // and the rest of the screen ignore taps (#446).
+                    if hidden, followsArea {
+                        record(frame)
+                        return
+                    }
                     // Same window, wider by a sidebar: it closed. (A new
                     // window size is a rotation or a fold, recorded below.)
                     // RootView also flags a sidebar that wasn't showing (an
@@ -120,23 +129,21 @@ struct HoldStillWhileHidden: ViewModifier {
                     releasing = false
                     if !hidden {
                         record(frame)
-                    } else if resizedWhileHidden {
-                        record(frame)
-                    } else if let shown, abs(shown.window.width - window.size.width) >= 1
+                    } else if let shown, shown.window != .zero,
+                              abs(shown.window.width - window.size.width) >= 1
                                 || abs(shown.window.height - window.size.height) >= 1 {
                         // The window changed size with the controls hidden (a
                         // rotation, a fold): hold the new area, so the top
-                        // still fills (fillsTop) rather than leaving the band,
-                        // and keep following it while the turn settles.
-                        resizedWhileHidden = true
+                        // still fills (fillsTop) rather than leaving the band.
                         record(frame)
+                        followsArea = true
                     }
                 }
                 .onChange(of: sidebarClosed) { _, closed in
                     if !closed { widened = nil }
                 }
                 .onChange(of: hidden) { _, isHidden in
-                    resizedWhileHidden = false
+                    followsArea = false
                     if !isHidden { widened = nil }
                     guard !isHidden else {
                         if releasing {
