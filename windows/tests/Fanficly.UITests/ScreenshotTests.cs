@@ -222,12 +222,12 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         {
             OpenColorThemes(s);
             s.Snap(folder, "1-purple");
-            Assert.False(HasRed(s.ById("settings.colorTheme.preview")), "The purple preview already shows red.");
+            Assert.False(HasRed(s.ById("settings.colorTheme.preview"), topOnly: true), "The purple preview already shows red.");
             Assert.True(s.Tap(4, "settings.colorTheme.ao3Red"), "No AO3 Red swatch.");
             Assert.True(s.ById("settings.colorTheme.offer.use", 8) is not null, "Picking AO3 Red didn't offer the matching icon.");
             s.Settle(600);
             s.Snap(folder, "2-offer-icon");
-            Assert.True(HasRed(s.ById("settings.colorTheme.preview")), "The preview's controls didn't take AO3 Red.");
+            Assert.True(HasRed(s.ById("settings.colorTheme.preview"), topOnly: true), "The preview's built-in controls didn't take AO3 Red.");
             Assert.True(s.Tap(4, "settings.colorTheme.offer.use"));
             s.Settle(1000);
             var icon = s.ById("settings.iconTheme.ao3Red");
@@ -240,8 +240,8 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             Assert.Contains("AO3 Red", s.ById("settings.colorTheme")?.Name ?? "");
             // Settings was off screen when the color changed. Its "Show reading
             // progress" switch is on by default, so its fill is the accent.
-            if (s.ById("settings.showReadingProgress") is { } toggle && !toggle.IsOffscreen)
-                Assert.True(HasRed(toggle), "Settings' own switch kept the old accent.");
+            var toggle = s.ById("settings.showReadingProgress");
+            Assert.True(HasRed(toggle), "Settings' own switch, off screen during the change, kept the old accent.");
             s.Snap(folder, "4-settings");
         }
         using (var s = AppSession.Launch(FormFactor.Named(size), "-set", "app.theme=dark"))
@@ -261,12 +261,16 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             s.Settle(800);
         }
 
-        // AO3 Red's fills (#990000 and the switch's #890000) and nothing purple or grey.
-        static bool HasRed(FlaUI.Core.AutomationElements.AutomationElement? element)
+        // AO3 Red's fills (#990000 and the switch's #890000) and nothing purple or
+        // grey. topOnly: the preview's first row (the built-in button, link and
+        // switch), not its tag chips, which are the app's own brushes.
+        static bool HasRed(FlaUI.Core.AutomationElements.AutomationElement? element, bool topOnly = false)
         {
             Assert.NotNull(element);
-            using var bitmap = FlaUI.Core.Capturing.Capture.Element(element!).Bitmap;
-            for (var y = 0; y < bitmap.Height; y += 2)
+            element!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+            using var bitmap = FlaUI.Core.Capturing.Capture.Element(element).Bitmap;
+            var height = topOnly ? Math.Min(bitmap.Height, 60) : bitmap.Height;
+            for (var y = 0; y < height; y += 2)
                 for (var x = 0; x < bitmap.Width; x += 2)
                 {
                     var p = bitmap.GetPixel(x, y);

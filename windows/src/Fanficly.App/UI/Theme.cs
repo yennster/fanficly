@@ -116,70 +116,14 @@ public static class Theme
         resources["SystemAccentColorDark3"] = ToColor(ramp.Dark3);
     }
 
-    /// <summary>Switches the color theme: the accent ramp in <paramref name="resources"/>,
-    /// the built-in controls' accent brushes and our own brushes, all in place.</summary>
+    /// <summary>Switches the color theme: the accent ramp in <paramref name="resources"/>
+    /// and our own brushes. Built-in controls pick the new ramp up the next time
+    /// their theme resources resolve (ColorThemeSettings.SetColor makes them).</summary>
     public static void SetColorTheme(ColorTheme theme, ResourceDictionary resources, bool applyBrushes = true)
     {
         ColorTheme = theme;
         InstallAccent(resources);
-        UpdateControlAccentBrushes();
         if (applyBrushes) Apply(Current);
-    }
-
-    // MARK: - Built-in controls' accent brushes (#271)
-
-    /// <summary>(key, light-theme color, dark-theme color, opacity): the WinUI
-    /// accent brushes built-in controls fill and draw with, and the ramp step
-    /// each takes in WinUI's own theme dictionaries.</summary>
-    private static readonly (string Key, Func<AccentRamp, ThemeRgb> Light, Func<AccentRamp, ThemeRgb> Dark, double Opacity)[] ControlAccentBrushes =
-    [
-        ("AccentFillColorDefaultBrush", r => r.Dark1, r => r.Light2, 1),
-        ("AccentFillColorSecondaryBrush", r => r.Dark1, r => r.Light2, 0.9),
-        ("AccentFillColorTertiaryBrush", r => r.Dark1, r => r.Light2, 0.8),
-        ("AccentFillColorSelectedTextBackgroundBrush", r => r.Base, r => r.Base, 1),
-        ("AccentTextFillColorPrimaryBrush", r => r.Dark2, r => r.Light3, 1),
-        ("AccentTextFillColorSecondaryBrush", r => r.Dark3, r => r.Light3, 1),
-        ("AccentTextFillColorTertiaryBrush", r => r.Dark1, r => r.Light2, 1),
-        ("SystemControlHighlightAccentBrush", r => r.Base, r => r.Base, 1),
-        ("SystemControlForegroundAccentBrush", r => r.Base, r => r.Base, 1),
-        ("SystemControlBackgroundAccentBrush", r => r.Base, r => r.Base, 1),
-        ("SystemAccentColorBrush", r => r.Base, r => r.Base, 1),
-    ];
-
-    private static readonly List<(SolidColorBrush Brush, Func<AccentRamp, ThemeRgb> Pick)> _controlAccentBrushes = [];
-
-    /// <summary>
-    /// Puts our own instances of the accent brushes in the app's Light and Dark
-    /// theme dictionaries, ahead of WinUI's (app resources win the lookup), so
-    /// a color change recolors every control at once, on screen or not, by
-    /// changing these brushes' colors in place. Overriding only the
-    /// <c>SystemAccentColor*</c> colors reaches controls just at startup: WinUI's
-    /// own brushes are shared objects that don't re-read them later. Call once
-    /// from OnLaunched, before any control exists; high contrast keeps WinUI's.
-    /// </summary>
-    public static void InstallControlAccentBrushes(ResourceDictionary resources)
-    {
-        foreach (var (themeKey, dark) in new[] { ("Light", false), ("Dark", true) })
-        {
-            if (!resources.ThemeDictionaries.TryGetValue(themeKey, out var existing) || existing is not ResourceDictionary dictionary)
-            {
-                dictionary = new ResourceDictionary();
-                resources.ThemeDictionaries[themeKey] = dictionary;
-            }
-            foreach (var (key, light, darkPick, opacity) in ControlAccentBrushes)
-            {
-                var brush = new SolidColorBrush { Opacity = opacity };
-                dictionary[key] = brush;
-                _controlAccentBrushes.Add((brush, dark ? darkPick : light));
-            }
-        }
-        UpdateControlAccentBrushes();
-    }
-
-    private static void UpdateControlAccentBrushes()
-    {
-        var ramp = ColorTheme.Ramp();
-        foreach (var (brush, pick) in _controlAccentBrushes) brush.Color = ToColor(pick(ramp));
     }
 
     private static Color ToColor(ThemeRgb c) => Color.FromArgb(0xFF, c.R, c.G, c.B);

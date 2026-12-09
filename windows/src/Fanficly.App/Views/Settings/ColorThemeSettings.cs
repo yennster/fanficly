@@ -35,6 +35,7 @@ public static class ColorThemeSettings
     {
         KeyValueStores.Default.SetString(ColorThemes.StorageKey, theme.RawValue());
         Theme.SetColorTheme(theme, Application.Current.Resources);
+        RefreshControlResources();
     }
 
     /// <summary>Stores the icon and puts it on the window.</summary>
@@ -42,5 +43,22 @@ public static class ColorThemeSettings
     {
         KeyValueStores.Default.SetString(ColorThemes.IconStorageKey, theme.RawValue());
         MainWindow.Current?.SetAppIcon(theme);
+    }
+
+    /// <summary>
+    /// Built-in controls read the accent through theme resources, which only
+    /// resolve again when the element theme changes, so the root flips to the
+    /// other theme and back (the stored light/dark choice is put back at once).
+    /// A UI test checks the pixels of a built-in switch on screen and of one on
+    /// the Settings page behind (ScreenshotTests.CaptureColorThemes). Overriding
+    /// WinUI's accent brushes in the app's theme dictionaries instead didn't
+    /// reach the built-in controls at all.
+    /// </summary>
+    private static void RefreshControlResources()
+    {
+        var root = MainWindow.Current?.RootElement;
+        if (root is null) return;
+        root.RequestedTheme = root.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
+        AppearanceSettings.Apply();
     }
 }
