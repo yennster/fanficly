@@ -63,6 +63,16 @@ final class ContentSafetyTests: XCTestCase {
         XCTAssertEqual(kept.count, 2)
     }
 
+    func test_storyImagesOnlyForGeneralAndTeen() {
+        XCTAssertTrue(ContentFilter.allowsStoryImages(rating: "General Audiences"))
+        XCTAssertTrue(ContentFilter.allowsStoryImages(rating: " Teen And Up Audiences "))
+        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: "Mature"))
+        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: "Explicit"))
+        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: "Not Rated"))
+        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: ""))
+        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: nil))
+    }
+
     func test_filterDropsHiddenIds() {
         let works = [summary(id: 1, rating: "General Audiences"), summary(id: 2, rating: "General Audiences")]
         let kept = ContentFilter.apply(works, hiddenIds: [2], filterMature: true)

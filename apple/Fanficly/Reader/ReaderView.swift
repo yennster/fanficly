@@ -50,7 +50,7 @@ struct ReaderView: View {
     // Every convertParagraphs/speechParagraphs call in the reader must pass
     // this same flag or paragraph indices (anchors, TTS karaoke, progress)
     // drift between modes.
-    @AppStorage("reader.showImages") private var showImages: Bool = false
+    @AppStorage("reader.showImages") private var showImagesSetting: Bool = false
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoToastHost) private var undoHost
@@ -418,6 +418,13 @@ struct ReaderView: View {
         self.authorUsername = payload.summary.authorUsername
         self.chapters = payload.chapters.map(ReaderChapterText.cleaned)
         self.summary = payload.summary
+    }
+
+    /// "Show images in stories", and only for works rated General or Teen:
+    /// Mature, Explicit and unrated works stay text-only (#172, see
+    /// `ContentFilter.allowsStoryImages(rating:)`).
+    private var showImages: Bool {
+        showImagesSetting && ContentFilter.allowsStoryImages(rating: summary?.rating)
     }
 
     /// The chapter the reader is actually on: the visible one in continuous

@@ -395,11 +395,11 @@ struct ReaderSettingsView: View {
             Toggle(isOn: $showImages) {
                 Label("Show images in stories", systemImage: "photo")
             }
-            .help("Render images that authors embed in chapters.")
+            .help("Render images that authors embed in chapters of General and Teen rated works.")
         } header: {
             Text("Story images")
         } footer: {
-            Text("Off by default: chapters render as text only. When on, images embedded in a story are fetched from the author's original image host as you read — like opening that site in a browser, it can see your IP address. Images aren't saved with downloaded works, so offline reading stays text-only, though iOS may keep a temporary cache of recently viewed images on this device.")
+            Text("Off by default: chapters render as text only. When on, images embedded in a story rated General or Teen are fetched from the author's original image host as you read — like opening that site in a browser, it can see your IP address. Images aren't saved with downloaded works, so offline reading stays text-only, though iOS may keep a temporary cache of recently viewed images on this device. Mature, Explicit and unrated works always stay text-only.")
         }
     }
 
