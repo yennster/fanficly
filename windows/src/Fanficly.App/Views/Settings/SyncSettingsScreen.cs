@@ -407,16 +407,17 @@ public sealed class SyncSettingsScreen : Screen
         _isRestoring = true;
         Render();
         MainWindow.Current.Announce("Restoring library");
-        bool success;
+        string? problem;
         try
         {
-            success = await Sync.RestoreAsync(AppHost.Library, downloadWait: LibrarySyncManager.RestoreDownloadWait);
+            problem = await Sync.RestoreWithProblemAsync(AppHost.Library, downloadWait: LibrarySyncManager.RestoreDownloadWait);
         }
         catch (Exception e)
         {
             AppHost.Log($"Restore failed: {e}");
-            success = false;
+            problem = "Make sure the folder is available (and finished syncing) and try again.";
         }
+        var success = problem is null;
         _isRestoring = false;
         if (success)
         {
@@ -432,9 +433,7 @@ public sealed class SyncSettingsScreen : Screen
         else
         {
             Render();
-            await Dialogs.AlertAsync("Restore Failed", Sync.LastRestoreProblem is { } problem
-                ? $"Could not restore a backup from the sync folder. {problem}"
-                : "Could not restore a backup from the sync folder. Make sure the folder is available (and finished syncing) and try again.");
+            await Dialogs.AlertAsync("Restore Failed", $"Could not restore a backup from the sync folder. {problem}");
         }
     }
 

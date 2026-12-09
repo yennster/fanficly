@@ -1005,45 +1005,40 @@ public sealed class LibrarySyncManager
     /// retry next time, since the stamp doesn't move.</summary>
     public static readonly TimeSpan BackgroundDownloadWait = TimeSpan.FromSeconds(5);
 
-    /// <summary>Why the last restore didn't bring the backup in, for the
-    /// Restore Failed alert; null after one that did.</summary>
-    public string? LastRestoreProblem { get; private set; }
-
     /// <summary>Restores every record from the backup as a strictly forward
-    /// merge. Returns true on success; otherwise <see cref="LastRestoreProblem"/>
-    /// says why. When the file is only a placeholder, waits up to
-    /// <paramref name="downloadWait"/> (default <see cref="BackgroundDownloadWait"/>)
-    /// for it to arrive.</summary>
-    public async Task<bool> RestoreAsync(LibraryStore store, CancellationToken ct = default, TimeSpan? downloadWait = null)
-    {
-        LastRestoreProblem = null;
-        if (BackupPath is not { } path)
-        {
-            LastRestoreProblem = "No sync folder is chosen.";
-            return false;
-        }
+    /// merge. Returns true on success. When the file is only a placeholder,
+    /// waits up to <paramref name="downloadWait"/> (default
+    /// <see cref="BackgroundDownloadWait"/>) for it to arrive.</summary>
+    public async Task<bool> RestoreAsync(LibraryStore store, CancellationToken ct = default, TimeSpan? downloadWait = null) =>
+        await RestoreWithProblemAsync(store, ct, downloadWait).ConfigureAwait(false) is null;
 
-        if (!File.Exists(path) && File.Exists(PlaceholderPath(path)))
+    /// <summary><see cref="RestoreAsync"/>, returning why it failed (for the
+    /// Restore Failed alert), or null when it worked. The reason comes back
+    /// with the call, so another restore running meanwhile can't change it.</summary>
+    public async Task<string?> RestoreWithProblemAsync(LibraryStore store, CancellationToken ct = default, TimeSpan? downloadWait = null)
+    {
+        if (BackupPath is not { } path) return "No sync folder is chosen.";
+
+        // Stops early when the placeholder goes away without the file arriving
+        // (deleted, or the sync client gave up), as BackedUpChaptersAsync does.
+        var placeholder = PlaceholderPath(path);
+        if (!File.Exists(path) && File.Exists(placeholder))
         {
             var deadline = DateTime.UtcNow + (downloadWait ?? BackgroundDownloadWait);
-            while (!File.Exists(path))
+            while (!File.Exists(path) && File.Exists(placeholder))
             {
                 if (DateTime.UtcNow >= deadline)
                 {
                     LibraryHooks.Log?.Invoke("Library backup download timed out");
-                    LastRestoreProblem = "The backup is still downloading to this PC. Try again in a minute or two.";
-                    return false;
+                    return "The backup is still downloading to this PC. Try again in a minute or two.";
                 }
                 try { await Task.Delay(250, ct).ConfigureAwait(false); }
-                catch (OperationCanceledException) { return false; }
+                catch (OperationCanceledException) { return "The restore was cancelled."; }
             }
         }
 
         if (!File.Exists(path))
-        {
-            LastRestoreProblem = "There's no library backup in the sync folder yet.";
-            return false;
-        }
+            return "There's no library backup in the sync folder yet. Turn on Sync on the device that has your library, then try again.";
 
         var readDate = LastBackupDate;
         try
@@ -1061,16 +1056,19 @@ public sealed class LibrarySyncManager
                 return true;
             }).ConfigureAwait(false);
             MarkCloudBackupApplied(readDate);
-            return true;
+            return null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException
                                       or Microsoft.Data.Sqlite.SqliteException or OperationCanceledException)
         {
             LibraryHooks.Log?.Invoke($"Failed to restore the library: {e.Message}");
-            LastRestoreProblem = e is JsonException
-                ? "The backup couldn't be read. It may be damaged or from a newer version of Fanficly."
-                : e.Message;
-            return false;
+            return e switch
+            {
+                JsonException => "The backup couldn't be read. It may be damaged or from a newer version of Fanficly. Update Fanficly and try again.",
+                IOException or UnauthorizedAccessException => "The backup couldn't be opened. Make sure the sync folder is available and try again.",
+                OperationCanceledException => "The restore was cancelled.",
+                _ => "The backup was read, but your library couldn't be updated. Try again.",
+            };
         }
     }
 

@@ -408,20 +408,17 @@ public sealed class LibraryBackupJsonTests
             using var store = LibraryStore.OpenInMemory();
             var sync = new LibrarySyncManager(new InMemoryKeyValueStore()) { BackupPathOverride = path };
 
-            Assert.False(await sync.RestoreAsync(store));
-            Assert.Contains("no library backup", sync.LastRestoreProblem);
+            Assert.Contains("no library backup", await sync.RestoreWithProblemAsync(store));
 
             File.WriteAllText(Path.Combine(dir, ".library_backup.json.icloud"), "");
-            Assert.False(await sync.RestoreAsync(store, downloadWait: TimeSpan.FromMilliseconds(300)));
-            Assert.Contains("still downloading", sync.LastRestoreProblem);
+            Assert.Contains("still downloading",
+                await sync.RestoreWithProblemAsync(store, downloadWait: TimeSpan.FromMilliseconds(300)));
 
             File.WriteAllText(path, "not a backup");
-            Assert.False(await sync.RestoreAsync(store));
-            Assert.Contains("couldn't be read", sync.LastRestoreProblem);
+            Assert.Contains("couldn't be read", await sync.RestoreWithProblemAsync(store));
 
             File.WriteAllText(path, SwiftFixture);
-            Assert.True(await sync.RestoreAsync(store));
-            Assert.Null(sync.LastRestoreProblem);
+            Assert.Null(await sync.RestoreWithProblemAsync(store));
         }
         finally
         {
