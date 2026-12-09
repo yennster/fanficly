@@ -1,0 +1,41 @@
+name: CI rerun
+
+# Runs the Apple CI's jobs again, once, when GitHub's macOS runners rather
+# than the tests failed them: a job whose runner was lost partway (it fails
+# with no step failed) or that never got a runner and was cancelled while
+# queued. A test that fails is left alone: ci.yml already runs a failed UI
+# test again up to twice, so one still red is a real failure.
+#
+# workflow_run uses this file as it is on main and never checks out the PR's
+# code; it only asks GitHub to re-run jobs.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    name: Rerun jobs the runner lost
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rerun if a runner, not a test, failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          lost=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/1/jobs?per_page=100" --jq '
+            [.jobs[]
+             | select(.conclusion == "cancelled"
+                      or (.conclusion == "failure" and ([.steps[]? | select(.conclusion == "failure")] | length) == 0))
+             | .name] | join(", ")')
+          if [ -z "$lost" ]; then
+            echo "Every failed job failed a step: nothing to rerun."
+            exit 0
+          fi
+          echo "Lost to the runner: $lost. Rerunning the failed jobs." | tee -a "$GITHUB_STEP_SUMMARY"
+          gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs"

@@ -236,10 +236,15 @@ jobs:
 
       # The app's first launch on a fresh simulator can pass XCUITest's
       # launch timeout and fail whichever test runs first, so boot it and
-      # launch the app once (demo mode, offline) before the tests.
+      # launch the app once (demo mode, offline) before the tests. Spotlight
+      # indexing the checkout and the build competes with the simulator for
+      # the runner's few cores, so it's switched off first, and no other
+      # simulator is left running.
       - name: Warm up the simulator
         id: sim
         run: &warmup |
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          xcrun simctl shutdown all || true
           app=$(find build/dd/Build/Products -type d -path '*-iphonesimulator/Fanficly.app' -prune -print -quit)
           udid=$(python3 bin/ci-simulator.py "$KIND")
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
@@ -251,10 +256,16 @@ jobs:
         env:
           KIND: ${{ matrix.device }}
 
+      # A slow moment on the runner's simulator ends a UI query in "Timed
+      # out while evaluating UI query" (XCUITest's own 30 s limit, three
+      # tries), failing whichever test was asking: a different one each run.
+      # So a failed test runs again, up to twice, from a fresh launch; one
+      # that fails all three times is a real failure.
       - name: Test on the ${{ matrix.device }}
         run: |
           xcodebuild test-without-building -project Fanficly.xcodeproj -scheme FanficlyCIUITests \
             -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/dd \
+            -retry-tests-on-failure -test-iterations 3 \
             CODE_SIGNING_ALLOWED=NO -resultBundlePath build/ui.xcresult
 
       # What the layout tests saw, step by step.
@@ -307,6 +318,7 @@ jobs:
         run: |
           xcodebuild test-without-building -project Fanficly.xcodeproj -scheme FanficlyReaderLayout \
             -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/dd \
+            -retry-tests-on-failure -test-iterations 3 \
             CODE_SIGNING_ALLOWED=NO -resultBundlePath build/duo.xcresult
 
       - name: Upload the Duo screenshots
