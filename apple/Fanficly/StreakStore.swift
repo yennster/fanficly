@@ -30,11 +30,30 @@ public enum StreakStore {
     public static let appGroupIdentifier = "group.io.github.yennster.fanficly"
     public static let activityDatesKey = "streak.activityDates"
     public static let currentStreakKey = "streak.currentStreak"
+    /// Set while Settings → Reading Stats is off (the app mirrors it here, in
+    /// the app group, so the widget can read it): no reading day is
+    /// recorded and the widget shows the streak as paused. The days already
+    /// recorded stay.
+    public static let pausedKey = "streak.paused"
 
     nonisolated(unsafe) private static var cloudObserver: NSObjectProtocol?
     nonisolated(unsafe) private static var cloudSaveTask: Task<Void, Never>?
 
-    public static func recordReadingEvent(on date: Date = .now) {
+    public static func isPaused(_ defaults: UserDefaults? = UserDefaults(suiteName: appGroupIdentifier)) -> Bool {
+        defaults?.bool(forKey: pausedKey) ?? false
+    }
+
+    /// Mirrors Settings → Reading Stats (off = paused) and refreshes the widget.
+    public static func setPaused(_ paused: Bool,
+                                 defaults: UserDefaults? = UserDefaults(suiteName: appGroupIdentifier)) {
+        guard let defaults, defaults.bool(forKey: pausedKey) != paused else { return }
+        defaults.set(paused, forKey: pausedKey)
+        reloadWidgets()
+    }
+
+    public static func recordReadingEvent(on date: Date = .now,
+                                          defaults: UserDefaults? = UserDefaults(suiteName: appGroupIdentifier)) {
+        guard !isPaused(defaults) else { return }
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.timeZone = TimeZone.current

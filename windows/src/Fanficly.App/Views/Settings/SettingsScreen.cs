@@ -60,7 +60,7 @@ public sealed class SettingsScreen : Screen
                     ReadingStatsSetting.IsEnabled(),
                     on => KeyValueStores.Default.SetBool(ReadingStatsSetting.Key, on),
                     "chart.bar.xaxis", automationId: "settings.readingStats"),
-            ], footer: "Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded and Stats is hidden. What's already recorded is kept, and comes back if you turn this on again."),
+            ], footer: "Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded, Stats is hidden and your reading streak pauses. What's already recorded is kept, and comes back if you turn this on again."),
             _storageHost,
             SyncSection(),
             _notificationsHost,

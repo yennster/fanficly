@@ -30,6 +30,10 @@ public static class StreakStore
     public const string AppGroupIdentifier = AppGroupStore.Identifier;
     public const string ActivityDatesKey = "streak.activityDates";
     public const string CurrentStreakKey = "streak.currentStreak";
+    /// <summary>Set (in the app-group store, so the widget can read it) while
+    /// Settings → Reading Stats is off: no reading day is recorded and the
+    /// widget shows the streak as paused. The days already recorded stay.</summary>
+    public const string PausedKey = "streak.paused";
     /// <summary>The streak widget's kind (the Swift widget's).</summary>
     public const string WidgetKind = "FanficlyStreakWidget";
 
@@ -52,8 +56,19 @@ public static class StreakStore
     private static IKeyValueStore? _observedCloud;
     [ThreadStatic] private static bool _writingCloud;
 
+    public static bool IsPaused => Shared?.GetBool(PausedKey) ?? false;
+
+    /// <summary>Mirrors Settings → Reading Stats (off = paused) and refreshes the widget.</summary>
+    public static void SetPaused(bool paused)
+    {
+        if (Shared is not { } shared || shared.GetBool(PausedKey) == paused) return;
+        shared.SetBool(PausedKey, paused);
+        WidgetCenter.ReloadAllTimelines();
+    }
+
     public static void RecordReadingEvent(DateTimeOffset? date = null)
     {
+        if (IsPaused) return;
         var when = date ?? DateTimeOffset.Now;
         var dateStr = DayKey(when);
         var dates = ReadDatesLocal().ToList();

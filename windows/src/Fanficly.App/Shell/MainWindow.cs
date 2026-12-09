@@ -304,6 +304,8 @@ public sealed partial class MainWindow : Window
     private void UpdateStatsTab()
     {
         var shown = SidebarItem.Stats.IsShown();
+        // The streak pauses with the stats (the widget reads this mirror).
+        StreakStore.SetPaused(!shown);
         _navItems[SidebarItem.Stats].Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         if (!shown && SelectedItem == SidebarItem.Stats) Select(SidebarItem.Library);
     }

@@ -546,6 +546,8 @@ struct RootView: View {
     }
 
     private func leaveHiddenTab() {
+        // The streak pauses with the stats (the widget reads this mirror).
+        StreakStore.setPaused(!readingStatsEnabled)
         guard !readingStatsEnabled else { return }
         if selectedTabRaw == SidebarItem.stats.rawValue { selectedTabRaw = SidebarItem.library.rawValue }
         if compactSelection == .stats { compactSelection = .library }

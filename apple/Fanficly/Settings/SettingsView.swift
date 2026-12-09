@@ -73,7 +73,7 @@ struct SettingsView: View {
             } header: {
                 Text("Reading Stats")
             } footer: {
-                Text("Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded and Stats is hidden. What's already recorded is kept, and comes back if you turn this on again.")
+                Text("Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded, Stats is hidden and your reading streak pauses. What's already recorded is kept, and comes back if you turn this on again.")
             }
             NotificationsSettingsSection()
             Section("iCloud Sync") {
