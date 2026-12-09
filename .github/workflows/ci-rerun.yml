@@ -1,10 +1,12 @@
 name: CI rerun
 
-# Runs the Apple CI's jobs again, once, when GitHub's macOS runners rather
-# than the tests failed them: a job whose runner was lost partway (it fails
-# with no step failed) or that never got a runner and was cancelled while
-# queued. A test that fails is left alone: ci.yml already runs a failed UI
-# test again up to twice, so one still red is a real failure.
+# Runs the Apple CI's failed jobs again, once, when GitHub's macOS runners
+# rather than the tests failed them: a job whose runner was lost partway (it
+# fails with no step failed or cancelled) or that never got a runner and was
+# cancelled while queued. If any job failed a step (a test, a build, or a
+# job that ran into its timeout), nothing is re-run: re-running failed jobs
+# would run that one again too, and ci.yml already runs a failed UI test
+# again up to twice, so one still red is a real failure.
 #
 # workflow_run uses this file as it is on main and never checks out the PR's
 # code; it only asks GitHub to re-run jobs.
@@ -27,14 +29,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN: ${{ github.event.workflow_run.id }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
         run: |
-          lost=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/1/jobs?per_page=100" --jq '
-            [.jobs[]
-             | select(.conclusion == "cancelled"
-                      or (.conclusion == "failure" and ([.steps[]? | select(.conclusion == "failure")] | length) == 0))
-             | .name] | join(", ")')
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/1/jobs?per_page=100")
+          # A job that ran a step to failure, or was stopped mid-step (its
+          # timeout), failed for real.
+          real=$(echo "$jobs" | jq -r '[.jobs[]
+            | select(.conclusion == "failure"
+                     and ([.steps[]? | select(.conclusion == "failure" or .conclusion == "cancelled")] | length) > 0)
+            | .name] | join(", ")')
+          lost=$(echo "$jobs" | jq -r '[.jobs[]
+            | select(.conclusion == "cancelled"
+                     or (.conclusion == "failure"
+                         and ([.steps[]? | select(.conclusion == "failure" or .conclusion == "cancelled")] | length) == 0))
+            | .name] | join(", ")')
+          if [ -n "$real" ]; then
+            echo "Failed for real: $real. Not rerunning." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ -z "$lost" ]; then
-            echo "Every failed job failed a step: nothing to rerun."
+            echo "No job lost to a runner: nothing to rerun."
+            exit 0
+          fi
+          # A rerun joins the PR's concurrency group and would cancel a run
+          # for a newer commit: only rerun the branch's newest run.
+          newest=$(gh api -X GET "repos/$REPO/actions/workflows/ci.yml/runs" \
+            -f branch="$BRANCH" -f event="$EVENT" -f per_page=1 --jq '.workflow_runs[0].id')
+          if [ "$newest" != "$RUN" ]; then
+            echo "A newer CI run ($newest) exists for $BRANCH: not rerunning." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "Lost to the runner: $lost. Rerunning the failed jobs." | tee -a "$GITHUB_STEP_SUMMARY"

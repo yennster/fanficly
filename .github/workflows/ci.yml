@@ -114,8 +114,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Also switches off Spotlight, whose indexing of the checkout and the
+      # build competes for the runner's few cores (and, in the UI jobs, with
+      # the simulator).
       - name: Xcode 27 or later
         run: &xcode |
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
           xcodebuild -version
           xcode=$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\).*/\1/p')
           [ "${xcode:-0}" -ge 27 ] || { echo "::error::Xcode ${xcode:-?}: Fanficly builds need Xcode 27 or later (iPhone Duo)"; exit 1; }
@@ -207,8 +211,8 @@ jobs:
           if-no-files-found: ignore
 
   ui:
-    # ReaderLayoutTests and NonReaderAccessibilityTests (scheme
-    # FanficlyCIUITests) on the iPhone and the iPad, whose layouts differ.
+    # ReaderLayoutTests, NonReaderAccessibilityTests and
+    # WhatsNewScreenshotTests (scheme FanficlyCIUITests) on the iPhone and the iPad, whose layouts differ.
     # One simulator per runner: with both booted on one xcode-27 runner, UI
     # queries timed out ("Timed out while evaluating UI query").
     name: UI tests (${{ matrix.device }})
@@ -236,14 +240,11 @@ jobs:
 
       # The app's first launch on a fresh simulator can pass XCUITest's
       # launch timeout and fail whichever test runs first, so boot it and
-      # launch the app once (demo mode, offline) before the tests. Spotlight
-      # indexing the checkout and the build competes with the simulator for
-      # the runner's few cores, so it's switched off first, and no other
-      # simulator is left running.
+      # launch the app once (demo mode, offline) before the tests. No other
+      # simulator is left running beside it.
       - name: Warm up the simulator
         id: sim
         run: &warmup |
-          sudo mdutil -a -i off >/dev/null 2>&1 || true
           xcrun simctl shutdown all || true
           app=$(find build/dd/Build/Products -type d -path '*-iphonesimulator/Fanficly.app' -prune -print -quit)
           udid=$(python3 bin/ci-simulator.py "$KIND")
@@ -257,8 +258,8 @@ jobs:
           KIND: ${{ matrix.device }}
 
       # A slow moment on the runner's simulator ends a UI query in "Timed
-      # out while evaluating UI query" (XCUITest's own 30 s limit, three
-      # tries), failing whichever test was asking: a different one each run.
+      # out while evaluating UI query", failing whichever test was asking: a
+      # different one each run.
       # So a failed test runs again, up to twice, from a fresh launch; one
       # that fails all three times is a real failure.
       - name: Test on the ${{ matrix.device }}
