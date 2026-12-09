@@ -291,7 +291,7 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line the t
 - **Done when:** `ColorThemeTests`: the default, an unknown stored value, the shared raw values, contrast (accents as text, and labels on accent fills), icon names both ways, every preview image and alternate icon in the bundle. A person checks on a device: a theme recolors the app at once in light and dark and after a relaunch, an icon change on iPhone, iPhone Duo (both screens) and iPad, and the Dock icon on the Mac.
 - **Touches:** `DesignSystem/ColorTheme.swift`, `Settings/AppearanceSettingsView.swift`, `Settings/SettingsView.swift`, `FanficlyApp.swift`, the views that used `Color.accentColor`, `Assets.xcassets`, `project.yml`, `bin/make-theme-icons.py`, `Localizable.xcstrings`.
 - **Parity exception (Mac icon):** macOS has no way for an app to change its icon in Finder or Launchpad, and Mac Catalyst's `setAlternateIconName` fails as unsupported. The Mac sets the Dock icon while Fanficly runs (`NSApplication.applicationIconImage`, through the Objective-C runtime, drawn into the macOS icon shape) and again at each launch; Finder and Launchpad keep the purple icon. Settings says so under the icon picker.
-- **Windows counterpart:** RM-132 in `windows/ROADMAP.md` (its own PR).
+- **Windows counterpart:** RM-132 in `windows/ROADMAP.md`, built in the same PR.
 
 ## Engineering health (any release)
 
