@@ -5,6 +5,7 @@ import SwiftData
 /// the user confirms. Part of the App Store guideline 1.2 safeguards: the app
 /// surfaces user-generated fiction that can include mature themes.
 struct AgeGateView: View {
+    @Environment(\.appAccent) private var accent
     @AppStorage(ContentControl.ageConfirmedKey) private var ageConfirmed: Bool = false
     @State private var showingPolicy = false
 
@@ -13,7 +14,7 @@ struct AgeGateView: View {
             Spacer()
             Image(systemName: "book.closed.fill")
                 .font(.system(size: 56))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(accent)
                 .accessibilityHidden(true)
             Text("Welcome to Fanficly")
                 .font(.largeTitle.bold())
@@ -53,6 +54,7 @@ struct AgeGateView: View {
 
 /// Lists works the user has hidden, with swipe-to-unhide.
 struct HiddenWorksView: View {
+    @Environment(\.appAccent) private var accent
     @Environment(\.modelContext) private var context
     @Query(sort: \HiddenWork.hiddenAt, order: .reverse) private var hidden: [HiddenWork]
 
@@ -79,7 +81,7 @@ struct HiddenWorksView: View {
                             } label: {
                                 Label("Unhide", systemImage: "eye")
                             }
-                            .tint(.accentColor)
+                            .tint(accent)
                         }
                         // A mouse can't swipe (#189).
                         .contextMenu {
@@ -200,6 +202,7 @@ extension View {
 /// Settings → Content & Safety → Blocked tags & authors: the blocklist, with
 /// swipe-to-unblock and a field to add a tag or author by name.
 struct BlockedTermsView: View {
+    @Environment(\.appAccent) private var accent
     @Environment(\.modelContext) private var context
     @Query(sort: \BlockedTerm.createdAt, order: .reverse) private var terms: [BlockedTerm]
     @State private var newValue = ""
@@ -242,7 +245,7 @@ struct BlockedTermsView: View {
                                 } label: {
                                     Label("Unblock", systemImage: "eye")
                                 }
-                                .tint(.accentColor)
+                                .tint(accent)
                             }
                             // A mouse can't swipe (#189).
                             .contextMenu {

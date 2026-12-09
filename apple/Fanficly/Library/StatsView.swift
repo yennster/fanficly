@@ -356,13 +356,14 @@ private struct StatTile: View {
 
 /// A progress ring with the reader's yearly goal and pace ("On pace", "3 ahead").
 private struct ReadingGoalCard: View {
+    @Environment(\.appAccent) private var accent
     let progress: ReadingGoalProgress
     let year: Int
 
     var body: some View {
         HStack(spacing: Spacing.lg) {
             ReadingGoalRing(fraction: progress.fraction, lineWidth: 8,
-                            track: Color.secondary.opacity(0.15), fill: .accentColor)
+                            track: Color.secondary.opacity(0.15), fill: accent)
                 .frame(width: 64, height: 64)
                 .overlay {
                     Text("\(Int((progress.fraction * 100).rounded(.down)))%")
@@ -377,7 +378,7 @@ private struct ReadingGoalCard: View {
                     .monospacedDigit()
                 Text(progress.paceLabel)
                     .font(.subheadline)
-                    .foregroundStyle(progress.ahead < 0 && !progress.isComplete ? Color.secondary : Color.accentColor)
+                    .foregroundStyle(progress.ahead < 0 && !progress.isComplete ? Color.secondary : accent)
             }
             Spacer(minLength: 0)
             Image(systemName: "pencil")
@@ -461,6 +462,7 @@ private struct ReadingGoalSheet: View {
 }
 
 private struct StatBarRow: View {
+    @Environment(\.appAccent) private var accent
     let name: String
     let count: Int
     let fraction: Double
@@ -482,7 +484,7 @@ private struct StatBarRow: View {
                     Capsule()
                         .fill(Color.secondary.opacity(0.15))
                     Capsule()
-                        .fill(Color.accentColor)
+                        .fill(accent)
                         .frame(width: max(4, geo.size.width * fraction))
                 }
             }

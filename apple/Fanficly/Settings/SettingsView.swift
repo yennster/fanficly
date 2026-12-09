@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     private enum SettingsRoute: Hashable {
         case login
+        case appearance
         case reader
         case hiddenWorks
         case blockedTerms
@@ -19,6 +20,7 @@ struct SettingsView: View {
     @AppStorage(ContentControl.filterMatureKey) private var filterMature: Bool = true
     @AppStorage("settings.iCloudSyncEnabled") private var iCloudSyncEnabled: Bool = false
     @AppStorage("library.showReadingProgress") private var showReadingProgress = true
+    @AppStorage(ColorTheme.storageKey) private var colorThemeRaw: String = ColorTheme.defaultTheme.rawValue
     @State private var lastSync: Date? = nil
     @State private var lastBackupFailure: String? = nil
     @State private var showingRestoreSuccess = false
@@ -54,6 +56,13 @@ struct SettingsView: View {
                                        ? String(localized: "Session expired for \(username)") : username)
                     } else {
                         Text("AO3 Login")
+                    }
+                }
+            }
+            Section("Appearance") {
+                NavigationLink(value: SettingsRoute.appearance) {
+                    LabeledContent("App Color & Icon") {
+                        Text(ColorTheme.stored(colorThemeRaw).title)
                     }
                 }
             }
@@ -301,6 +310,8 @@ struct SettingsView: View {
             switch route {
             case .login:
                 LoginView()
+            case .appearance:
+                AppearanceSettingsView()
             case .reader:
                 ReaderSettingsView()
             case .hiddenWorks:

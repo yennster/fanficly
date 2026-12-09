@@ -4,7 +4,8 @@
     {
       "version": "1.15.0",
       "themes": [
-        { "icon": "person.wave.2", "title": "Voice Control", "detail": "Use the whole app by voice: every button has a name to say, and the Reader menu turns pages on Mac and iPad.", "platforms": ["apple"] }
+        { "icon": "person.wave.2", "title": "Voice Control", "detail": "Use the whole app by voice: every button has a name to say, and the Reader menu turns pages on Mac and iPad.", "platforms": ["apple"] },
+        { "icon": "paintpalette", "title": "Your colors", "detail": "Pick the app's color, AO3 red included, and a home screen icon to match in Settings.", "platforms": ["apple"] }
       ]
     },
     {

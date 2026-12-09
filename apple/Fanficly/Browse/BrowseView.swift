@@ -308,6 +308,7 @@ struct CategoryFandomsView: View {
 }
 
 struct FandomWorksView: View {
+    @Environment(\.appAccent) private var accent
     @Environment(\.ao3Client) private var client
     @Query private var hiddenWorks: [HiddenWork]
     @Query private var blockedTerms: [BlockedTerm]
@@ -526,8 +527,8 @@ struct FandomWorksView: View {
                     }
                     .font(.caption)
                     .padding(.horizontal, 10).padding(.vertical, 5)
-                    .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.5)))
-                    .foregroundStyle(Color.accentColor)
+                    .overlay(Capsule().strokeBorder(accent.opacity(0.5)))
+                    .foregroundStyle(accent)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Sorted by \(filters.sortColumn.displayName), \(filters.sortDirection == .asc ? "ascending" : "descending"). Filters")
@@ -695,6 +696,7 @@ struct SeriesWorkRef: Hashable {
 /// A series page: title, creator, description and its works in series order
 /// (paginated, infinite-scroll), from `AO3Client.fetchSeries`.
 struct SeriesView: View {
+    @Environment(\.appAccent) private var accent
     @Environment(\.ao3Client) private var client
     @Query private var hiddenWorks: [HiddenWork]
     @Query private var blockedTerms: [BlockedTerm]
@@ -785,7 +787,7 @@ struct SeriesView: View {
                         Text("by \(info.creator)").foregroundStyle(.secondary)
                     } else {
                         NavigationLink(value: AuthorRef(username: info.creatorUsername, displayName: info.creator)) {
-                            Text("by \(info.creator)").foregroundStyle(Color.accentColor)
+                            Text("by \(info.creator)").foregroundStyle(accent)
                         }
                         // Plain, so only the byline (not the whole row) opens the author.
                         .buttonStyle(.plain)

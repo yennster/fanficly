@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ReaderView: View {
+    @Environment(\.appAccent) private var accent
     let title: String
     let author: String
     let authorUsername: String
@@ -1556,12 +1557,12 @@ struct ReaderView: View {
     private func chapterHeader(_ chapter: AO3ChapterPayload, fg: Color, notesButton: Bool = false) -> some View {
         VStack(spacing: 10) {
             HStack(spacing: 12) {
-                Rectangle().fill(Color.accentColor.opacity(0.3)).frame(height: 1)
+                Rectangle().fill(accent.opacity(0.3)).frame(height: 1)
                 Text("CHAPTER \(chapter.index)")
                     .font(.subheadline.weight(.heavy))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(accent)
                     .fixedSize()
-                Rectangle().fill(Color.accentColor.opacity(0.3)).frame(height: 1)
+                Rectangle().fill(accent.opacity(0.3)).frame(height: 1)
             }
             if !chapter.title.isEmpty {
                 Text(chapter.title)
@@ -2627,7 +2628,7 @@ struct ReaderView: View {
                                         .lineLimit(1)
                                 }
                                 .buttonStyle(.plain)
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(accent)
                                 .accessibilityLabel("\(notice.text). Update download")
                                 .accessibilityHint("Saves the new chapters on this device. You stay where you are.")
                                 .accessibilityIdentifier("reader.newChapters.update")
@@ -2852,10 +2853,10 @@ struct ReaderView: View {
                             Image(systemName: "chevron.right").font(.caption2)
                                 .accessibilityHidden(true)
                         }
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(accent)
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(accent)
                     .accessibilityHint("Shows this author's other works.")
                     .blockTermMenu(.author, authorUsername)
                 }

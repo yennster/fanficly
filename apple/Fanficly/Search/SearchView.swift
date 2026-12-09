@@ -6,6 +6,7 @@ import SwiftData
 /// when tapped; the Filters sheet covers everything else. Words are never
 /// silently reinterpreted — see `SearchSyntax` for the few phrases that are.
 struct SearchView: View {
+    @Environment(\.appAccent) private var accent
     @Environment(\.ao3Client) private var client
     @Environment(\.modelContext) private var context
     @Environment(\.undoToastHost) private var undoHost
@@ -185,7 +186,7 @@ struct SearchView: View {
         } label: {
             Image(systemName: count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 .font(.title2)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(accent)
                 .frame(width: 36, height: 36)
                 .overlay(alignment: .topTrailing) {
                     if count > 0 {
@@ -194,7 +195,7 @@ struct SearchView: View {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 4)
                             .frame(minWidth: 16, minHeight: 16)
-                            .background(Color.accentColor, in: Capsule())
+                            .background(accent, in: Capsule())
                             .offset(x: 4, y: -2)
                     }
                 }
@@ -218,8 +219,8 @@ struct SearchView: View {
                             .lineLimit(1)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(Color.accentColor.opacity(0.12), in: Capsule())
-                            .foregroundStyle(Color.accentColor)
+                            .background(accent.opacity(0.12), in: Capsule())
+                            .foregroundStyle(accent)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Add filter: \(candidate.suggestion.label)")
@@ -270,7 +271,7 @@ struct SearchView: View {
                 Image(systemName: active.sortDirection.symbol)
                     .font(.subheadline)
                     .frame(width: 32, height: 32)
-                    .background(Color.accentColor.opacity(0.12))
+                    .background(accent.opacity(0.12))
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
@@ -573,7 +574,7 @@ struct SearchView: View {
         return Label(newCount > 0 ? "\(newCount) new" : "Alerts on",
                      systemImage: newCount > 0 ? "bell.badge.fill" : "bell.fill")
             .font(.caption.weight(newCount > 0 ? .semibold : .regular))
-            .foregroundStyle(newCount > 0 ? Color.accentColor : Color.secondary)
+            .foregroundStyle(newCount > 0 ? accent : Color.secondary)
     }
 
     // MARK: - Suggestions

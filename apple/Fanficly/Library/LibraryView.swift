@@ -3,6 +3,7 @@ import SwiftData
 import UIKit
 
 struct LibraryView: View {
+    @Environment(\.appAccent) private var accent
     @Query(sort: \Work.savedAt, order: .reverse) private var works: [Work]
     @Query(sort: \CustomFolder.name) private var folders: [CustomFolder]
     @Query private var readingStats: [ReadingStat]
@@ -153,7 +154,7 @@ struct LibraryView: View {
                                 showingCreateFolderAlert = true
                             } label: {
                                 Label("New Folder...", systemImage: "folder.badge.plus")
-                                    .foregroundStyle(Color.accentColor)
+                                    .foregroundStyle(accent)
                             }
                             
                             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -463,6 +464,7 @@ struct LibraryView: View {
 }
 
 private struct LibraryFilterBar: View {
+    @Environment(\.appAccent) private var accent
     @Binding var selection: LibraryView.LibraryFilter
 
     var body: some View {
@@ -479,10 +481,10 @@ private struct LibraryFilterBar: View {
                             .lineLimit(1)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .foregroundStyle(selection == filter ? Color.accentColor : .primary)
+                            .foregroundStyle(selection == filter ? accent : .primary)
                             .background {
                                 Capsule()
-                                    .fill(selection == filter ? Color.accentColor.opacity(0.14) : Color(.secondarySystemFill))
+                                    .fill(selection == filter ? accent.opacity(0.14) : Color(.secondarySystemFill))
                             }
                     }
                     .buttonStyle(.plain)
@@ -777,6 +779,7 @@ struct FolderDetailView: View {
 }
 
 struct FolderSelectionSheet: View {
+    @Environment(\.appAccent) private var accent
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query(sort: \CustomFolder.name) private var folders: [CustomFolder]
@@ -818,7 +821,7 @@ struct FolderSelectionSheet: View {
                                 Spacer()
                                 if work.folders.contains(where: { $0.id == folder.id }) {
                                     Image(systemName: "checkmark")
-                                        .foregroundStyle(Color.accentColor)
+                                        .foregroundStyle(accent)
                                         .accessibilityHidden(true)
                                 }
                             }
