@@ -54,6 +54,13 @@ public sealed class SettingsScreen : Screen
                     on => KeyValueStores.Default.SetBool(ShowReadingProgressKey, on),
                     "chart.bar.xaxis", automationId: "settings.showReadingProgress"),
             ], footer: "Shows a progress bar and percentage on works you've started. Your reading position is always saved — this only hides the display."),
+            UI.UI.Section("Reading Stats",
+            [
+                SettingsKit.ToggleRow("Keep reading stats",
+                    ReadingStatsSetting.IsEnabled(),
+                    on => KeyValueStores.Default.SetBool(ReadingStatsSetting.Key, on),
+                    "chart.bar.xaxis", automationId: "settings.readingStats"),
+            ], footer: "Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded and Stats is hidden. What's already recorded is kept, and comes back if you turn this on again."),
             _storageHost,
             SyncSection(),
             _notificationsHost,

@@ -43,6 +43,8 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.requestReview) private var requestReview
     @AppStorage(ContentControl.ageConfirmedKey) private var ageConfirmed: Bool = false
+    /// Settings → Reading Stats. Off, the Stats tab leaves the sidebar.
+    @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
     
     @State private var importingWorkId: Int? = nil
     @State private var showNotAWorkLink = false
@@ -140,7 +142,7 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: sidebarSelection) {
                 Section {
-                    ForEach(SidebarItem.allCases) { item in
+                    ForEach(SidebarItem.shown(readingStatsEnabled: readingStatsEnabled)) { item in
                         NavigationLink(value: item) {
                             Label(item.title, systemImage: item.systemImage)
                         }
@@ -509,17 +511,23 @@ struct RootView: View {
 
     private var selectedDetailItem: SidebarItem {
         if isCompactNavigation, let compactSelection {
-            return compactSelection
+            return shownItem(compactSelection)
         }
-        return SidebarItem(rawValue: selectedTabRaw) ?? .search
+        return shownItem(SidebarItem(rawValue: selectedTabRaw) ?? .search)
+    }
+
+    /// A hidden tab (Stats, with Reading Stats off) opens Library instead:
+    /// a stored tab, a `-tab stats` launch or a link can still name it.
+    private func shownItem(_ item: SidebarItem) -> SidebarItem {
+        SidebarItem.shown(readingStatsEnabled: readingStatsEnabled).contains(item) ? item : .library
     }
 
     private var sidebarSelection: Binding<SidebarItem?> {
         Binding {
             if isCompactNavigation {
-                compactSelection
+                compactSelection.map(shownItem)
             } else {
-                SidebarItem(rawValue: selectedTabRaw)
+                SidebarItem(rawValue: selectedTabRaw).map(shownItem)
             }
         } set: { item in
             guard let item else {
@@ -1040,6 +1048,12 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case search, browse, popular, library, recentlyViewed, authors, bookmarks, markedForLater, ao3History, subscriptions, stats, settings
 
     var id: String { rawValue }
+
+    /// The sidebar's tabs: every one, less Stats while Settings → Reading
+    /// Stats is off.
+    static func shown(readingStatsEnabled: Bool) -> [SidebarItem] {
+        readingStatsEnabled ? allCases : allCases.filter { $0 != .stats }
+    }
 
     var title: String {
         switch self {
