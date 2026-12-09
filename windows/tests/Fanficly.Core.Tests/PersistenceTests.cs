@@ -661,6 +661,23 @@ public sealed class PersistenceTests : IDisposable
     }
 
     [Fact]
+    public void Backfill_WaitsWhileReadingStatsAreOff()
+    {
+        using var ctx = MakeContext();
+        var defaults = new InMemoryKeyValueStore();
+        defaults.SetBool(ReadingStatsSetting.Key, false);
+        ctx.Insert(new ReadingProgress(11, chapterIndex: 1, title: "One", author: "A"));
+
+        ReadingStatsBackfill.RunIfNeeded(ctx, defaults);
+        Assert.Equal(0, ctx.Count<ReadingStat>());
+        Assert.False(defaults.GetBool(ReadingStatsBackfill.BackfilledKey));
+
+        defaults.SetBool(ReadingStatsSetting.Key, true);
+        ReadingStatsBackfill.RunIfNeeded(ctx, defaults);
+        Assert.Equal(1, ctx.Count<ReadingStat>());
+    }
+
+    [Fact]
     public void ReadingStatsAggregator_SummarizeByPeriod()
     {
         string Key(DateTimeOffset d) => ReadingStatsAggregator.DayKey(d);

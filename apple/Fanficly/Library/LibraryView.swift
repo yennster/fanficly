@@ -6,6 +6,8 @@ struct LibraryView: View {
     @Query(sort: \Work.savedAt, order: .reverse) private var works: [Work]
     @Query(sort: \CustomFolder.name) private var folders: [CustomFolder]
     @Query private var readingStats: [ReadingStat]
+    /// Settings → Reading Stats. Off, the stats strip goes with the Stats tab.
+    @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
     @AppStorage("app.selectedTabRaw") private var selectedTabRaw: String = "search"
     @AppStorage(LibrarySort.keyStorageKey) private var sortKeyRaw = LibrarySort.default.key.rawValue
     @AppStorage(LibrarySort.ascendingStorageKey) private var sortAscending = LibrarySort.default.ascending
@@ -114,7 +116,7 @@ struct LibraryView: View {
                 // menu's download ends (#191).
                 let _ = downloads.inFlight
                 List {
-                    if !readingStats.isEmpty {
+                    if readingStatsEnabled && !readingStats.isEmpty {
                         Section {
                             Button {
                                 selectedTabRaw = SidebarItem.stats.rawValue

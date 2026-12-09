@@ -350,6 +350,8 @@ struct StreakEntry: TimelineEntry {
     let date: Date
     let streak: Int
     let activityDates: [String]
+    /// Settings → Reading Stats is off: the streak isn't counting.
+    var isPaused = false
 }
 
 struct StreakProvider: TimelineProvider {
@@ -365,13 +367,15 @@ struct StreakProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (StreakEntry) -> ()) {
         let info = StreakStore.loadStreakInfo()
-        completion(StreakEntry(date: Date(), streak: info.currentStreak, activityDates: info.activityDates))
+        completion(StreakEntry(date: Date(), streak: info.currentStreak, activityDates: info.activityDates,
+                               isPaused: StreakStore.isPaused()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StreakEntry>) -> ()) {
         let now = Date()
         let info = StreakStore.loadStreakInfo(relativeTo: now)
-        let entry = StreakEntry(date: now, streak: info.currentStreak, activityDates: info.activityDates)
+        let paused = StreakStore.isPaused()
+        let entry = StreakEntry(date: now, streak: info.currentStreak, activityDates: info.activityDates, isPaused: paused)
         // A second entry at the next local midnight, so "today" moves on and a
         // lapsed streak drops to 0 on time even if WidgetKit's reload budget
         // delays the 15-minute refresh.
@@ -379,7 +383,8 @@ struct StreakProvider: TimelineProvider {
         let midnightEntry = StreakEntry(
             date: midnight,
             streak: StreakStore.calculateStreak(from: info.activityDates, relativeTo: midnight),
-            activityDates: info.activityDates
+            activityDates: info.activityDates,
+            isPaused: paused
         )
         let timeline = Timeline(entries: [entry, midnightEntry], policy: .after(now.addingTimeInterval(15 * 60)))
         completion(timeline)
@@ -421,7 +426,7 @@ struct StreakWidgetEntryView: View {
 
             // Middle Section: Streak Count & Title (Matches Title & Author structure)
             VStack(alignment: .leading, spacing: isSmall ? 3 : 0) {
-                Text("\(entry.streak) \(entry.streak == 1 ? "Day" : "Days")")
+                Text(entry.isPaused ? "Paused" : "\(entry.streak) \(entry.streak == 1 ? "Day" : "Days")")
                     .font((isSmall ? Font.headline : Font.title3).weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -431,6 +436,16 @@ struct StreakWidgetEntryView: View {
                     .foregroundStyle(.white.opacity(0.55))
                     .lineLimit(1)
             }
+
+            // Reading Stats turned off in the app's Settings: the streak
+            // doesn't count, so no week of dots either.
+            if entry.isPaused {
+                Spacer(minLength: isSmall ? 4 : 2)
+                Text("Reading stats are off in Settings")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .lineLimit(2)
+            } else {
 
             Spacer(minLength: isSmall ? 4 : 2)
 
@@ -499,6 +514,7 @@ struct StreakWidgetEntryView: View {
                 .padding(.vertical, isSmall ? 4 : 3)
                 .padding(.horizontal, isSmall ? 4 : 8)
                 .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: isSmall ? 8 : 10))
+            }
             }
         }
         .padding(.horizontal, isSmall ? 12 : 14)
