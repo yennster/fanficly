@@ -4254,6 +4254,39 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(merged.alertKnownWorkIds, [5])
         XCTAssertEqual(merged.alertsBaselineAt, t0)
     }
+
+    // Restore Failed used to say only "make sure you are logged into iCloud",
+    // whatever went wrong. Each failure now says why.
+    func test_restoreFailure_saysWhy() async throws {
+        let ctx = try makeContext()
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("library_backup.json")
+        iCloudSyncManager.overrideBackupURL = url
+        defer { iCloudSyncManager.overrideBackupURL = nil }
+        let sync = iCloudSyncManager.shared
+
+        let missing = await sync.restore(context: ctx)
+        XCTAssertEqual(missing, .noBackup)
+
+        try Data("not a backup".utf8).write(to: url)
+        let unreadable = await sync.restore(context: ctx)
+        guard case .unreadable = unreadable else {
+            return XCTFail("expected unreadable, got \(String(describing: unreadable))")
+        }
+
+        try iCloudSyncManager.encodeBackup(sync.makeLocalBackup(context: ctx)).write(to: url)
+        let restored = await sync.restore(context: ctx)
+        XCTAssertNil(restored)
+    }
+
+    func test_restoreFailure_messagesNameTheProblem() {
+        XCTAssertTrue(RestoreFailure.stillDownloading.message.contains("still downloading"))
+        XCTAssertTrue(RestoreFailure.downloadFailed("The network is offline.").message.contains("The network is offline."))
+        XCTAssertTrue(RestoreFailure.saveFailed("x").logDescription.contains("x"))
+        XCTAssertFalse(RestoreFailure.noBackup.message.contains("logged into"))
+    }
 }
 
 /// RM-003: the reading-time estimate's pace (fallback and clamping) and its

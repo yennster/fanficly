@@ -1040,6 +1040,66 @@
           }
         }
       }
+    },
+    "iCloud isn't available. Make sure you're signed in to iCloud and iCloud Drive is on for Fanficly, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud isn't available. Make sure you're signed in to iCloud and iCloud Drive is on for Fanficly, then try again."
+          }
+        }
+      }
+    },
+    "There's no library backup in iCloud yet. Turn on Sync on the device that has your library, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There's no library backup in iCloud yet. Turn on Sync on the device that has your library, then try again."
+          }
+        }
+      }
+    },
+    "Your backup is still downloading from iCloud. Try again in a minute or two." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your backup is still downloading from iCloud. Try again in a minute or two."
+          }
+        }
+      }
+    },
+    "iCloud couldn't download your backup: %@ Try again later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud couldn't download your backup: %@ Try again later."
+          }
+        }
+      }
+    },
+    "The backup in iCloud couldn't be read. It may be damaged or from a newer version of Fanficly. Update Fanficly and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup in iCloud couldn't be read. It may be damaged or from a newer version of Fanficly. Update Fanficly and try again."
+          }
+        }
+      }
+    },
+    "The backup was read, but your library couldn't be updated. Try again, and if it keeps failing, export your library from Settings and contact support." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup was read, but your library couldn't be updated. Try again, and if it keeps failing, export your library from Settings and contact support."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

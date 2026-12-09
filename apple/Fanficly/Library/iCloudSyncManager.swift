@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftData
 import UIKit
 
@@ -1165,50 +1166,84 @@ final class iCloudSyncManager {
                              backup: await backupInBackground(context: context))
     }
 
-    /// Restores all records from iCloud backup. Returns true if successful.
+    /// How long the Restore button waits for a backup iCloud hasn't put on
+    /// this device yet. A library with saved chapter text is tens of
+    /// megabytes, which can take well over 5 seconds: a Mac whose 52 MB backup
+    /// was still arriving showed Restore Failed.
+    static let restoreDownloadWait: Duration = .seconds(120)
+
+    /// How long the launch auto-sync and Sync Now wait instead: they hold up
+    /// other work, and when the backup isn't here yet the stamp doesn't move,
+    /// so the next launch or Sync Now tries again.
+    static let backgroundDownloadWait: Duration = .seconds(5)
+
+    private static let logger = Logger(subsystem: "io.github.yennster.fanficly", category: "iCloudSync")
+
+    /// Restores all records from the iCloud backup. Returns true if successful.
     @discardableResult
-    func restoreFromiCloud(context: ModelContext) async -> Bool {
+    func restoreFromiCloud(context: ModelContext, downloadWait: Duration = iCloudSyncManager.backgroundDownloadWait) async -> Bool {
+        await restore(context: context, downloadWait: downloadWait) == nil
+    }
+
+    /// Restores all records from the iCloud backup, and says why when it
+    /// couldn't (nil on success). The reason also goes to the unified log,
+    /// since a release build drops `print`.
+    func restore(context: ModelContext, downloadWait: Duration = iCloudSyncManager.restoreDownloadWait) async -> RestoreFailure? {
+        let failure = await attemptRestore(context: context, downloadWait: downloadWait)
+        if let failure {
+            Self.logger.error("Restore from iCloud failed: \(failure.logDescription, privacy: .public)")
+        }
+        return failure
+    }
+
+    private func attemptRestore(context: ModelContext, downloadWait: Duration) async -> RestoreFailure? {
         guard let url = Self.backupURL else {
-            return false
+            return .iCloudUnavailable
         }
         
         let fileManager = FileManager.default
         // Not downloaded yet (an iOS `.icloud` placeholder, or a file under
-        // its real name on newer macOS): start the download and wait up to
-        // 5 seconds, rather than block on a coordinated read of it.
+        // its real name on newer macOS): start the download and wait for it
+        // (up to `downloadWait`), rather than block on a coordinated read of
+        // it. The wait stops early when iCloud reports the download failed.
         if Self.isUndownloaded(url) {
+            // An error left from an earlier attempt doesn't end this one: only
+            // a different error (or one that appears now) stops the wait.
+            let earlierError = Self.downloadError(of: url).map { $0 as NSError }
             do {
                 try fileManager.startDownloadingUbiquitousItem(at: url)
             } catch {
-                print("Failed to download ubiquitous item: \(error)")
-                return false
+                return .downloadFailed(error.localizedDescription)
             }
-            var downloaded = false
-            for _ in 0..<25 {
-                if !Self.isUndownloaded(url), fileManager.fileExists(atPath: url.path) {
-                    downloaded = true
-                    break
+            let clock = ContinuousClock()
+            let deadline = clock.now + downloadWait
+            while Self.isUndownloaded(url) || !fileManager.fileExists(atPath: url.path) {
+                if clock.now >= deadline {
+                    return .stillDownloading
                 }
-                try? await Task.sleep(for: .milliseconds(200))
-            }
-            if !downloaded {
-                print("iCloud backup download timed out")
-                return false
+                do {
+                    try await Task.sleep(for: .milliseconds(250))
+                } catch {
+                    return .stillDownloading
+                }
+                if let error = Self.downloadError(of: url).map({ $0 as NSError }),
+                   error.domain != earlierError?.domain || error.code != earlierError?.code {
+                    return .downloadFailed(error.localizedDescription)
+                }
             }
         }
         
         guard fileManager.fileExists(atPath: url.path) else {
-            return false
+            return .noBackup
         }
         let readDate = lastBackupDate
         
         let backup: LibraryBackup
         switch Self.readBackup(at: url) {
         case .missing:
-            return false
+            return .noBackup
         case .unreadable(let error):
-            print("Failed to restore from iCloud: \(error)")
-            return false
+            return .unreadable(String(describing: error))
         case .backup(let read, _):
             backup = read
         }
@@ -1216,11 +1251,18 @@ final class iCloudSyncManager {
         do {
             try applyBackup(backup, context: context)
             markCloudBackupApplied(date: readDate)
-            return true
+            return nil
         } catch {
-            print("Failed to restore from iCloud: \(error)")
-            return false
+            return .saveFailed(String(describing: error))
         }
+    }
+
+    /// The error iCloud reported downloading the file, if any.
+    nonisolated static func downloadError(of url: URL) -> (any Error)? {
+        var fresh = url
+        fresh.removeAllCachedResourceValues()
+        return (try? fresh.resourceValues(forKeys: [.ubiquitousItemDownloadingErrorKey]))?
+            .ubiquitousItemDownloadingError
     }
 
     /// Merges a backup into the library and saves: the restore's
@@ -1708,6 +1750,52 @@ enum BackupOutcome: Equatable, Sendable {
             String(localized: "The backup in iCloud couldn't be read, so it was left as it is. It may be damaged or from a newer version of Fanficly. Update Fanficly, or use Clear iCloud Data to start a new backup from this device.")
         case .failed(let reason):
             reason
+        }
+    }
+}
+
+/// Why a restore from iCloud didn't bring the backup in.
+enum RestoreFailure: Equatable, Sendable {
+    /// The device isn't signed in to iCloud, or iCloud Drive is off for Fanficly.
+    case iCloudUnavailable
+    /// There's no backup in iCloud.
+    case noBackup
+    /// The backup is still on its way to this device.
+    case stillDownloading
+    /// iCloud couldn't download the backup.
+    case downloadFailed(String)
+    /// The backup couldn't be read or decoded.
+    case unreadable(String)
+    /// The backup was read, but the library couldn't be saved.
+    case saveFailed(String)
+
+    /// What the Restore Failed alert says.
+    var message: String {
+        switch self {
+        case .iCloudUnavailable:
+            String(localized: "iCloud isn't available. Make sure you're signed in to iCloud and iCloud Drive is on for Fanficly, then try again.")
+        case .noBackup:
+            String(localized: "There's no library backup in iCloud yet. Turn on Sync on the device that has your library, then try again.")
+        case .stillDownloading:
+            String(localized: "Your backup is still downloading from iCloud. Try again in a minute or two.")
+        case .downloadFailed(let reason):
+            String(localized: "iCloud couldn't download your backup: \(reason) Try again later.")
+        case .unreadable:
+            String(localized: "The backup in iCloud couldn't be read. It may be damaged or from a newer version of Fanficly. Update Fanficly and try again.")
+        case .saveFailed:
+            String(localized: "The backup was read, but your library couldn't be updated. Try again, and if it keeps failing, export your library from Settings and contact support.")
+        }
+    }
+
+    /// The full reason, for the log.
+    var logDescription: String {
+        switch self {
+        case .iCloudUnavailable: "iCloud unavailable"
+        case .noBackup: "no backup file"
+        case .stillDownloading: "download didn't finish in time"
+        case .downloadFailed(let reason): "download failed: \(reason)"
+        case .unreadable(let reason): "unreadable: \(reason)"
+        case .saveFailed(let reason): "save failed: \(reason)"
         }
     }
 }
