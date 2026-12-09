@@ -139,7 +139,7 @@ Fanficly is not affiliated with AO3 or the Organization for Transformative Works
 
 ## Privacy
 
-We collect nothing. The app talks directly to AO3 from your device. Your AO3 username and AO3's sign-in cookies live in the Keychain; your password is never stored. Reader profiles, last-read progress and reading days sync through your own iCloud, and the library backup does too if you turn it on. To erase everything, log out, clear the iCloud backup in Settings, then delete the app. See [PRIVACY.md](../PRIVACY.md).
+We collect nothing. The app talks directly to AO3 from your device. Your AO3 username and AO3's sign-in cookies live in the Keychain; your password is never stored. Reader profiles, last-read progress and reading days sync through your own iCloud, and the library backup does too if you turn it on. To erase everything, log out, clear the iCloud backup in Settings, then delete the app. See the [privacy policy](https://fanficly.app/privacy).
 
 ## Contributing
 

@@ -55,6 +55,24 @@ full-size PNGs.
 Copy on the page follows the App Store and Microsoft Store listings. Don't add
 features the apps don't have.
 
+## Privacy, accessibility and support pages
+
+| Page | Built from | Linked from |
+| --- | --- | --- |
+| `/privacy` (`privacy.html`) | `PRIVACY.md` | App Store privacy policy URL, Settings → Privacy in the Apple app |
+| `/privacy/windows` (`privacy/windows.html`) | `windows/PRIVACY.md` | Microsoft Store privacy policy URL |
+| `/accessibility` (`accessibility.html`) | `apple/ACCESSIBILITY.md` | App Store accessibility URL (App Accessibility) |
+| `/accessibility/windows` (`accessibility/windows.html`) | `windows/ACCESSIBILITY.md` | |
+| `/support` (`support.html`) | `SUPPORT.md` | App Store support URL, Microsoft Store support contact |
+
+The Markdown is the source; don't edit these HTML files. After changing one of
+the Markdown files, run `python3 .github/scripts/website-docs.py` from the
+repository root and commit what it rewrites. The **Website** workflow
+(`website.yml`) fails while a page is stale. Links between the files become
+links between the pages; other repository links go to GitHub. The script knows
+only the Markdown these files use and stops on anything else (a table, a code
+block), so keep them to headings, paragraphs, lists, emphasis, code and links.
+
 ## Search and answer engines
 
 `index.html` carries the title, description, Open Graph tags and JSON-LD

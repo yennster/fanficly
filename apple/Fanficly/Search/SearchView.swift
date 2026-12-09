@@ -131,6 +131,8 @@ struct SearchView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Remove filter: \(chip.label)")
+                        // Voice Control: the chip shows only the filter, so its text works too.
+                        .accessibilityInputLabels([chip.label, "Remove \(chip.label)", "Remove filter \(chip.label)"])
                         .accessibilityHint(hasSearched ? "Removes this filter and searches again." : "Removes this filter.")
                     }
                 }
@@ -167,6 +169,7 @@ struct SearchView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search text")
+                .accessibilityInputLabels(["Clear search text", "Clear text"])
             }
         }
         .padding(.horizontal, 10)
@@ -198,6 +201,7 @@ struct SearchView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Filters")
+        .accessibilityInputLabels(["Filters", "Filter"])
         .accessibilityValue(count > 0 ? "\(count) active" : "None")
         .help("Filters")
     }
@@ -219,6 +223,7 @@ struct SearchView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Add filter: \(candidate.suggestion.label)")
+                    .accessibilityInputLabels([candidate.suggestion.label, "Add \(candidate.suggestion.label)"])
                 }
             }
             .padding(.horizontal, 2)
@@ -252,6 +257,9 @@ struct SearchView: View {
                 .font(.subheadline)
             }
             .accessibilityLabel("Sort by")
+            // It shows the sort it's on; "Sort by <it>" rather than the bare
+            // name, which can match a sidebar tab (Bookmarks).
+            .accessibilityInputLabels(["Sort by", "Sort", "Sort by \(active.sortColumn.displayName)"])
             .accessibilityValue(active.sortColumn.displayName)
 
             Button {
@@ -267,6 +275,7 @@ struct SearchView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Sort direction")
+            .accessibilityInputLabels(["Sort direction", "Direction", active.sortDirection.displayName])
             .accessibilityValue(active.sortDirection.displayName)
         }
     }
@@ -310,6 +319,7 @@ struct SearchView: View {
             Image(systemName: "bookmark")
         }
         .accessibilityLabel("Saved searches")
+        .accessibilityInputLabels(["Saved searches", "Saved"])
     }
 
     // MARK: - Content

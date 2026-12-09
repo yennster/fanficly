@@ -19,6 +19,9 @@ struct CommentsView: View {
     @State private var comments: [AO3Comment] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
+    /// AO3 answered 404: the work (or chapter) is gone from AO3, e.g. an
+    /// imported EPUB of a deleted work. A calm state, no Retry or composer.
+    @State private var isGoneFromAO3 = false
     /// The last comment page loaded and how many AO3 has, for "Load more".
     @State private var currentPage = 1
     @State private var totalPages = 1
@@ -47,11 +50,19 @@ struct CommentsView: View {
         return "No comments yet"
     }
 
+    /// A multi-chapter work's per-chapter thread, as the title names it.
+    private var isChapterThread: Bool {
+        chapterId != nil && chapterNumber != nil && (totalChapters ?? 1) > 1
+    }
+
     var body: some View {
         NavigationStack {
             Group {
                 if isLoading && comments.isEmpty {
                     VStack { Spacer(); ProgressView("Loading comments…"); Spacer() }
+                } else if isGoneFromAO3 {
+                    ContentUnavailableView(CommentsGone.title, systemImage: "book.closed",
+                        description: Text(CommentsGone.message(chapterScoped: isChapterThread)))
                 } else if let errorMessage, comments.isEmpty {
                     ContentUnavailableView {
                         Label("Couldn't load comments", systemImage: "exclamationmark.triangle")
@@ -93,9 +104,13 @@ struct CommentsView: View {
                     }
                     .disabled(isLoading)
                     .accessibilityLabel("Refresh comments")
+                    .accessibilityInputLabels(["Refresh comments", "Refresh"])
                 }
             }
-            .safeAreaInset(edge: .bottom) { composer }
+            .safeAreaInset(edge: .bottom) {
+                // Nothing to post to on a page AO3 no longer has.
+                if !isGoneFromAO3 { composer }
+            }
             // Once: coming back from Log In to AO3 keeps the pages loaded.
             .task {
                 guard !didLoad else { return }
@@ -175,6 +190,7 @@ struct CommentsView: View {
                         }
                         .disabled(isPosting || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityLabel("Post comment")
+                        .accessibilityInputLabels(["Post comment", "Post", "Send"])
                     }
                 }
                 .padding(.horizontal, 12)
@@ -193,10 +209,17 @@ struct CommentsView: View {
         defer { isLoading = false }
         do {
             let page = try await client.fetchComments(workId: workId, chapterId: chapterId, page: 1)
+            isGoneFromAO3 = false
             comments = page.comments
             currentPage = page.currentPage
             totalPages = page.totalPages
+        } catch let error where CommentsGone.matches(error) {
+            comments = []
+            currentPage = 1
+            totalPages = 1
+            isGoneFromAO3 = true
         } catch {
+            // Kept through a failed refresh (offline, say): AO3 said it's gone.
             errorMessage = error.localizedDescription
         }
     }

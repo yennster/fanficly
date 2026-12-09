@@ -12,7 +12,8 @@ import UIKit
 /// same place on screen. It lets go when the reader's own window changes size
 /// (rotation, a fold or unfold, a split-view or Mac window resize) or `layout`
 /// changes (the narration bar coming or going), and the content lays out for
-/// the new area.
+/// the new area. After a resize with the controls hidden it follows the area
+/// until they come back, as the first layout can still be the old one.
 ///
 /// With `sidebarClosed` (RootView closes the split view's sidebar for full
 /// screen, as Apple Books shows only the page), the held frame takes the
@@ -28,6 +29,12 @@ import UIKit
 /// going doesn't move it. Page-by-page measures its pages for the taller area
 /// and re-paginates keeping the page's first words (PageAreaTracker).
 ///
+/// With `fillsBottom` (page-by-page with Page number in full screen off),
+/// the page footer goes too while the controls are hidden, and the held frame
+/// reaches down to where the area now ends (`filledBottom`), so the text runs
+/// to the bottom of the screen instead of stopping above an empty band. It
+/// follows the live area's foot, which nothing but the footer moves.
+///
 /// Showing the controls brings the status bar back a layout pass or two after
 /// `hidden` turns false, so the hold lasts until the area is the controls-up
 /// one again (or `releaseTimeout` passes), or the page would slide.
@@ -38,6 +45,9 @@ struct HoldStillWhileHidden: ViewModifier {
     /// Whether the content takes the controls' room at the top while they're
     /// hidden (see above).
     var fillsTop: Bool = false
+    /// Whether the content takes the page footer's room at the bottom while
+    /// the controls are hidden (see above).
+    var fillsBottom: Bool = false
     /// Whether RootView closed the sidebar for full screen (see above).
     var sidebarClosed: Bool = false
 
@@ -51,6 +61,9 @@ struct HoldStillWhileHidden: ViewModifier {
     @State private var releaseID = UUID()
     /// The x and width the sidebar's closing gave the held frame.
     @State private var widened: (x: CGFloat, width: CGFloat)?
+    /// True from the window changing size with the controls hidden until
+    /// they come back: the held frame follows the area meanwhile.
+    @State private var followsArea = false
 
     private struct Snapshot: Equatable {
         var frame: CGRect
@@ -77,7 +90,7 @@ struct HoldStillWhileHidden: ViewModifier {
     func body(content: Content) -> some View {
         GeometryReader { geo in
             let live = geo.frame(in: .global)
-            let held = heldFrame(window: window.size)
+            let held = heldFrame(window: window.size, live: live)
             let _ = (window.lastLive = live)
             content
                 .frame(width: held?.width ?? geo.size.width, height: held?.height ?? geo.size.height)
@@ -85,6 +98,17 @@ struct HoldStillWhileHidden: ViewModifier {
                         y: held.map { $0.minY - live.minY } ?? 0)
                 .background(HostWindowFinder(window: window))
                 .onChange(of: live, initial: true) { _, frame in
+                    // After the window changed size with the controls
+                    // hidden, the first layout can still report the old
+                    // area (an iPhone Duo unfolding: the outer screen's
+                    // frame in the inner screen's window), so the hold
+                    // follows the area until the controls come back rather
+                    // than keep that frame, where the page would stop short
+                    // and the rest of the screen ignore taps (#446).
+                    if hidden, followsArea {
+                        record(frame)
+                        return
+                    }
                     // Same window, wider by a sidebar: it closed. (A new
                     // window size is a rotation or a fold, recorded below.)
                     // RootView also flags a sidebar that wasn't showing (an
@@ -97,22 +121,29 @@ struct HoldStillWhileHidden: ViewModifier {
                         widened = (frame.minX, frame.width)
                         return
                     }
-                    if releasing, let shown, !Self.same(frame, shown.frame) { return }
+                    // With fillsBottom, a frame recorded while hidden (a
+                    // rotation) ends lower than the area with the footer
+                    // back, so only its top and sides must match.
+                    if releasing, let shown,
+                       !Self.same(frame, shown.frame, ignoringHeight: fillsBottom) { return }
                     releasing = false
                     if !hidden {
                         record(frame)
-                    } else if let shown, abs(shown.window.width - window.size.width) >= 1
+                    } else if let shown, shown.window != .zero,
+                              abs(shown.window.width - window.size.width) >= 1
                                 || abs(shown.window.height - window.size.height) >= 1 {
                         // The window changed size with the controls hidden (a
                         // rotation, a fold): hold the new area, so the top
                         // still fills (fillsTop) rather than leaving the band.
                         record(frame)
+                        followsArea = true
                     }
                 }
                 .onChange(of: sidebarClosed) { _, closed in
                     if !closed { widened = nil }
                 }
                 .onChange(of: hidden) { _, isHidden in
+                    followsArea = false
                     if !isHidden { widened = nil }
                     guard !isHidden else {
                         if releasing {
@@ -146,7 +177,7 @@ struct HoldStillWhileHidden: ViewModifier {
     }
 
     /// Where to lay the content out instead of where the area is now, if anywhere.
-    private func heldFrame(window size: CGSize) -> CGRect? {
+    private func heldFrame(window size: CGSize, live: CGRect) -> CGRect? {
         guard hidden || releasing, let shown, shown.frame.width > 0, shown.frame.height > 0,
               shown.layout == layout,
               abs(size.width - shown.window.width) < 1, abs(size.height - shown.window.height) < 1
@@ -156,8 +187,17 @@ struct HoldStillWhileHidden: ViewModifier {
             frame.origin.x = widened.x
             frame.size.width = widened.width
         }
-        guard hidden, fillsTop else { return frame }
+        guard hidden else { return frame }
+        if fillsBottom { frame = Self.filledBottom(frame, liveBottom: live.maxY) }
+        guard fillsTop else { return frame }
         return Self.filledTop(frame, windowTop: shown.windowTop)
+    }
+
+    /// `frame` grown downward to `liveBottom` when the area now reaches lower:
+    /// the room the page footer leaves at the bottom. Never shorter.
+    static func filledBottom(_ frame: CGRect, liveBottom: CGFloat) -> CGRect {
+        guard liveBottom > frame.maxY else { return frame }
+        return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: liveBottom - frame.minY)
     }
 
     /// `frame` grown upward to `windowTop` (`minimumTop` at least) when it
@@ -172,9 +212,9 @@ struct HoldStillWhileHidden: ViewModifier {
         shown = Snapshot(frame: frame, window: window.size, layout: layout, windowTop: window.safeTop)
     }
 
-    private static func same(_ a: CGRect, _ b: CGRect) -> Bool {
+    private static func same(_ a: CGRect, _ b: CGRect, ignoringHeight: Bool = false) -> Bool {
         abs(a.minX - b.minX) < 1 && abs(a.minY - b.minY) < 1
-            && abs(a.width - b.width) < 1 && abs(a.height - b.height) < 1
+            && abs(a.width - b.width) < 1 && (ignoringHeight || abs(a.height - b.height) < 1)
     }
 }
 

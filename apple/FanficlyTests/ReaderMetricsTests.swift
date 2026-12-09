@@ -61,6 +61,44 @@ final class ReaderMetricsTests: XCTestCase {
         XCTAssertEqual(p.leading, 20.5)
     }
 
+    /// A page of the unfolded iPhone Duo's spread, 447 pt wide: at Full the
+    /// text keeps the minimum gutter on its outer side only and runs up to
+    /// the spread's gutter, which is blank room already.
+    func test_spreadPage_fullMarginsRunToTheGutter() {
+        let left = ReaderMetrics.textColumnPlacement(containerWidth: 447, widthPercent: 100, fontSize: 18,
+                                                     limitLineLength: true, gutterSide: .trailing)
+        let right = ReaderMetrics.textColumnPlacement(containerWidth: 447, widthPercent: 100, fontSize: 18,
+                                                      limitLineLength: true, gutterSide: .leading)
+        XCTAssertEqual(left.width, 447 - ReaderMetrics.minimumGutter)
+        XCTAssertEqual(right.width, left.width, "both pages paginate at one width")
+        XCTAssertEqual(left.leading, ReaderMetrics.minimumGutter, "the outer side keeps its gutter")
+        XCTAssertEqual(left.leading + left.width, 447, "and the text reaches the spread's gutter")
+        XCTAssertEqual(right.leading, 0)
+        XCTAssertEqual(right.leading + right.width, 447 - ReaderMetrics.minimumGutter)
+    }
+
+    /// Where both sides' margins fit, a spread page's text stays centred,
+    /// as it was before the gutter side gave up its minimum.
+    func test_spreadPage_narrowerMarginsStayCentred() {
+        for side in [HorizontalEdge.leading, .trailing] {
+            let p = ReaderMetrics.textColumnPlacement(containerWidth: 447, widthPercent: 88, fontSize: 18,
+                                                      limitLineLength: true, gutterSide: side)
+            XCTAssertEqual(p.width, 393)
+            XCTAssertEqual(p.leading, 27)
+        }
+    }
+
+    /// Between Wide and Full the text moves toward the gutter rather than
+    /// into the outer side's minimum, and every setting still widens it.
+    func test_spreadPage_everyMarginsSettingChangesTheText() {
+        let widths = [88.0, 92, 96, 100].map {
+            ReaderMetrics.textColumnPlacement(containerWidth: 447, widthPercent: $0, fontSize: 18,
+                                              limitLineLength: true, gutterSide: .trailing)
+        }
+        XCTAssertEqual(Set(widths.map(\.width)).count, widths.count, "\(widths)")
+        for p in widths { XCTAssertGreaterThanOrEqual(p.leading, ReaderMetrics.minimumGutter) }
+    }
+
     func test_ipadAndMac_keepThePercentage() {
         let w = ReaderMetrics.textColumnWidth(containerWidth: 1366, widthPercent: 70, fontSize: 18, limitLineLength: false)
         XCTAssertEqual(w, 956, "1366 × 70%, in whole points")
@@ -195,6 +233,26 @@ final class HiddenControlsFrameTests: XCTestCase {
         // iPhone Duo folded: the bar is a strip at the side, nothing on top.
         let up = CGRect(x: 0, y: 0, width: 434, height: 900)
         XCTAssertEqual(HoldStillWhileHidden.filledTop(up, windowTop: 20), up)
+    }
+
+    func test_withoutThePageNumber_growsDownIntoTheFootersRoom() {
+        // iPhone 17: the page to 790 pt over a 28 pt footer; with Page number
+        // in full screen off the footer goes and the area ends at 818 pt,
+        // above the home indicator.
+        let up = CGRect(x: 0, y: 116, width: 402, height: 674)
+        let filled = HoldStillWhileHidden.filledBottom(up, liveBottom: 818)
+        XCTAssertEqual(filled, CGRect(x: 0, y: 116, width: 402, height: 702))
+        // Both ends: the bar's room at the top and the footer's at the bottom.
+        let both = HoldStillWhileHidden.filledTop(filled, windowTop: 62)
+        XCTAssertEqual(both, CGRect(x: 0, y: 62, width: 402, height: 756))
+    }
+
+    func test_aShorterLiveArea_neverShrinksTheHeldFrame() {
+        // The footer still there (the setting on), or a moment's smaller area:
+        // the held frame keeps its foot.
+        let up = CGRect(x: 0, y: 116, width: 402, height: 674)
+        XCTAssertEqual(HoldStillWhileHidden.filledBottom(up, liveBottom: 790), up)
+        XCTAssertEqual(HoldStillWhileHidden.filledBottom(up, liveBottom: 700), up)
     }
 }
 
@@ -396,7 +454,8 @@ final class ReaderPaginationTests: XCTestCase {
         let percent = spread == nil ? type.widthPercent : ReaderSpread.defaultWidthPercent
         let width = ReaderMetrics.textColumnWidth(containerWidth: spread?.pageWidth ?? device.pageArea.width,
                                                   widthPercent: percent, fontSize: Double(type.fontSize),
-                                                  limitLineLength: device.isPhone)
+                                                  limitLineLength: device.isPhone,
+                                                  gutters: spread == nil ? 2 : 1)
         return Layout(columnWidth: width,
                       viewportHeight: device.pageArea.height - 2 * ReaderView.pageVerticalMargin,
                       pagesOnScreen: spread == nil ? 1 : 2)

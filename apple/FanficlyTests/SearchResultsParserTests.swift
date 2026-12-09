@@ -207,6 +207,77 @@ final class SearchResultsParserTests: XCTestCase {
         XCTAssertEqual(work.totalChapters, 5)
     }
 
+    /// The reader's own bookmarks page: AO3's `_bookmark_user_module` puts
+    /// their notes in `div.user blockquote.userstuff.notes` (paragraphs and
+    /// `<br>`s) and the status symbol says when the bookmark is private.
+    private let bookmarksWithNotesHTML = """
+    <html><body>
+    <ol class="bookmark index group">
+      <li id="bookmark_1" class="bookmark blurb group" role="article">
+        <p class="status" title="12 Bookmarks">
+          <a class="help symbol question modal" href="/help/bookmark-symbols-key.html"><span class="private" title="Private Bookmark"><span class="text">Private Bookmark</span></span></a>
+        </p>
+        <div class="header module">
+          <h4 class="heading"><a href="/works/111">Noted Fic</a> by <a rel="author" href="/users/erin/pseuds/erin">erin</a></h4>
+          <p class="datetime">05 Dec 2026</p>
+        </div>
+        <blockquote class="userstuff summary"><p>The creator's summary.</p></blockquote>
+        <div class="own user module group">
+          <h5 class="byline heading">Bookmarked by <a href="/users/me/pseuds/me/bookmarks">me</a></h5>
+          <p class="datetime">01 Dec 2026</p>
+          <h6 class="landmark heading">Bookmarker's Notes</h6>
+          <blockquote class="userstuff notes">
+            <p>Reread at Christmas.</p>
+            <p>Chapter 3 <em>wrecked</em> me.<br />Bring tissues.</p>
+          </blockquote>
+        </div>
+      </li>
+      <li id="bookmark_2" class="bookmark blurb group" role="article">
+        <p class="status"><a><span class="public" title="Public Bookmark"><span class="text">Public Bookmark</span></span></a></p>
+        <div class="header module">
+          <h4 class="heading"><a href="/works/222">Plain Fic</a> by <a rel="author" href="/users/fay/pseuds/fay">fay</a></h4>
+        </div>
+        <div class="own user module group">
+          <h5 class="byline heading">Bookmarked by <a href="/users/me/pseuds/me/bookmarks">me</a></h5>
+        </div>
+      </li>
+    </ol>
+    </body></html>
+    """
+
+    func test_bookmarksParseReadsTheReadersNotesAndPrivacy() throws {
+        let result = try SearchResultsParser.parse(html: bookmarksWithNotesHTML, blurbSelector: "li.bookmark.blurb")
+        XCTAssertEqual(result.works.map(\.id), [111, 222])
+        let noted = result.works[0]
+        XCTAssertEqual(noted.bookmarkNotes, "Reread at Christmas.\nChapter 3 wrecked me.\nBring tissues.")
+        XCTAssertTrue(noted.isPrivateBookmark)
+        XCTAssertEqual(noted.summary, "The creator's summary.", "the notes must not leak into the summary")
+        let plain = result.works[1]
+        XCTAssertEqual(plain.bookmarkNotes, "")
+        XCTAssertFalse(plain.isPrivateBookmark)
+    }
+
+    func test_bookmarkNotesKeepListsAndLooseText() throws {
+        let html = bookmarksWithNotesHTML.replacingOccurrences(
+            of: "<p>Reread at Christmas.</p>",
+            with: "Favourite bits:<ul><li>the kiss</li><li>chapter 9</li></ul><p>Reread at Christmas.</p>")
+        let work = try SearchResultsParser.parse(html: html, blurbSelector: "li.bookmark.blurb").works[0]
+        XCTAssertEqual(work.bookmarkNotes,
+                       "Favourite bits:\nthe kiss\nchapter 9\nReread at Christmas.\nChapter 3 wrecked me.\nBring tissues.")
+    }
+
+    func test_typedNotesReadAsTheBookmarksPageWould() {
+        XCTAssertEqual(SearchResultsParser.bookmarkNotes(typed: "  Reread at Christmas.\r\n\r\nChapter 3 <em>wrecked</em> me.\n"),
+                       "Reread at Christmas.\nChapter 3 wrecked me.")
+        XCTAssertEqual(SearchResultsParser.bookmarkNotes(typed: "   "), "")
+    }
+
+    func test_searchBlurbsHaveNoBookmarkNotes() throws {
+        let result = try SearchResultsParser.parse(html: bookmarksHTML, blurbSelector: "li.bookmark.blurb")
+        XCTAssertEqual(result.works.first?.bookmarkNotes, "")
+        XCTAssertEqual(result.works.first?.isPrivateBookmark, false)
+    }
+
     // MARK: - Readings page (Marked for Later)
 
     /// Markup from AO3's readings templates (otwarchive

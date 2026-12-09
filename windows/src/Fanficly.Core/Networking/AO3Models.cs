@@ -41,6 +41,11 @@ public sealed record AO3WorkSummary
     /// <summary>Each series the work is part of, as its work page lists them.
     /// Empty from listings, whose blurbs don't say which part a work is.</summary>
     public IReadOnlyList<AO3SeriesPart> Series { get; init; } = [];
+    /// <summary>The signed-in reader's own notes on their bookmark of this work, from
+    /// their Bookmarks page (<c>div.user blockquote.notes</c>). Empty everywhere else.</summary>
+    public string BookmarkNotes { get; init; } = "";
+    /// <summary>The bookmark is private (only the reader sees it), from the same page.</summary>
+    public bool IsPrivateBookmark { get; init; }
 
     public bool Equals(AO3WorkSummary? other) =>
         other is not null &&
@@ -53,7 +58,8 @@ public sealed record AO3WorkSummary
         ChapterCount == other.ChapterCount && TotalChapters == other.TotalChapters &&
         Language == other.Language && Kudos == other.Kudos && Hits == other.Hits &&
         IsComplete == other.IsComplete && UpdatedAt == other.UpdatedAt &&
-        Series.SequenceEqual(other.Series);
+        Series.SequenceEqual(other.Series) &&
+        BookmarkNotes == other.BookmarkNotes && IsPrivateBookmark == other.IsPrivateBookmark;
 
     public override int GetHashCode() => HashCode.Combine(Id, Title, Author, WordCount, ChapterCount, UpdatedAt);
 }

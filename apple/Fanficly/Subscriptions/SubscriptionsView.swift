@@ -374,6 +374,7 @@ struct SubscriptionsView: View {
                     .disabled(isBusy)
                     .keyboardShortcut(KeyboardShortcut.phoneOnly("r"))
                     .accessibilityLabel("Refresh subscriptions")
+                    .accessibilityInputLabels(["Refresh subscriptions", "Refresh"])
                 }
             }
         }
@@ -580,6 +581,8 @@ struct BookmarksView: View {
     @State private var paging = LoadMoreState()
     /// The last load failed because the AO3 session expired (#131).
     @State private var sessionExpired = false
+    /// The bookmark whose note is being written (Add Note / Edit Note).
+    @State private var editingNote: AO3WorkSummary?
 
     private var visibleWorks: [AO3WorkSummary] {
         ContentFilter.apply(works, hiddenIds: HiddenWorkStore.ids(hiddenWorks), filterMature: filterMature)
@@ -620,7 +623,23 @@ struct BookmarksView: View {
             } else {
                 List {
                     ForEach(visibleWorks) { work in
-                        NavigationLink(value: work) { WorkRow(work: work, badge: badges[work.id]) }
+                        NavigationLink(value: work) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                WorkRow(work: work, badge: badges[work.id])
+                                BookmarkNoteView(work: work)
+                            }
+                        }
+                            .contextMenu {
+                                Button { editingNote = work } label: {
+                                    Label(BookmarkNoteView.actionTitle(for: work), systemImage: "square.and.pencil")
+                                }
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button { editingNote = work } label: {
+                                    Label(BookmarkNoteView.actionTitle(for: work), systemImage: "square.and.pencil")
+                                }
+                                .tint(.accentColor)
+                            }
                             // After a failure, the footer's Try Again loads on.
                             .onAppear {
                                 if work.id == visibleWorks.last?.id, paging.error == nil {
@@ -639,6 +658,17 @@ struct BookmarksView: View {
         .navigationTitle("Bookmarks")
         .navigationBarTitleDisplayMode(.large)
         .workAndAuthorDestinations()
+        .sheet(item: $editingNote) { work in
+            AO3BookmarkSheet(workId: work.id, workTitle: work.title)
+        }
+        // A bookmark saved here or from a work's page: show its note now,
+        // without refetching the list.
+        .onReceive(NotificationCenter.default.publisher(for: .ao3BookmarkSaved)) { note in
+            guard let saved = note.object as? AO3BookmarkSaved,
+                  let index = works.firstIndex(where: { $0.id == saved.workId }) else { return }
+            works[index].bookmarkNotes = saved.notes
+            works[index].isPrivateBookmark = saved.isPrivate
+        }
         .toolbar {
             if auth.username != nil {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -650,6 +680,7 @@ struct BookmarksView: View {
                     .disabled(isLoading)
                     .keyboardShortcut(KeyboardShortcut.phoneOnly("r"))
                     .accessibilityLabel("Refresh bookmarks")
+                    .accessibilityInputLabels(["Refresh bookmarks", "Refresh"])
                 }
             }
         }
@@ -752,6 +783,52 @@ struct BookmarksView: View {
             UIAccessibility.post(notification: .announcement, argument: message)
             return false
         }
+    }
+}
+
+/// The reader's own note on a Bookmarks row, and a Private label for a
+/// private bookmark. Shows nothing for a public bookmark without notes.
+struct BookmarkNoteView: View {
+    let work: AO3WorkSummary
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The row action that writes or changes the note.
+    static func actionTitle(for work: AO3WorkSummary) -> String {
+        work.bookmarkNotes.isEmpty ? "Add Note" : "Edit Note"
+    }
+
+    var body: some View {
+        if !work.bookmarkNotes.isEmpty || work.isPrivateBookmark {
+            VStack(alignment: .leading, spacing: 4) {
+                if work.isPrivateBookmark {
+                    Label("Private bookmark", systemImage: "lock.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if !work.bookmarkNotes.isEmpty {
+                    Label {
+                        Text(work.bookmarkNotes)
+                            .font(.callout)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 6)
+                            .multilineTextAlignment(.leading)
+                    } icon: {
+                        Image(systemName: "note.text").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityText)
+        }
+    }
+
+    private var accessibilityText: String {
+        var parts: [String] = []
+        if work.isPrivateBookmark { parts.append("Private bookmark") }
+        if !work.bookmarkNotes.isEmpty { parts.append("Your note: \(work.bookmarkNotes)") }
+        return parts.joined(separator: ". ")
     }
 }
 
@@ -916,6 +993,7 @@ struct ReadingListView: View {
                     .disabled(isLoading)
                     .keyboardShortcut(KeyboardShortcut.phoneOnly("r"))
                     .accessibilityLabel("Refresh \(list.title)")
+                    .accessibilityInputLabels(["Refresh \(list.title)", "Refresh"])
                 }
             }
         }

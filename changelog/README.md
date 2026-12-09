@@ -32,6 +32,7 @@ Add it at the top of `releases`, in the PR that bumps the version or one before 
 
 - **Short and by theme.** Three to five themes per app, each a few words of title and one
   line. Group the release's changes; don't list every pull request.
+- **Only what readers notice.** A theme is a feature or change someone using the app would see. Leave out fixes and internals they never would (logging, sync and sign-in plumbing, privacy hardening of logs, "steadier" catch-alls).
 - **`platforms`** (`"apple"`, `"windows"`) on a theme shows it only in those apps; on a
   release, it applies to every theme that names none. Without either, a theme shows
   everywhere. An app shows a release only when at least one theme is for it.

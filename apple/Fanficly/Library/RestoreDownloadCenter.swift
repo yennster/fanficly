@@ -135,7 +135,11 @@ final class RestoreDownloadCenter {
         guard !ids.isEmpty, downloadTask == nil else { return }
         proposedIds = nil
         lastProposal = []
-        start(ids: ids, kind: .restore, signedIn: signedIn) { id in _ = try await client.downloadEPUB(workId: id) }
+        // A work gone from AO3 since isn't a failure: its restored text is
+        // the offline copy.
+        start(ids: ids, kind: .restore, signedIn: signedIn) { id in
+            try await WorkPersistence.downloadEPUBIfOnAO3(workId: id, client: client)
+        }
     }
 
     // MARK: - Folder "Download All"
