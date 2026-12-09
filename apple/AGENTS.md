@@ -818,6 +818,18 @@ see the end-of-content anchor rule under "Things to know about AO3" (reading
 position bullet) — without it, finished works stalled around 81% and never
 counted as read.
 
+**Settings → Reading Stats** ("Keep reading stats", `ReadingStatsSetting`,
+`reading.stats.enabled`, on unless turned off, per device and not in the
+backup) turns the feature off without deleting anything: `ReadingStatsStore.record`
+records nothing (and returns false, so no rating-prompt cue), the backfill waits
+unflagged, and the Stats tab (`SidebarItem.shown`, the Go menu's ⌘9) and the
+Library's stats strip are hidden; a stored or linked `stats` tab opens Library.
+Rows already recorded stay, still sync and restore, and show again once it's back
+on. The streak pauses with it: `RootView` mirrors the setting into the app
+group (`StreakStore.setPaused`, `streak.paused`), `recordReadingEvent` records no
+day while paused, and the streak widget shows "Paused" without the week's dots;
+the days already recorded stay. The reading-time estimates keep working.
+
 The Library list shows a compact `LibraryStatsStrip` (stories/time/streak) atop
 the list that taps through to the Stats tab (by setting `app.selectedTabRaw`).
 The Stats screen's toolbar Share button renders `WrapShareCard` (a portrait

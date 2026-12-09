@@ -183,6 +183,14 @@ public sealed partial class MainWindow : Window
             if (item == SidebarItem.Settings) _nav.FooterMenuItems.Add(navItem);
             else _nav.MenuItems.Add(navItem);
         }
+        // Settings → Reading Stats hides the Stats tab while it's off.
+        UpdateStatsTab();
+        KeyValueStores.Default.Changed += key =>
+        {
+            if (key != ReadingStatsSetting.Key) return;
+            if (DispatcherQueue.HasThreadAccess) UpdateStatsTab();
+            else DispatcherQueue.TryEnqueue(UpdateStatsTab);
+        };
         // In a narrow window the sidebar folds away and its menu button moves
         // into the title bar (as in Windows' own apps), so it never sits over
         // the screen header.
@@ -276,6 +284,9 @@ public sealed partial class MainWindow : Window
     /// <summary>Shows a tab, clearing anything pushed on it.</summary>
     public void Select(SidebarItem item)
     {
+        // A hidden tab (Stats, with Reading Stats off) opens Library instead:
+        // a stored tab, -tab stats or a link can still name it.
+        if (!item.IsShown()) item = SidebarItem.Library;
         SelectedItem = item;
         // UI tests read the open tab here: the sidebar items aren't in the
         // automation tree while the sidebar is folded into its menu button.
@@ -286,6 +297,17 @@ public sealed partial class MainWindow : Window
         _suppressSelection = false;
         ShowRoot(item);
         if (_nav.DisplayMode == NavigationViewDisplayMode.Minimal) _nav.IsPaneOpen = false;
+    }
+
+    /// <summary>Shows or hides the Stats tab for Settings → Reading Stats,
+    /// leaving it for Library if it's open as it goes.</summary>
+    private void UpdateStatsTab()
+    {
+        var shown = SidebarItem.Stats.IsShown();
+        // The streak pauses with the stats (the widget reads this mirror).
+        StreakStore.SetPaused(!shown);
+        _navItems[SidebarItem.Stats].Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        if (!shown && SelectedItem == SidebarItem.Stats) Select(SidebarItem.Library);
     }
 
     private void ShowRoot(SidebarItem item)
@@ -575,7 +597,8 @@ public sealed partial class MainWindow : Window
         foreach (var item in SidebarItems.All)
         {
             if (item.Shortcut() is not { } shortcut) continue;
-            Add(shortcut.Key, shortcut.Modifiers, () => Select(item));
+            // Ctrl+9 does nothing while the Stats tab is hidden (Reading Stats off).
+            Add(shortcut.Key, shortcut.Modifiers, () => { if (item.IsShown()) Select(item); });
         }
         // As on the Mac: Ctrl with the Plus key (VK_OEM_PLUS, = on US layouts),
         // the Minus key or the number pad's changes the reader's text size

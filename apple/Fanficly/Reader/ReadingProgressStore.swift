@@ -524,6 +524,19 @@ extension View {
     func readingSpeedFromStats() -> some View { modifier(ReadingSpeedProvider()) }
 }
 
+/// Settings → Reading Stats: whether the app keeps reading stats. On unless
+/// the reader turns it off. Off, nothing new is recorded, the Stats tab and
+/// the Library's stats strip are hidden, and the backfill waits. What's
+/// already recorded stays (and stays in the iCloud backup), so turning it
+/// back on shows it again. Per device, like the other Settings toggles.
+enum ReadingStatsSetting {
+    static let storageKey = "reading.stats.enabled"
+
+    static func isEnabled(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: storageKey) as? Bool ?? true
+    }
+}
+
 @MainActor
 enum ReadingStatsStore {
     /// Record `seconds` of active reading for a work, creating or updating its
@@ -533,12 +546,16 @@ enum ReadingStatsStore {
     /// untouched so a later read that happens to lack metadata can't wipe it.
     /// Returns true when this call is what finished the story (it wasn't
     /// finished before, it is now) — the cue for the rating prompt.
+    /// With Reading Stats turned off in Settings it records nothing and
+    /// returns false.
     @discardableResult
     static func record(ao3Id: Int, title: String, author: String,
                        fandoms: [String], categories: [String], relationships: [String],
                        rating: String, wordCount: Int, seconds: Double,
                        progress: Double = 0, isComplete: Bool = false,
-                       date: Date = .now, in context: ModelContext) -> Bool {
+                       date: Date = .now, in context: ModelContext,
+                       defaults: UserDefaults = .standard) -> Bool {
+        guard ReadingStatsSetting.isEnabled(defaults) else { return false }
         guard seconds.isFinite, seconds >= 0 else { return false }
         let justFinished: Bool
         // Progress only ever advances — the furthest the reader has reached.
@@ -639,6 +656,9 @@ enum ReadingStatsBackfill {
     /// no-op after the first successful pass.
     static func runIfNeeded(in context: ModelContext, defaults: UserDefaults = .standard) {
         guard !defaults.bool(forKey: backfilledKey) else { return }
+        // Reading Stats turned off: wait, unflagged, so it runs once they're
+        // back on.
+        guard ReadingStatsSetting.isEnabled(defaults) else { return }
         backfill(in: context)
         defaults.set(true, forKey: backfilledKey)
     }
