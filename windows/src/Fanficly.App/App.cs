@@ -30,6 +30,7 @@ public sealed partial class App : Application, IXamlMetadataProvider
     {
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         Theme.InstallAccent(Resources);
+        Theme.InstallControlAccentBrushes(Resources);
 
         AppHost.Initialize();
         // The stored app color (#271), installed before any control exists.

@@ -15,13 +15,17 @@ namespace Fanficly.App.Views.Settings;
 /// Settings → Appearance → App color &amp; icon (#271; the Swift
 /// <c>AppearanceSettingsView</c>): the color swatches, a live preview of the
 /// accent on real controls, and the window icon. Picking a color that isn't the
-/// icon's offers to switch the icon too; the two stay separate choices.
+/// icon's offers to switch the icon too; the two stay separate choices. The
+/// offer is an InfoBar under the swatches, not a dialog (Apple's alert), since
+/// the arrow keys move a RadioButtons selection one color at a time.
 /// </summary>
 public sealed class ColorThemeScreen : Screen
 {
     private readonly Dictionary<ColorTheme, SolidColorBrush> _swatches = [];
     private RadioButtons? _colors;
     private RadioButtons? _icons;
+    private InfoBar? _offer;
+    private Reader.RegionGrid? _preview;
     private bool _updating;
     private bool _appearing;
 
@@ -32,18 +36,32 @@ public sealed class ColorThemeScreen : Screen
         foreach (var theme in ColorThemes.All) _swatches[theme] = new SolidColorBrush();
         UpdateSwatches();
 
-        _colors = Choices("App color", "settings.colorTheme", ColorThemeSettings.Color, theme =>
+        _colors = Choices("App color", "settings.colorTheme", ColorThemeSettings.Color, theme => theme.Title(), theme =>
         {
             var dot = new Ellipse { Width = 20, Height = 20, Fill = _swatches[theme] }.A11yHidden();
             return SwatchLabel(dot, theme.Title());
         }, OnColorPicked);
 
-        var page = UI.UI.VStack(18,
-            UI.UI.Section("Color", [_colors],
-                footer: "The color of buttons, links, switches and tags across the app. Stories keep their own page theme."),
-            UI.UI.Section("Preview", [Preview()]));
+        _offer = new InfoBar
+        {
+            Severity = InfoBarSeverity.Informational,
+            IsClosable = true,
+            IsOpen = false,
+            Margin = new Thickness(0, 4, 0, 0),
+        };
+        AutomationProperties.SetAutomationId(_offer, "settings.colorTheme.offer");
+        _preview = new Reader.RegionGrid("settings.colorTheme.preview");
+        _preview.Children.Add(PreviewControls());
+        UpdatePreviewName();
 
-        _icons = Choices("App icon", "settings.iconTheme", ColorThemeSettings.Icon, theme =>
+        var page = UI.UI.VStack(18,
+            UI.UI.VStack(0,
+                UI.UI.Section("Color", [_colors],
+                    footer: "The color of buttons, links, switches and tags across the app. Stories keep their own page theme."),
+                _offer),
+            UI.UI.Section("Preview", [_preview]));
+
+        _icons = Choices("App icon", "settings.iconTheme", ColorThemeSettings.Icon, theme => $"{theme.Title()} icon", theme =>
         {
             var picture = new Image
             {
@@ -54,7 +72,7 @@ public sealed class ColorThemeScreen : Screen
             return SwatchLabel(picture, theme.Title());
         }, OnIconPicked);
         page.Children.Add(UI.UI.Section("App icon", [_icons],
-            footer: "Changes the icon in the title bar, in Alt+Tab and on the taskbar while Fanficly is open. "
+            footer: "Changes Fanficly's window icon: the title bar, Alt+Tab and, where Windows allows, its taskbar button while open. "
                 + "Start, a pinned taskbar icon and the Microsoft Store keep the purple icon: Windows doesn't let apps change those."));
 
         return SettingsKit.Page(page, "settings.colorTheme.page");
@@ -95,19 +113,19 @@ public sealed class ColorThemeScreen : Screen
     }
 
     private RadioButtons Choices(string accessibleName, string automationId, ColorTheme selected,
-                                 Func<ColorTheme, UIElement> content, Action<ColorTheme> onPicked)
+                                 Func<ColorTheme, string> name, Func<ColorTheme, UIElement> content, Action<ColorTheme> onPicked)
     {
         var radios = new RadioButtons { MaxColumns = 2, Margin = new Thickness(14, 6, 14, 10) };
         foreach (var theme in ColorThemes.All)
         {
             var rb = new RadioButton { Content = content(theme), Tag = theme.RawValue(), MinWidth = 150 };
-            AutomationProperties.SetName(rb, theme.Title());
+            AutomationProperties.SetName(rb, name(theme));
             AutomationProperties.SetAutomationId(rb, $"{automationId}.{theme.RawValue()}");
             radios.Items.Add(rb);
         }
         radios.SelectedIndex = IndexOf(selected);
         AutomationProperties.SetName(radios, accessibleName);
-        AutomationProperties.SetAutomationId(radios, automationId);
+        AutomationProperties.SetAutomationId(radios, $"{automationId}.list");
         radios.SelectionChanged += (_, _) =>
         {
             if (_updating || radios.SelectedItem is not RadioButton { Tag: string raw }) return;
@@ -122,20 +140,42 @@ public sealed class ColorThemeScreen : Screen
     {
         if (theme == ColorThemeSettings.Color) return;
         ColorThemeSettings.SetColor(theme);
+        UpdatePreviewName();
         MainWindow.Current?.Announce($"App color: {theme.Title()}");
-        if (theme != ColorThemeSettings.Icon) _ = OfferMatchingIconAsync(theme);
+        UpdateOffer();
     }
 
-    private async Task OfferMatchingIconAsync(ColorTheme theme)
+    /// <summary>"Change the app icon too?" while the color and the icon differ.</summary>
+    private void UpdateOffer()
     {
-        var title = theme.Title();
-        var change = await Dialogs.ConfirmAsync("Change the app icon too?",
-            $"Use the {title} icon to match the new color? You can change the icon on its own below.",
-            $"Use {title} icon", cancel: "Keep current icon");
-        // A later pick may have replaced this one while the dialog waited.
-        if (!change || ColorThemeSettings.Color != theme) return;
-        ColorThemeSettings.SetIcon(theme);
-        Select(_icons, theme);
+        if (_offer is null) return;
+        var color = ColorThemeSettings.Color;
+        if (color == ColorThemeSettings.Icon)
+        {
+            _offer.IsOpen = false;
+            return;
+        }
+        var title = color.Title();
+        var use = new Button { Content = $"Use {title} icon" };
+        AutomationProperties.SetAutomationId(use, "settings.colorTheme.offer.use");
+        use.Click += (_, _) =>
+        {
+            ColorThemeSettings.SetIcon(color);
+            Select(_icons, color);
+            _offer.IsOpen = false;
+            MainWindow.Current?.Announce($"App icon: {title}");
+        };
+        _offer.Title = "Change the app icon too?";
+        _offer.Message = $"The {title} icon matches the new color. The icon is its own choice, below.";
+        _offer.ActionButton = use;
+        _offer.IsOpen = true;
+    }
+
+    private void UpdatePreviewName()
+    {
+        if (_preview is null) return;
+        AutomationProperties.SetName(_preview,
+            $"Preview of {ColorThemeSettings.Color.Title()} on a button, a link, a switch, a progress bar and tags");
     }
 
     private void OnIconPicked(ColorTheme theme)
@@ -143,6 +183,7 @@ public sealed class ColorThemeScreen : Screen
         if (theme == ColorThemeSettings.Icon) return;
         ColorThemeSettings.SetIcon(theme);
         MainWindow.Current?.Announce($"App icon: {theme.Title()}");
+        UpdateOffer();
     }
 
     private void Select(RadioButtons? radios, ColorTheme theme)
@@ -155,7 +196,7 @@ public sealed class ColorThemeScreen : Screen
 
     /// <summary>The accent on the controls that carry it, not interactive: an
     /// accent button, a link, a switch, a progress bar and tag chips.</summary>
-    private static FrameworkElement Preview()
+    private static FrameworkElement PreviewControls()
     {
         var read = new Button
         {
@@ -180,10 +221,8 @@ public sealed class ColorThemeScreen : Screen
         stack.IsHitTestVisible = false;
         foreach (var control in new Control[] { read, link, toggle }) control.IsTabStop = false;
         foreach (var child in new UIElement[] { controls, progress, chips }) child.A11yHidden();
-        // A plain panel has no automation peer; the region gives Narrator one name for it all.
-        var region = new Reader.RegionGrid("settings.colorTheme.preview",
-            "Preview of the app color on a button, a link, a switch, a progress bar and tags");
-        region.Children.Add(stack);
-        return region;
+        // A plain panel has no automation peer: the RegionGrid around it gives
+        // Narrator one name for it all (UpdatePreviewName).
+        return stack;
     }
 }

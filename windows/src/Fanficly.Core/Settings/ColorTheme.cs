@@ -116,7 +116,7 @@ public static class ColorThemes
     /// <summary>The accent in dark mode, lighter so it reads on a dark background.</summary>
     public static ThemeRgb Dark(this ColorTheme theme) => new(theme switch
     {
-        ColorTheme.Ao3Red => 0xF0625Cu,
+        ColorTheme.Ao3Red => 0xF26D68u,
         ColorTheme.Blue => 0x5C9EFFu,
         ColorTheme.Green => 0x4CC774u,
         ColorTheme.Teal => 0x3CC4C9u,
@@ -151,8 +151,9 @@ public static class ColorThemes
     /// <summary>
     /// The shades WinUI's accent resources take. Purple keeps the exact values
     /// the app has always installed; the others follow the same pattern: the
-    /// light-mode accent is Dark2 (what light-theme controls fill with) and the
-    /// dark-mode accent Light2, with the rest stepped between and beyond them.
+    /// light-mode accent is Dark2 (light-theme accent text), Dark1 a little
+    /// darker for light-theme fills, and the dark-mode accent Light2, with the
+    /// rest stepped between and beyond them.
     /// </summary>
     public static AccentRamp Ramp(this ColorTheme theme)
     {
@@ -168,7 +169,9 @@ public static class ColorThemes
             Light1: light.Mix(dark, 0.65),
             Light2: dark,
             Light3: dark.Mix(white, 0.35),
-            Dark1: light.Mix(dark, 0.15),
+            // Light-theme accent fills (buttons, switches): a little darker than
+            // the accent, so white on them stays at AA when hovered (90 % opacity).
+            Dark1: light.Scaled(0.9),
             Dark2: light,
             Dark3: light.Scaled(0.73),
             OnAccentDark: light.Scaled(0.27));

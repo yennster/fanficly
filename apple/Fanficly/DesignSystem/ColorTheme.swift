@@ -66,7 +66,7 @@ enum ColorTheme: String, CaseIterable, Identifiable, Sendable {
     var darkHex: UInt32 {
         switch self {
         case .purple: 0x8472E6
-        case .ao3Red: 0xF0625C
+        case .ao3Red: 0xF26D68
         case .blue: 0x5C9EFF
         case .green: 0x4CC774
         case .teal: 0x3CC4C9

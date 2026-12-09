@@ -208,8 +208,10 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
     /// <summary>Settings → App color &amp; icon (#271) for review, into
     /// <c>color-themes/&lt;size&gt;</c> (not a folder the docs or Store art read):
     /// purple, then AO3 Red picked (the offer to match the icon, accepted), then
-    /// Teal in dark mode, so the accent is seen to reach the built-in controls
-    /// at once. Demo mode's settings are in memory, so nothing carries over.</summary>
+    /// Teal in dark mode. It also checks the pixels: the preview's built-in switch
+    /// turns red at once, and so does Settings' own switch behind the page, so
+    /// the accent reaches controls on screen and off it without a relaunch.
+    /// Demo mode's settings are in memory, so nothing carries over.</summary>
     [Theory]
     [InlineData("desktop")]
     [InlineData("compact")]
@@ -220,26 +222,34 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         {
             OpenColorThemes(s);
             s.Snap(folder, "1-purple");
+            Assert.False(HasRed(s.ById("settings.colorTheme.preview")), "The purple preview already shows red.");
             Assert.True(s.Tap(4, "settings.colorTheme.ao3Red"), "No AO3 Red swatch.");
-            Assert.True(s.Find(8, "Use AO3 Red icon") is not null, "Picking AO3 Red didn't offer the matching icon.");
+            Assert.True(s.ById("settings.colorTheme.offer.use", 8) is not null, "Picking AO3 Red didn't offer the matching icon.");
             s.Settle(600);
             s.Snap(folder, "2-offer-icon");
-            Assert.True(s.Tap(4, "Use AO3 Red icon"));
+            Assert.True(HasRed(s.ById("settings.colorTheme.preview")), "The preview's controls didn't take AO3 Red.");
+            Assert.True(s.Tap(4, "settings.colorTheme.offer.use"));
             s.Settle(1000);
             var icon = s.ById("settings.iconTheme.ao3Red");
             Assert.True(icon?.Patterns.SelectionItem.PatternOrDefault?.IsSelected.Value == true, "The AO3 Red icon isn't selected.");
             s.Snap(folder, "3-ao3-red");
             s.GoBack();
             Assert.True(s.WaitForHeader("Settings"));
+            s.Settle(800);
             Assert.Contains("AO3 Red", s.ById("settings.colorTheme")?.Name ?? "");
+            // Settings was off screen when the color changed. Its "Show reading
+            // progress" switch is on by default, so its fill is the accent.
+            if (s.ById("settings.showReadingProgress") is { } toggle && !toggle.IsOffscreen)
+                Assert.True(HasRed(toggle), "Settings' own switch kept the old accent.");
+            s.Snap(folder, "4-settings");
         }
         using (var s = AppSession.Launch(FormFactor.Named(size), "-set", "app.theme=dark"))
         {
             OpenColorThemes(s);
             Assert.True(s.Tap(4, "settings.colorTheme.teal"), "No Teal swatch.");
-            Assert.True(s.Tap(8, "Keep current icon"), "Picking Teal didn't offer the matching icon.");
+            Assert.True(s.ById("settings.colorTheme.offer.use", 8) is not null, "Picking Teal didn't offer the matching icon.");
             s.Settle(1000);
-            s.Snap(folder, "4-teal-dark");
+            s.Snap(folder, "5-teal-dark");
         }
 
         static void OpenColorThemes(AppSession s)
@@ -248,6 +258,20 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             Assert.True(s.Tap(5, "settings.colorTheme"), "No App color & icon row in Settings.");
             Assert.True(s.WaitForHeader("App color & icon"), $"The row opened \"{s.HeaderTitle}\".");
             s.Settle(800);
+        }
+
+        // AO3 Red's fills (#990000 and the switch's #890000) and nothing purple or grey.
+        static bool HasRed(FlaUI.Core.AutomationElements.AutomationElement? element)
+        {
+            Assert.NotNull(element);
+            using var bitmap = FlaUI.Core.Capturing.Capture.Element(element!).Bitmap;
+            for (var y = 0; y < bitmap.Height; y += 2)
+                for (var x = 0; x < bitmap.Width; x += 2)
+                {
+                    var p = bitmap.GetPixel(x, y);
+                    if (p.R > 110 && p.G < 50 && p.B < 50) return true;
+                }
+            return false;
         }
     }
 

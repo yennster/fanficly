@@ -80,13 +80,18 @@ public sealed partial class MainWindow : Window
     private bool _suppressSelection;
     private double _zoom = 1;
 
-    /// <summary>The window's own icon (title bar, Alt+Tab, the taskbar button while
-    /// open) in a color theme's colors (#271). Start, the taskbar pin and the Store
-    /// keep the package's purple icon: Windows has no API to change those.</summary>
+    /// <summary>The window's own icon (title bar, Alt+Tab and, where Windows lets
+    /// an app, its taskbar button while open) in a color theme's colors (#271).
+    /// Start, a pinned icon and the Store keep the package's purple icon: Windows
+    /// has no API to change those.</summary>
     public void SetAppIcon(ColorTheme theme)
     {
-        try { AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, theme.IconPath())); }
+        var icon = Path.Combine(AppContext.BaseDirectory, theme.IconPath());
+        try { AppWindow.SetIcon(icon); }
         catch (Exception e) { AppHost.Log($"Window icon failed: {e.Message}"); }
+        // A packaged app's taskbar button shows the package logo unless asked.
+        try { AppWindow.SetTaskbarIcon(icon); }
+        catch (Exception e) { AppHost.Log($"Taskbar icon failed: {e.Message}"); }
         var picture = theme == ColorTheme.Purple
             ? "ms-appx:///Assets/Square44x44Logo.targetsize-32.png"
             : "ms-appx:///" + theme.PreviewPath().Replace('\\', '/');

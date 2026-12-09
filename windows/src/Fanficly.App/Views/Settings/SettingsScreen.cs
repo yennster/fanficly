@@ -344,13 +344,32 @@ public sealed class SettingsScreen : Screen
             automationId: "settings.colorTheme", trailingText: color).A11y($"App color & icon, {color}");
     }
 
+    /// <summary>Shows the color picked meanwhile, in place, so Back can still
+    /// return focus to the row.</summary>
     private void RefreshColorThemeRow()
     {
-        if (_colorThemeRow?.Parent is not Panel parent) return;
-        var index = parent.Children.IndexOf(_colorThemeRow);
-        if (index < 0) return;
-        _colorThemeRow = ColorThemeRow();
-        parent.Children[index] = _colorThemeRow;
+        if (_colorThemeRow is null) return;
+        var color = ColorThemeSettings.Color.Title();
+        if (Descendants(_colorThemeRow).OfType<TextBlock>().LastOrDefault() is not { } trailing || trailing.Text == color) return;
+        trailing.Text = color;
+        _colorThemeRow.A11y($"App color & icon, {color}");
+    }
+
+    /// <summary>The row's own elements, in order (panels and the button's content;
+    /// not inside icons), so the last TextBlock is the trailing value.</summary>
+    private static IEnumerable<UIElement> Descendants(UIElement root)
+    {
+        var children = root switch
+        {
+            Microsoft.UI.Xaml.Controls.ContentControl { Content: UIElement content } => [content],
+            Panel panel => panel.Children,
+            _ => (IEnumerable<UIElement>)[],
+        };
+        foreach (var child in children)
+        {
+            yield return child;
+            foreach (var d in Descendants(child)) yield return d;
+        }
     }
 
     // MARK: - Sync

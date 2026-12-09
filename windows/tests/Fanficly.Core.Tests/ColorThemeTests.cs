@@ -24,6 +24,7 @@ public class ColorThemeTests
     public void RawValues_RoundTrip_AndMatchTheAppleApp()
     {
         Assert.Equal("app.colorTheme", ColorThemes.StorageKey);
+        Assert.Equal("app.iconTheme", ColorThemes.IconStorageKey);
         Assert.Equal(["purple", "ao3Red", "blue", "green", "teal", "rose", "graphite"],
             ColorThemes.All.Select(t => t.RawValue()));
         foreach (var theme in ColorThemes.All)
@@ -36,6 +37,11 @@ public class ColorThemeTests
         var store = new InMemoryKeyValueStore();
         Assert.Equal(ColorTheme.Purple, ColorThemes.FromRaw(store.GetString(ColorThemes.StorageKey)));
         store.SetString(ColorThemes.StorageKey, ColorTheme.Ao3Red.RawValue());
+        Assert.Equal(ColorTheme.Ao3Red, ColorThemes.FromRaw(store.GetString(ColorThemes.StorageKey)));
+        // The icon is its own choice: unset, it stays purple whatever the color.
+        Assert.Equal(ColorTheme.Purple, ColorThemes.FromRaw(store.GetString(ColorThemes.IconStorageKey)));
+        store.SetString(ColorThemes.IconStorageKey, ColorTheme.Teal.RawValue());
+        Assert.Equal(ColorTheme.Teal, ColorThemes.FromRaw(store.GetString(ColorThemes.IconStorageKey)));
         Assert.Equal(ColorTheme.Ao3Red, ColorThemes.FromRaw(store.GetString(ColorThemes.StorageKey)));
     }
 
@@ -81,8 +87,16 @@ public class ColorThemeTests
             // An accent button's text: white on the light accent, the dark
             // ramp's text on the dark accent.
             Assert.True(theme.Ramp().OnAccentDark.ContrastWith(theme.Dark()) >= 4.5, $"{theme} button text, dark");
-            if (theme != ColorTheme.Purple)
+            // White on a light-theme accent fill (WinUI fills with Dark1), at rest
+            // and hovered (90 % opacity over the window's #F3F3F3).
+            var fill = theme.Ramp().Dark1;
+            Assert.True(white.ContrastWith(fill) >= 4.5, $"white on {theme} fill");
+            Assert.True(white.ContrastWith(fill.Mix(new ThemeRgb(0xF3F3F3), 0.1)) >= 4.5, $"white on hovered {theme} fill");
+            if (theme != ColorTheme.Purple) // purple keeps the colors it always had
+            {
                 Assert.True(theme.Dark().ContrastWith(darkRow) >= 4.5, $"{theme} on dark rows");
+                Assert.True(theme.Dark().ContrastWith(new ThemeRgb(0x2C2C2C)) >= 4.5, $"{theme} on a dark card");
+            }
         }
     }
 
