@@ -278,8 +278,8 @@ public sealed class LibraryScreen : Screen
         _emptyHost.Content = null;
         _list.Element.Visibility = Visibility.Visible;
 
-        // Stats strip, when there's anything to show.
-        var stats = Store.All<ReadingStat>();
+        // Stats strip, when there's anything to show and Reading Stats is on.
+        var stats = ReadingStatsSetting.IsEnabled() ? Store.All<ReadingStat>() : [];
         _statsHost.Child = stats.Count == 0
             ? null
             : LibraryStatsStrip.Build(ReadingStatsAggregator.Summarize(stats.Select(s => s.Snapshot), null),

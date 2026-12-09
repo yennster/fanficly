@@ -13,6 +13,14 @@ public static class SidebarItems
 
     public static string Symbol(this SidebarItem item) => item.SystemImage();
 
+    /// <summary>Whether the tab is in the sidebar: every one but Stats while
+    /// Settings → Reading Stats is off (Swift's <c>SidebarItem.shown</c>).</summary>
+    public static bool IsShown(this SidebarItem item) =>
+        item != SidebarItem.Stats || ReadingStatsSetting.IsEnabled();
+
+    /// <summary>The tabs in the sidebar now, in order.</summary>
+    public static SidebarItem[] Shown => All.Where(IsShown).ToArray();
+
     /// <summary>The "Go" menu shortcuts: Ctrl+1…9 in the Mac app's ⌘1…9 order, Ctrl+, for Settings.
     /// Null for tabs past the nine (Marked for Later, AO3 History), which the Mac app also leaves without one.</summary>
     public static (VirtualKey Key, VirtualKeyModifiers Modifiers)? Shortcut(this SidebarItem item) => item switch

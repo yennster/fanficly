@@ -212,7 +212,7 @@ public static class GamepadInput
 
     private static void StepTab(int delta)
     {
-        var all = SidebarItems.All;
+        var all = SidebarItems.Shown;
         var index = Array.IndexOf(all, _window!.SelectedItem);
         _window.Select(all[(index + delta + all.Length) % all.Length]);
         _window.Announce(_window.SelectedItem.Title());
