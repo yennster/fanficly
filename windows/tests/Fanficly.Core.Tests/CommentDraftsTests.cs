@@ -146,4 +146,20 @@ public class CommentDraftsTests
             CommentPostError.Message(AO3Exception.ParseFailed("comment form not found")));
         Assert.Equal("Couldn't post. Something odd.", CommentPostError.Message(new InvalidOperationException("Something odd")));
     }
+
+    /// <summary>A work gone from AO3 (an imported EPUB of a deleted work) gets the
+    /// calm "No longer on AO3" state, not "Couldn't load comments" with Retry.
+    /// Same cases as the Swift app's.</summary>
+    [Fact]
+    public void A404MeansTheWorkIsGoneFromAO3()
+    {
+        Assert.True(CommentsGone.Matches(AO3Exception.Http(404)));
+        Assert.False(CommentsGone.Matches(AO3Exception.Http(500)));
+        Assert.False(CommentsGone.Matches(AO3Exception.Http(403)));
+        Assert.False(CommentsGone.Matches(AO3Exception.RateLimited()));
+        Assert.False(CommentsGone.Matches(AO3Exception.Network("The request timed out.")));
+        Assert.Equal("AO3 doesn't have this work anymore, so there are no comments to show. Your copy still reads here.",
+            CommentsGone.Message(chapterScoped: false));
+        Assert.Contains("this chapter", CommentsGone.Message(chapterScoped: true));
+    }
 }

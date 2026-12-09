@@ -89,3 +89,22 @@ enum CommentPostError {
         return ".!?".contains(last) ? trimmed : trimmed + "."
     }
 }
+
+/// The comments screen's calm state for a work AO3 no longer has, such as one
+/// imported from an EPUB archive after its author deleted it: AO3 answers its
+/// comments page with a 404, which is not an error worth a Retry (the Windows
+/// app's `CommentsGone`, same words).
+enum CommentsGone {
+    static let title = "No longer on AO3"
+
+    /// Whether a comments load failed because AO3 has no such page.
+    static func matches(_ error: Error) -> Bool {
+        if case .http(status: 404)? = error as? AO3Error { return true }
+        return false
+    }
+
+    /// Names the chapter on a chapter's thread, the work on the work's.
+    static func message(chapterScoped: Bool) -> String {
+        "AO3 doesn't have this \(chapterScoped ? "chapter" : "work") anymore, so there are no comments to show. Your copy still reads here."
+    }
+}
