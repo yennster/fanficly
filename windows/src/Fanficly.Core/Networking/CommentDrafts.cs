@@ -121,3 +121,19 @@ public static class CommentPostError
         return trimmed[^1] is '.' or '!' or '?' ? trimmed : trimmed + ".";
     }
 }
+
+/// <summary>The comments screen's calm state for a work AO3 no longer has, such as
+/// one imported from an EPUB archive after its author deleted it: AO3 answers its
+/// comments page with a 404, which is not an error worth a Retry (Swift's
+/// <c>CommentsGone</c>, same words).</summary>
+public static class CommentsGone
+{
+    public const string Title = "No longer on AO3";
+
+    /// <summary>Whether a comments load failed because AO3 has no such page.</summary>
+    public static bool Matches(Exception e) => e is AO3Exception { Kind: AO3ErrorKind.Http, Status: 404 };
+
+    /// <summary>Names the chapter on a chapter's thread, the work on the work's.</summary>
+    public static string Message(bool chapterScoped) =>
+        $"AO3 doesn't have this {(chapterScoped ? "chapter" : "work")} anymore, so there are no comments to show. Your copy still reads here.";
+}

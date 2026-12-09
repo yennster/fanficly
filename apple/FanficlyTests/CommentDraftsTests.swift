@@ -87,4 +87,17 @@ final class CommentDraftsTests: XCTestCase {
         XCTAssertEqual(CommentPostError.sentence("Wow!"), "Wow!")
         XCTAssertEqual(CommentPostError.sentence(" "), "Something went wrong.")
     }
+
+    /// A work gone from AO3 (an imported EPUB of a deleted work) gets the calm
+    /// "No longer on AO3" state, not "Couldn't load comments" with Retry.
+    func test_a404MeansTheWorkIsGoneFromAO3() {
+        XCTAssertTrue(CommentsGone.matches(AO3Error.http(status: 404)))
+        XCTAssertFalse(CommentsGone.matches(AO3Error.http(status: 500)))
+        XCTAssertFalse(CommentsGone.matches(AO3Error.http(status: 403)))
+        XCTAssertFalse(CommentsGone.matches(AO3Error.rateLimited))
+        XCTAssertFalse(CommentsGone.matches(URLError(.notConnectedToInternet)))
+        XCTAssertEqual(CommentsGone.message(chapterScoped: false),
+                       "AO3 doesn't have this work anymore, so there are no comments to show. Your copy still reads here.")
+        XCTAssertTrue(CommentsGone.message(chapterScoped: true).contains("this chapter"))
+    }
 }

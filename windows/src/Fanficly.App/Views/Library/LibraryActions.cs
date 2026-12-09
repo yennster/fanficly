@@ -221,13 +221,17 @@ internal static class LibraryActions
         try
         {
             // Make sure the chapters are stored too, so it reads offline.
+            var fromBackup = false;
             try
             {
-                var payload = await AppHost.Client.FetchWorkAsync(id);
+                // AO3's text, or the synced backup's when AO3 no longer has
+                // the work (one imported from an EPUB on another device).
+                var text = await WorkPersistence.OfflineTextAsync(AppHost.Client, id);
                 if (work.IsInserted)
                 {
-                    WorkPersistence.Upsert(payload, Store);
+                    WorkPersistence.Save(text, work, Store);
                     textSaved = true;
+                    fromBackup = text.BackedUp is not null;
                 }
             }
             catch (Exception e) when (e is not OperationCanceledException && Store.ChaptersOf(work).Count > 0)
@@ -238,12 +242,14 @@ internal static class LibraryActions
                 textSaved = true;
             }
             fetchingEpub = true;
-            await AppHost.Client.DownloadEpubAsync(id);
+            // From the backup, AO3 has no EPUB to give; Export builds one from the text.
+            if (!fromBackup) await WorkPersistence.DownloadEpubIfOnAO3Async(AppHost.Client, id);
             MainWindow.Current?.ShowMessage("Downloaded", title);
         }
         catch (Exception e)
         {
-            MainWindow.Current?.ShowMessage("Download failed", DownloadFailureWording.For(textSaved, fetchingEpub, e.Message),
+            MainWindow.Current?.ShowMessage("Download failed", e is WorkPersistence.GoneFromAO3Exception
+                ? e.Message : DownloadFailureWording.For(textSaved, fetchingEpub, e.Message),
                 InfoBarSeverity.Error);
         }
         finally

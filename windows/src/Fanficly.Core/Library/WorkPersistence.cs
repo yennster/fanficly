@@ -435,6 +435,69 @@ public static class WorkPersistence
         return File.Exists(path) ? path : null;
     }
 
+    // MARK: - Works gone from AO3
+
+    /// <summary>AO3 answered 404: the work was deleted there. A story imported
+    /// from an EPUB (a Google Drive archive, say) keeps its AO3 id after that,
+    /// so it still reads here from its saved text, but AO3 has nothing to give.</summary>
+    public static bool IsGoneFromAO3(Exception e) => e is AO3Exception { Kind: AO3ErrorKind.Http, Status: 404 };
+
+    /// <summary>A download of a work AO3 no longer has, with no copy of its
+    /// text on this PC or in the sync folder's backup.</summary>
+    public sealed class GoneFromAO3Exception() : Exception(
+        "AO3 doesn't have this work anymore, and there's no copy of its text on this PC or in your synced backup.");
+
+    /// <summary>Where a download got a work's chapter text: AO3's current copy
+    /// (<see cref="Payload"/>), or, when AO3 no longer has the work, the text
+    /// another device put in the synced backup (<see cref="BackedUp"/>).</summary>
+    public sealed record OfflineText(AO3WorkPayload? Payload, IReadOnlyList<ChapterBackup>? BackedUp);
+
+    /// <summary>The chapter text for downloading a work: AO3's, or the synced
+    /// backup's when AO3 no longer has the work (<see cref="GoneFromAO3Exception"/>
+    /// when that has none either). Any other failure is AO3's own.</summary>
+    public static async Task<OfflineText> OfflineTextAsync(IAO3Client client, int workId, CancellationToken ct = default)
+    {
+        try
+        {
+            return new OfflineText(await client.FetchWorkAsync(workId, ct), null);
+        }
+        catch (Exception e) when (IsGoneFromAO3(e))
+        {
+            var chapters = LibrarySyncManager.Shared is { } sync ? await sync.BackedUpChaptersAsync(workId, ct) : null;
+            return chapters is null ? throw new GoneFromAO3Exception() : new OfflineText(null, chapters);
+        }
+    }
+
+    /// <summary>Saves <paramref name="text"/> as the work's chapters, and saves.</summary>
+    public static void Save(OfflineText text, Work work, LibraryStore store)
+    {
+        if (text.Payload is { } payload) Upsert(payload, store);
+        else if (text.BackedUp is { } chapters) SaveBackedUpText(chapters, work, store);
+    }
+
+    /// <summary>Saves chapter text from the synced backup as the work's
+    /// chapters, as a restore does, and saves. Like saving AO3's text, it
+    /// undoes an earlier Remove Download on this PC.</summary>
+    public static void SaveBackedUpText(IReadOnlyList<ChapterBackup> chapters, Work work, LibraryStore store)
+    {
+        // The text is new here; a saved EPUB would be older (#173).
+        RemoveSavedEpub(work.Ao3Id);
+        foreach (var ch in work.Chapters.ToList()) store.Delete(ch);
+        foreach (var ch in chapters) store.Insert(new Chapter(work, ch.Index, ch.Title, ch.BodyHtml, ch.AoId));
+        work.ChapterCount = Math.Max(work.ChapterCount, chapters.Count);
+        SyncDeletions.SetDownloadRemoved(LibrarySyncManager.SharedSettings, work.Ao3Id, removed: false);
+        store.TrySave();
+    }
+
+    /// <summary>AO3's EPUB, when AO3 still has the work. One it no longer has
+    /// isn't a failure: the saved text is the offline copy, and Export builds
+    /// an EPUB from it (#173).</summary>
+    public static async Task DownloadEpubIfOnAO3Async(IAO3Client client, int workId, CancellationToken ct = default)
+    {
+        try { await client.DownloadEpubAsync(workId, ct); }
+        catch (Exception e) when (IsGoneFromAO3(e)) { }
+    }
+
     /// <summary>Deletes one work's saved EPUB, if there is one.</summary>
     public static void RemoveSavedEpub(int workId)
     {

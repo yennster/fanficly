@@ -257,6 +257,9 @@ struct SavedWorkReader: View {
         let fetched: AO3WorkPayload
         do {
             fetched = try await client.fetchWork(id: work.ao3Id)
+        } catch let error where WorkPersistence.isGoneFromAO3(error) {
+            saveError = "AO3 doesn't have this work anymore, so there's nothing to update. Your saved copy stays as it is."
+            return
         } catch {
             saveError = "Couldn't get the new chapters from AO3, so the saved copy is unchanged: \(error.localizedDescription)"
             return
@@ -278,7 +281,7 @@ struct SavedWorkReader: View {
                 : "Download updated")
         }
         do {
-            _ = try await client.downloadEPUB(workId: work.ao3Id)
+            try await WorkPersistence.downloadEPUBIfOnAO3(workId: work.ao3Id, client: client)
             isDownloaded = true
         } catch {
             saveError = "The new chapters are saved for offline reading, but the EPUB download failed: \(error.localizedDescription)"
@@ -318,6 +321,21 @@ struct SavedWorkReader: View {
         defer { isLoading = false }
         do {
             payload = try await client.fetchWork(id: work.ao3Id)
+        } catch let error where WorkPersistence.isGoneFromAO3(error) {
+            // Gone from AO3 (deleted after it was imported from an EPUB on
+            // another device): read the text that device put in the iCloud
+            // backup, unless this device's download was removed on purpose.
+            if !WorkPersistence.removedDownloads().contains(work.ao3Id),
+               let chapters = await WorkPersistence.backedUpChapters(workId: work.ao3Id),
+               work.modelContext != nil, !work.isDeleted {
+                WorkPersistence.saveBackedUpText(chapters, to: work, in: context)
+                iCloudSyncManager.shared.queueBackup(context: context)
+                isDownloaded = true
+                return
+            }
+            errorMessage = WorkPersistence.removedDownloads().contains(work.ao3Id)
+                ? "AO3 doesn't have this work anymore, and its download was removed from this device. Choose Download in the More menu to bring its text back from your iCloud backup."
+                : "AO3 doesn't have this work anymore, and its text isn't on this device. If another device has it downloaded, turn on iCloud Sync on both, then choose Download in the More menu."
         } catch {
             errorMessage = "This bookmarked work loads on demand. Connect to the internet to read it, then choose Download in the More menu to keep it on this device."
         }
@@ -338,9 +356,20 @@ struct SavedWorkReader: View {
             iCloudSyncManager.shared.queueBackup(context: context)
         } else if !hasOfflineText {
             do {
-                let fetched = try await client.fetchWork(id: work.ao3Id)
-                _ = WorkPersistence.upsert(payload: fetched, into: context)
+                // AO3's text, or the iCloud backup's when AO3 no longer has
+                // the work (one imported from an EPUB on another device).
+                let text = try await WorkPersistence.offlineText(workId: work.ao3Id, client: client)
+                guard work.modelContext != nil, !work.isDeleted else { return }
+                WorkPersistence.save(text, to: work, in: context)
                 iCloudSyncManager.shared.queueBackup(context: context)
+                if case .backedUp = text {
+                    // AO3 has no EPUB for it; Export builds one from the text.
+                    isDownloaded = true
+                    return
+                }
+            } catch let error as WorkPersistence.GoneFromAO3Error {
+                saveError = error.localizedDescription
+                return
             } catch {
                 saveError = "Couldn't get the story's text from AO3, so nothing was saved: \(error.localizedDescription)"
                 return
@@ -348,7 +377,7 @@ struct SavedWorkReader: View {
         }
         isDownloaded = true
         do {
-            _ = try await client.downloadEPUB(workId: work.ao3Id)
+            try await WorkPersistence.downloadEPUBIfOnAO3(workId: work.ao3Id, client: client)
         } catch {
             saveError = "The text is saved for offline reading, but the EPUB download failed: \(error.localizedDescription)"
         }
