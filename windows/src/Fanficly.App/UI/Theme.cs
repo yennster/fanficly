@@ -1,3 +1,4 @@
+using Fanficly.Core;
 using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
@@ -16,9 +17,18 @@ namespace Fanficly.App.UI;
 /// </summary>
 public static class Theme
 {
-    /// <summary>The brand indigo (the Mac app's AccentColor): light / dark.</summary>
+    /// <summary>The brand indigo (the Mac app's AccentColor): light / dark. The
+    /// default color theme, and what the share card and store art always use.</summary>
     public static readonly Color BrandLight = Color.FromArgb(0xFF, 0x3B, 0x2E, 0x8C);
     public static readonly Color BrandDark = Color.FromArgb(0xFF, 0x84, 0x72, 0xE6);
+
+    /// <summary>The app-wide accent the person picked (Settings → Appearance →
+    /// App color &amp; icon, #271). Purple unless changed; never the reader's page themes.</summary>
+    public static ColorTheme ColorTheme { get; private set; } = ColorThemes.Default;
+
+    /// <summary>The color theme's accent for light / dark backgrounds.</summary>
+    public static Color AccentLight => ToColor(ColorTheme.Light());
+    public static Color AccentDark => ToColor(ColorTheme.Dark());
 
     public static readonly SolidColorBrush TextPrimary = new();
     public static readonly SolidColorBrush TextSecondary = new();
@@ -76,9 +86,10 @@ public static class Theme
             TextPrimary.Color = dark ? Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0xE4, 0, 0, 0);
             TextSecondary.Color = dark ? Color.FromArgb(0xC5, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x9E, 0, 0, 0);
             TextTertiary.Color = dark ? Color.FromArgb(0x8B, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x72, 0, 0, 0);
-            Accent.Color = dark ? BrandDark : BrandLight;
-            AccentSubtle.Color = dark ? Color.FromArgb(0x40, 0x84, 0x72, 0xE6) : Color.FromArgb(0x1F, 0x3B, 0x2E, 0x8C);
-            OnAccent.Color = dark ? Color.FromArgb(0xFF, 0x10, 0x0C, 0x24) : Colors.White;
+            var accent = dark ? AccentDark : AccentLight;
+            Accent.Color = accent;
+            AccentSubtle.Color = Color.FromArgb(dark ? (byte)0x40 : (byte)0x1F, accent.R, accent.G, accent.B);
+            OnAccent.Color = dark ? ToColor(ColorTheme.Ramp().OnAccentDark) : Colors.White;
             CardBackground.Color = dark ? Color.FromArgb(0x0D, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF);
             CardStroke.Color = dark ? Color.FromArgb(0x19, 0, 0, 0) : Color.FromArgb(0x0F, 0, 0, 0);
             Divider.Color = dark ? Color.FromArgb(0x15, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x0F, 0, 0, 0);
@@ -90,18 +101,32 @@ public static class Theme
         Changed?.Invoke();
     }
 
-    /// <summary>Overrides the system accent with the brand indigo so accent
-    /// buttons, toggles, selection and focus visuals all match the Mac app.</summary>
+    /// <summary>Overrides the system accent with the color theme's ramp (the
+    /// brand indigo by default) so accent buttons, toggles, selection and focus
+    /// visuals all match the Mac app.</summary>
     public static void InstallAccent(ResourceDictionary resources)
     {
-        resources["SystemAccentColor"] = Color.FromArgb(0xFF, 0x4B, 0x3B, 0xC0);
-        resources["SystemAccentColorLight1"] = Color.FromArgb(0xFF, 0x63, 0x52, 0xD3);
-        resources["SystemAccentColorLight2"] = BrandDark;
-        resources["SystemAccentColorLight3"] = Color.FromArgb(0xFF, 0xA9, 0x9C, 0xF0);
-        resources["SystemAccentColorDark1"] = Color.FromArgb(0xFF, 0x43, 0x34, 0xA8);
-        resources["SystemAccentColorDark2"] = BrandLight;
-        resources["SystemAccentColorDark3"] = Color.FromArgb(0xFF, 0x2A, 0x20, 0x66);
+        var ramp = ColorTheme.Ramp();
+        resources["SystemAccentColor"] = ToColor(ramp.Base);
+        resources["SystemAccentColorLight1"] = ToColor(ramp.Light1);
+        resources["SystemAccentColorLight2"] = ToColor(ramp.Light2);
+        resources["SystemAccentColorLight3"] = ToColor(ramp.Light3);
+        resources["SystemAccentColorDark1"] = ToColor(ramp.Dark1);
+        resources["SystemAccentColorDark2"] = ToColor(ramp.Dark2);
+        resources["SystemAccentColorDark3"] = ToColor(ramp.Dark3);
     }
+
+    /// <summary>Switches the color theme: the accent ramp in <paramref name="resources"/>
+    /// and our own brushes. Built-in controls pick the new ramp up the next time
+    /// their theme resources resolve (see ColorThemeSettings.Apply).</summary>
+    public static void SetColorTheme(ColorTheme theme, ResourceDictionary resources, bool applyBrushes = true)
+    {
+        ColorTheme = theme;
+        InstallAccent(resources);
+        if (applyBrushes) Apply(Current);
+    }
+
+    private static Color ToColor(ThemeRgb c) => Color.FromArgb(0xFF, c.R, c.G, c.B);
 
     // MARK: - Type ramp (the iOS text styles, on Windows' type ramp)
 

@@ -205,6 +205,52 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Settings → App color &amp; icon (#271) for review, into
+    /// <c>color-themes/&lt;size&gt;</c> (not a folder the docs or Store art read):
+    /// purple, then AO3 Red picked (the offer to match the icon, accepted), then
+    /// Teal in dark mode, so the accent is seen to reach the built-in controls
+    /// at once. Demo mode's settings are in memory, so nothing carries over.</summary>
+    [Theory]
+    [InlineData("desktop")]
+    [InlineData("compact")]
+    public void CaptureColorThemes(string size)
+    {
+        var folder = Path.Combine(OutputRoot, "color-themes", size);
+        using (var s = AppSession.Launch(FormFactor.Named(size)))
+        {
+            OpenColorThemes(s);
+            s.Snap(folder, "1-purple");
+            Assert.True(s.Tap(4, "settings.colorTheme.ao3Red"), "No AO3 Red swatch.");
+            Assert.True(s.Find(8, "Use AO3 Red icon") is not null, "Picking AO3 Red didn't offer the matching icon.");
+            s.Settle(600);
+            s.Snap(folder, "2-offer-icon");
+            Assert.True(s.Tap(4, "Use AO3 Red icon"));
+            s.Settle(1000);
+            var icon = s.ById("settings.iconTheme.ao3Red");
+            Assert.True(icon?.Patterns.SelectionItem.PatternOrDefault?.IsSelected.Value == true, "The AO3 Red icon isn't selected.");
+            s.Snap(folder, "3-ao3-red");
+            s.GoBack();
+            Assert.True(s.WaitForHeader("Settings"));
+            Assert.Contains("AO3 Red", s.ById("settings.colorTheme")?.Name ?? "");
+        }
+        using (var s = AppSession.Launch(FormFactor.Named(size), "-set", "app.theme=dark"))
+        {
+            OpenColorThemes(s);
+            Assert.True(s.Tap(4, "settings.colorTheme.teal"), "No Teal swatch.");
+            Assert.True(s.Tap(8, "Keep current icon"), "Picking Teal didn't offer the matching icon.");
+            s.Settle(1000);
+            s.Snap(folder, "4-teal-dark");
+        }
+
+        static void OpenColorThemes(AppSession s)
+        {
+            Assert.True(s.OpenTab("settings"));
+            Assert.True(s.Tap(5, "settings.colorTheme"), "No App color & icon row in Settings.");
+            Assert.True(s.WaitForHeader("App color & icon"), $"The row opened \"{s.HeaderTitle}\".");
+            s.Settle(800);
+        }
+    }
+
     /// <summary>The reader page by page, a page into the chapter: a two-page
     /// spread on a wide window, one page on an upright one. "store" and
     /// "store-tablet" feed the Store art (windows/scripts/make_store_art.py).</summary>

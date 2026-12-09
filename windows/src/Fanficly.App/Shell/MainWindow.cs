@@ -80,6 +80,19 @@ public sealed partial class MainWindow : Window
     private bool _suppressSelection;
     private double _zoom = 1;
 
+    /// <summary>The window's own icon (title bar, Alt+Tab, the taskbar button while
+    /// open) in a color theme's colors (#271). Start, the taskbar pin and the Store
+    /// keep the package's purple icon: Windows has no API to change those.</summary>
+    public void SetAppIcon(ColorTheme theme)
+    {
+        try { AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, theme.IconPath())); }
+        catch (Exception e) { AppHost.Log($"Window icon failed: {e.Message}"); }
+        var picture = theme == ColorTheme.Purple
+            ? "ms-appx:///Assets/Square44x44Logo.targetsize-32.png"
+            : "ms-appx:///" + theme.PreviewPath().Replace('\\', '/');
+        _titleBar.IconSource = new ImageIconSource { ImageSource = new BitmapImage(new Uri(picture)) };
+    }
+
     /// <summary>Builds each tab's root screen; set by the app before the window opens.</summary>
     public Func<SidebarItem, Screen> RootFactory { get; set; } = item => new PlaceholderScreen(item.Title());
 
@@ -88,7 +101,6 @@ public sealed partial class MainWindow : Window
         Current = this;
         Title = "Fanficly";
         AppWindow.Title = "Fanficly";
-        try { AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Fanficly.ico")); } catch { }
         ExtendsContentIntoTitleBar = true;
         if (MicaController.IsSupported()) SystemBackdrop = new MicaBackdrop();
         else if (DesktopAcrylicController.IsSupported()) SystemBackdrop = new DesktopAcrylicBackdrop();
@@ -100,8 +112,8 @@ public sealed partial class MainWindow : Window
             IsBackButtonVisible = true,
             IsBackButtonEnabled = false,
             IsPaneToggleButtonVisible = false,
-            IconSource = new ImageIconSource { ImageSource = new BitmapImage(new Uri("ms-appx:///Assets/Square44x44Logo.targetsize-32.png")) },
         };
+        SetAppIcon(Views.Settings.ColorThemeSettings.Icon);
         AutomationProperties.SetAutomationId(_titleBar, "titleBar");
         _titleBar.BackRequested += (_, _) => GoBack();
         _titleBar.PaneToggleRequested += (_, _) => _nav!.IsPaneOpen = !_nav.IsPaneOpen;

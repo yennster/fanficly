@@ -141,6 +141,13 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 - **Done when:** the ported unit tests pass and a chapter opening with its title shows it once.
 - **Touches:** `windows/src/Fanficly.Core/Reader/ReaderChapterText.cs` (new), the reader view model where chapters load, `windows/tests/Fanficly.Core.Tests/`.
 
+### RM-132 — App color themes with matching window icons
+- **Status:** done · **Size:** M · **Validation:** unit + windows
+- **Why:** Issue #271, with the Apple app's RM-036: pick the app's accent (Purple, the default, AO3 Red, Blue, Green, Teal, Rose, Graphite; every light and dark accent passes WCAG AA) and an icon to match, from the same list, as separate choices.
+- **Scope:** Core's `ColorTheme` (`app.colorTheme`, `app.iconTheme`, the Apple keys and values; the accent ramp WinUI's `SystemAccentColor*` resources take); `Theme.SetColorTheme` and `Views/Settings/ColorThemeSettings` apply it at launch and live (the root flips theme and back so built-in controls re-read the ramp); Settings → Appearance → App color & icon (`ColorThemeScreen`: swatches, a live preview, the icon picker, the offer to match the icon); the reader's accent follows it; `scripts/make_theme_icons.py` recolors `Fanficly.ico` into `Assets/Themes/`. Store art, README pictures, the share card and demo mode stay purple.
+- **Done when:** `ColorThemeTests` cover the default, unknown values, the stored round trip, the ramps, contrast and the icon files; `ScreenshotTests.CaptureColorThemes` shows a picked color on the built-in controls at once, in light and dark.
+- **Parity exception:** only the window's own icon changes (title bar, Alt+Tab, the taskbar button while open, through `AppWindow.SetIcon`). Start, a pinned taskbar icon, the Microsoft Store and File Explorer show the package's icon, which Windows gives apps no way to change at run time. The Mac app has the same limit for Finder and Launchpad (Apple RM-036).
+
 ### RM-124 — Volume buttons turn pages
 - **Status:** claimed · **Size:** S · **Validation:** windows
 - **Why:** Ports the Apple app's RM-026 (#304). Many cheap page turners and rings only send volume keys in their camera/volume mode.

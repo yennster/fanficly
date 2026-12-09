@@ -27,6 +27,7 @@ public sealed class SettingsScreen : Screen
     private Expander? _controllerExpander;
     private TextBlock? _controllerStatus;
     private Button? _syncRow;
+    private Button? _colorThemeRow;
     private bool _signingOut;
     private bool _appearing;
 
@@ -97,6 +98,7 @@ public sealed class SettingsScreen : Screen
             RefreshAccount();
             RefreshNotifications();
             RefreshSyncRow();
+            RefreshColorThemeRow();
             RefreshController();
             RefreshStorage();
         }
@@ -321,15 +323,34 @@ public sealed class SettingsScreen : Screen
 
     // MARK: - Appearance
 
-    private static StackPanel AppearanceSection()
+    private StackPanel AppearanceSection()
     {
         var combo = SettingsKit.Choice("App theme", AppearanceSettings.Options.Select(o => (o.Raw, o.Name)),
             AppearanceSettings.Current, raw => AppearanceSettings.Current = raw);
         AutomationProperties.SetAutomationId(combo, "settings.theme");
+        _colorThemeRow = ColorThemeRow();
         return UI.UI.Section("Appearance",
         [
             UI.UI.SettingsRow("App theme", combo, "Light or dark, or follow your Windows setting", "circle.lefthalf.filled"),
+            _colorThemeRow,
         ], footer: "Stories keep their own page theme, set in Theme & typography.");
+    }
+
+    /// <summary>Settings → Appearance → App color &amp; icon (#271), showing the current color.</summary>
+    private Button ColorThemeRow()
+    {
+        var color = ColorThemeSettings.Color.Title();
+        return SettingsKit.LinkRow("App color & icon", () => Navigator.Push(new ColorThemeScreen()), "paintpalette",
+            automationId: "settings.colorTheme", trailingText: color).A11y($"App color & icon, {color}");
+    }
+
+    private void RefreshColorThemeRow()
+    {
+        if (_colorThemeRow?.Parent is not Panel parent) return;
+        var index = parent.Children.IndexOf(_colorThemeRow);
+        if (index < 0) return;
+        _colorThemeRow = ColorThemeRow();
+        parent.Children[index] = _colorThemeRow;
     }
 
     // MARK: - Sync
