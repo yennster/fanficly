@@ -7,6 +7,7 @@ import SwiftData
 /// silently reinterpreted — see `SearchSyntax` for the few phrases that are.
 struct SearchView: View {
     @Environment(\.appAccent) private var accent
+    @Environment(\.appOnAccent) private var onAccent
     @Environment(\.ao3Client) private var client
     @Environment(\.modelContext) private var context
     @Environment(\.undoToastHost) private var undoHost
@@ -192,7 +193,7 @@ struct SearchView: View {
                     if count > 0 {
                         Text("\(count)")
                             .font(.caption2.weight(.bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(onAccent)
                             .padding(.horizontal, 4)
                             .frame(minWidth: 16, minHeight: 16)
                             .background(accent, in: Capsule())

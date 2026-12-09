@@ -6,6 +6,7 @@ import SwiftData
 /// surfaces user-generated fiction that can include mature themes.
 struct AgeGateView: View {
     @Environment(\.appAccent) private var accent
+    @Environment(\.appOnAccent) private var onAccent
     @AppStorage(ContentControl.ageConfirmedKey) private var ageConfirmed: Bool = false
     @State private var showingPolicy = false
 
@@ -30,6 +31,7 @@ struct AgeGateView: View {
                 } label: {
                     Text("I'm 17 or older")
                         .font(.headline)
+                        .foregroundStyle(onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }

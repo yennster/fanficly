@@ -83,6 +83,22 @@ enum ColorTheme: String, CaseIterable, Identifiable, Sendable {
 
     var color: Color { Color(uiColor: uiColor) }
 
+    /// Text and icons drawn on an accent fill (a prominent button, a count
+    /// badge). White on the light accent; on the lighter dark-mode accent white
+    /// falls short of WCAG AA, so a near-black of the theme's own hue (the
+    /// light accent at 27 %, as the Windows app's OnAccentDark), at least 4.5:1.
+    var onAccentDarkHex: UInt32 {
+        let channel: (Int) -> UInt32 = { shift in UInt32(Double((lightHex >> UInt32(shift)) & 0xFF) * 0.27) }
+        return channel(16) << 16 | channel(8) << 8 | channel(0)
+    }
+
+    var onAccentUIColor: UIColor {
+        let dark = UIColor(hex: onAccentDarkHex)
+        return UIColor { traits in traits.userInterfaceStyle == .dark ? dark : .white }
+    }
+
+    var onAccentColor: Color { Color(uiColor: onAccentUIColor) }
+
     /// The part of the asset names after `AppIcon-` / `AppIconPreview-`.
     var assetName: String {
         switch self {
@@ -129,27 +145,39 @@ private struct AppAccentKey: EnvironmentKey {
     static let defaultValue: Color = ColorTheme.defaultTheme.color
 }
 
+private struct AppOnAccentKey: EnvironmentKey {
+    static let defaultValue: Color = ColorTheme.defaultTheme.onAccentColor
+}
+
 extension EnvironmentValues {
     /// The theme's accent, for the places that need a `Color` rather than
     /// the `.tint` shape style (backgrounds, fills, attributed text). Set
     /// once at the root with `.colorTheme(_:)`; use it instead of
-    /// `Color.accentColor`, which always reads the asset catalog's purple.
+    /// `Color.accentColor`, which can't follow a theme picked at run time.
     var appAccent: Color {
         get { self[AppAccentKey.self] }
         set { self[AppAccentKey.self] = newValue }
+    }
+
+    /// Text and icons on an `appAccent` fill (`ColorTheme.onAccentColor`):
+    /// count badges, prominent buttons' labels. Never plain `.white` there.
+    var appOnAccent: Color {
+        get { self[AppOnAccentKey.self] }
+        set { self[AppOnAccentKey.self] = newValue }
     }
 }
 
 extension View {
     /// Applies the color theme to everything under this view: SwiftUI's tint,
-    /// `\.appAccent`, and the UIKit window's `tintColor` (alerts, menus, the
-    /// Safari view). `controlTint` overrides the controls' tint only (demo
-    /// mode's screenshots use system blue there and the purple accent
-    /// elsewhere, as they always have).
+    /// `\.appAccent`, `\.appOnAccent` and the UIKit window's `tintColor`
+    /// (alerts, menus, the Safari view). `controlTint` replaces the theme
+    /// (demo mode's screenshots use system blue, with white on it, which is
+    /// what `Color.accentColor` resolved to under their `.tint(.blue)`).
     func colorTheme(_ theme: ColorTheme, controlTint: Color? = nil) -> some View {
         self
             .tint(controlTint ?? theme.color)
-            .environment(\.appAccent, theme.color)
+            .environment(\.appAccent, controlTint ?? theme.color)
+            .environment(\.appOnAccent, controlTint == nil ? theme.onAccentColor : .white)
             .background(WindowTintSetter(color: controlTint == nil ? theme.uiColor : nil))
     }
 }
@@ -273,17 +301,33 @@ private enum MacDockIcon {
         return true
     }
 
-    /// An `NSImage` of the theme's light preview: `[[NSImage alloc] initWithData:]`.
+    /// An `NSImage` of the theme's light preview in the macOS icon shape:
+    /// `[[NSImage alloc] initWithData:]`. macOS doesn't mask a runtime Dock
+    /// icon, and the preview is a full-bleed square, so it is drawn on the Mac
+    /// icon grid (824 of 1024 points, centered) inside its rounded square.
     private static func dockImage(for theme: ColorTheme) -> NSObject? {
         let light = UITraitCollection(userInterfaceStyle: .light)
         guard let preview = UIImage(named: theme.previewImageName, in: .main, compatibleWith: light),
-              let data = preview.pngData(),
+              let data = macShaped(preview).pngData(),
               let imageClass = NSClassFromString("NSImage") as? NSObject.Type,
               let allocated = imageClass.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject,
               allocated.responds(to: NSSelectorFromString("initWithData:"))
         else { return nil }
         // init consumes the +1 from alloc and returns its own +1.
         return allocated.perform(NSSelectorFromString("initWithData:"), with: data)?.takeRetainedValue() as? NSObject
+    }
+
+    /// The artwork at 412 of 512 px with the macOS icon's corner radius
+    /// (185 of 1024), on a clear canvas, like the bundle's own Mac icon.
+    private static func macShaped(_ artwork: UIImage) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: 512, height: 512), format: format).image { _ in
+            let grid = CGRect(x: 50, y: 50, width: 412, height: 412)
+            UIBezierPath(roundedRect: grid, cornerRadius: 92.5).addClip()
+            artwork.draw(in: grid)
+        }
     }
 }
 #endif

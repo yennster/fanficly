@@ -93,6 +93,7 @@ struct LoginView: View {
 /// offers Sign In Again, which opens the sign-in form with the username filled in.
 struct SessionExpiredView: View {
     var message: String = SessionExpiry.message
+    @Environment(\.appOnAccent) private var onAccent
 
     var body: some View {
         ContentUnavailableView {
@@ -100,7 +101,7 @@ struct SessionExpiredView: View {
         } description: {
             Text(message)
         } actions: {
-            NavigationLink { LoginView() } label: { Text(SessionExpiry.actionTitle) }
+            NavigationLink { LoginView() } label: { Text(SessionExpiry.actionTitle).foregroundStyle(onAccent) }
                 .buttonStyle(.borderedProminent)
         }
     }

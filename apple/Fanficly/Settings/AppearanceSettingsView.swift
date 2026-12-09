@@ -97,7 +97,7 @@ struct AppearanceSettingsView: View {
                         if selected {
                             Image(systemName: "checkmark")
                                 .font(.headline.weight(.bold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(option.onAccentColor)
                         }
                     }
                     .padding(3)
@@ -133,7 +133,7 @@ struct AppearanceSettingsView: View {
             HStack(spacing: 12) {
                 Text("Read")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.onAccentColor)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 7)
                     .background(.tint, in: Capsule())

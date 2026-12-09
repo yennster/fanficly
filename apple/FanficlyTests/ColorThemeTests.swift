@@ -55,6 +55,20 @@ final class ColorThemeTests: XCTestCase {
         }
     }
 
+    /// Labels on an accent fill: white on the light accent, the near-black
+    /// on the dark one (white on the lighter dark accents is under 3:1).
+    func test_textOnAccentFillsPassesWCAGAA() {
+        for theme in ColorTheme.allCases {
+            XCTAssertGreaterThanOrEqual(Self.contrast(0xFFFFFF, theme.lightHex), 4.5, "white on \(theme)")
+            XCTAssertGreaterThanOrEqual(Self.contrast(theme.onAccentDarkHex, theme.darkHex), 4.5, "on-accent on dark \(theme)")
+        }
+    }
+
+    func test_onAccentDark_isTheLightAccentAt27Percent() {
+        XCTAssertEqual(ColorTheme.purple.onAccentDarkHex, 0x0F0C25)
+        XCTAssertEqual(ColorTheme.ao3Red.onAccentDarkHex, 0x290000)
+    }
+
     func test_iconNames_purpleIsThePrimaryIcon() {
         XCTAssertNil(ColorTheme.purple.alternateIconName)
         XCTAssertEqual(ColorTheme.ao3Red.alternateIconName, "AppIcon-AO3Red")

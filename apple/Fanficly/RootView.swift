@@ -954,6 +954,7 @@ struct ImportOverlay: View {
     let workId: Int
     @Environment(\.ao3Client) private var client
     @Environment(\.modelContext) private var context
+    @Environment(\.appOnAccent) private var onAccent
     var onComplete: (Work) -> Void
     var onCancel: () -> Void
     
@@ -974,8 +975,10 @@ struct ImportOverlay: View {
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
-                Button("Close", action: onCancel)
-                    .buttonStyle(.borderedProminent)
+                Button(action: onCancel) {
+                    Text("Close").foregroundStyle(onAccent)
+                }
+                .buttonStyle(.borderedProminent)
             } else {
                 ProgressView()
                 Text(status)
