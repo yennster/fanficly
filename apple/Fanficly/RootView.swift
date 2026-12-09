@@ -300,6 +300,11 @@ struct RootView: View {
                 sidebarBeforeFullScreen = nil
                 statusBar.sidebarClosed = false
             }
+            // Reading Stats turned off (here, or before this launch) while
+            // Stats is the stored tab: Library takes its place, so turning
+            // it back on doesn't jump to Stats (Windows' Select does the same).
+            .onAppear { leaveHiddenTab() }
+            .onChange(of: readingStatsEnabled) { _, _ in leaveHiddenTab() }
             .onChange(of: selectedTabRaw) { _, raw in
                 guard horizontalSizeClass == .compact,
                       let item = SidebarItem(rawValue: raw),
@@ -538,6 +543,12 @@ struct RootView: View {
             }
             select(item)
         }
+    }
+
+    private func leaveHiddenTab() {
+        guard !readingStatsEnabled else { return }
+        if selectedTabRaw == SidebarItem.stats.rawValue { selectedTabRaw = SidebarItem.library.rawValue }
+        if compactSelection == .stats { compactSelection = .library }
     }
 
     private func select(_ item: SidebarItem) {
