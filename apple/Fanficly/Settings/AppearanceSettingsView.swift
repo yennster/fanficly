@@ -66,7 +66,12 @@ struct AppearanceSettingsView: View {
             presenting: offeredIcon
         ) { option in
             Button("Use \(String(localized: option.title)) Icon") {
-                Task { await setIcon(option) }
+                Task {
+                    // iOS can refuse an icon change, or skip its own notice,
+                    // while this alert is still animating away.
+                    try? await Task.sleep(for: .milliseconds(600))
+                    await setIcon(option)
+                }
             }
             Button("Keep Current Icon", role: .cancel) {}
         } message: { option in
