@@ -1,6 +1,6 @@
 # Privacy Policy: Fanficly for Windows
 
-Effective: 2026-11-16
+Effective: 2026-12-08
 
 This policy covers Fanficly for Windows, the app in the Microsoft Store. The iPhone, iPad and Mac app has [its own policy](../PRIVACY.md).
 
@@ -103,9 +103,13 @@ Fanficly has no servers and collects no data, so we hold no copy of your informa
 
 AO3 requires its users to be at least 13. Fanficly is rated for ages 17 and up, because explicit works can be found through search, and it asks you to confirm your age the first time it starts. "Filter mature & explicit works" is on by default.
 
+## The fanficly.app website
+
+This section is about the website, not the app. The fanficly.app website is hosted on Vercel and uses Vercel Web Analytics to count page views. It sets no cookies and does not identify you or follow you to other sites. For each page view Vercel records the time, the page's address (with query parameters filtered), the referring site, an approximate location (country, region and city), and your browser, operating system and device type; it groups visits with a hash of the request that is discarded after 24 hours. The app never loads the website's analytics; a link in the app that opens a fanficly.app page in your browser, such as this policy, counts as a page view like any other visit.
+
 ## Changes
 
-If Fanficly ever starts collecting data (we don't intend to), we will:
+If the app ever starts collecting data (we don't intend to), we will:
 
 1. publish a new version of this policy here;
 2. update the app;
