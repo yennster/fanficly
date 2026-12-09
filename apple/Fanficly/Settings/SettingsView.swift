@@ -21,6 +21,7 @@ struct SettingsView: View {
     @AppStorage("settings.iCloudSyncEnabled") private var iCloudSyncEnabled: Bool = false
     @AppStorage("library.showReadingProgress") private var showReadingProgress = true
     @AppStorage(ColorTheme.storageKey) private var colorThemeRaw: String = ColorTheme.defaultTheme.rawValue
+    @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
     @State private var lastSync: Date? = nil
     @State private var lastBackupFailure: String? = nil
     @State private var showingRestoreSuccess = false
@@ -75,6 +76,13 @@ struct SettingsView: View {
                 Text("Library")
             } footer: {
                 Text("Shows a progress bar and percentage on works you've started. Your reading position is always saved — this only hides the display.")
+            }
+            Section {
+                Toggle("Keep reading stats", isOn: $readingStatsEnabled)
+            } header: {
+                Text("Reading Stats")
+            } footer: {
+                Text("Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded, Stats is hidden and your reading streak pauses. What's already recorded is kept, and comes back if you turn this on again.")
             }
             NotificationsSettingsSection()
             Section("iCloud Sync") {

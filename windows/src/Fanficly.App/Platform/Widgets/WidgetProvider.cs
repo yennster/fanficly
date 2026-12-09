@@ -168,7 +168,7 @@ internal static class WidgetCatalog
         WidgetStorage.Refresh();
         return definitionId switch
         {
-            StreakWidget.DefinitionId => StreakWidget.Content(size, WidgetStorage.LoadStreakDates()),
+            StreakWidget.DefinitionId => StreakWidget.Content(size, WidgetStorage.LoadStreakDates(), WidgetStorage.LoadStreakPaused()),
             SubscriptionsWidget.DefinitionId => SubscriptionsWidget.Content(size, WidgetDataStore.LoadLocalSubscriptions()),
             FolderShortcutsWidget.DefinitionId => FolderShortcutsWidget.Content(size, WidgetDataStore.LoadLocalFolders()),
             SavedSearchesWidget.DefinitionId => SavedSearchesWidget.Content(size, WidgetDataStore.LoadLocalSavedSearches()),
@@ -219,6 +219,13 @@ public static class WidgetStorage
     {
         Refresh();
         return DecodeDates(AppGroupStore.Shared?.GetString(StreakStore.ActivityDatesKey));
+    }
+
+    /// <summary>Whether the streak is paused (Settings → Reading Stats off).</summary>
+    public static bool LoadStreakPaused()
+    {
+        Refresh();
+        return AppGroupStore.Shared?.GetBool(StreakStore.PausedKey) ?? false;
     }
 
     internal static IReadOnlyList<string> DecodeDates(string? json)

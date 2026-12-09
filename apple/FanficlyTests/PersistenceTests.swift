@@ -733,6 +733,57 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(try ctx.fetch(FetchDescriptor<ReadingStat>()).count, 1)
     }
 
+    // Settings → Reading Stats off: nothing new is recorded, what was
+    // recorded stays, and turning it back on records again.
+    func test_readingStatsSetting_offRecordsNothingAndKeepsEarlierStats() throws {
+        let ctx = try makeContext()
+        let defaults = UserDefaults(suiteName: "test.statsSetting.\(UUID().uuidString)")!
+        XCTAssertTrue(ReadingStatsSetting.isEnabled(defaults), "on by default")
+        let d1 = day(2026, 6, 15)
+        func read(_ seconds: Double, progress: Double) -> Bool {
+            ReadingStatsStore.record(ao3Id: 7, title: "T", author: "A",
+                                     fandoms: ["F"], categories: [], relationships: [],
+                                     rating: "Teen", wordCount: 1000, seconds: seconds,
+                                     progress: progress, date: d1, in: ctx, defaults: defaults)
+        }
+        XCTAssertFalse(read(600, progress: 0.3))
+
+        defaults.set(false, forKey: ReadingStatsSetting.storageKey)
+        XCTAssertFalse(ReadingStatsSetting.isEnabled(defaults))
+        XCTAssertFalse(read(300, progress: 1), "a finish while off isn't recorded or reported")
+        var rows = try ctx.fetch(FetchDescriptor<ReadingStat>())
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows[0].totalSeconds, 600, accuracy: 0.001)
+        XCTAssertEqual(rows[0].maxProgress, 0.3, accuracy: 0.001)
+
+        defaults.set(true, forKey: ReadingStatsSetting.storageKey)
+        XCTAssertTrue(read(120, progress: 1))
+        rows = try ctx.fetch(FetchDescriptor<ReadingStat>())
+        XCTAssertEqual(rows[0].totalSeconds, 720, accuracy: 0.001)
+    }
+
+    func test_backfill_waitsWhileReadingStatsAreOff() throws {
+        let ctx = try makeContext()
+        let defaults = UserDefaults(suiteName: "test.backfillOff.\(UUID().uuidString)")!
+        defaults.set(false, forKey: ReadingStatsSetting.storageKey)
+        ctx.insert(ReadingProgress(ao3Id: 11, chapterIndex: 1, title: "One", author: "A"))
+
+        ReadingStatsBackfill.runIfNeeded(in: ctx, defaults: defaults)
+        XCTAssertEqual(try ctx.fetch(FetchDescriptor<ReadingStat>()).count, 0)
+        XCTAssertFalse(defaults.bool(forKey: ReadingStatsBackfill.backfilledKey))
+
+        defaults.set(true, forKey: ReadingStatsSetting.storageKey)
+        ReadingStatsBackfill.runIfNeeded(in: ctx, defaults: defaults)
+        XCTAssertEqual(try ctx.fetch(FetchDescriptor<ReadingStat>()).count, 1)
+    }
+
+    func test_sidebar_hidesStatsWhileReadingStatsAreOff() {
+        XCTAssertEqual(SidebarItem.shown(readingStatsEnabled: true), SidebarItem.allCases)
+        let off = SidebarItem.shown(readingStatsEnabled: false)
+        XCTAssertFalse(off.contains(.stats))
+        XCTAssertEqual(off.count, SidebarItem.allCases.count - 1)
+    }
+
     func test_readingStatsAggregator_summarizeByPeriod() {
         let cal = Calendar.current
         let key = { (d: Date) in ReadingStatsAggregator.dayKey(for: d) }

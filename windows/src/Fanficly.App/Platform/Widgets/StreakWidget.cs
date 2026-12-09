@@ -14,8 +14,20 @@ public static class StreakWidget
 {
     public const string DefinitionId = "ReadingStreak";
 
-    internal static WidgetContent Content(string size, IReadOnlyList<string> activityDates, DateTimeOffset? now = null) =>
-        new(Template(size), Data(activityDates, now ?? DateTimeOffset.Now));
+    internal static WidgetContent Content(string size, IReadOnlyList<string> activityDates, bool paused = false,
+                                          DateTimeOffset? now = null) =>
+        paused
+            ? new(PausedTemplate(size), WidgetCards.Json(w => { w.WriteStartObject(); w.WriteString("url", WidgetCards.OpenAppUrl); w.WriteEndObject(); }))
+            : new(Template(size), Data(activityDates, now ?? DateTimeOffset.Now));
+
+    /// <summary>Settings → Reading Stats is off: the streak isn't counting, so
+    /// "Paused" and no week of dots (the Swift widget's paused state).</summary>
+    public static string PausedTemplate(string size) => WidgetCards.Card(WidgetCards.OpenAppUrl, "Open Fanficly", $$"""
+        {{WidgetCards.Badge("STREAK")}},
+        { "type": "TextBlock", "text": "Paused", "size": "{{(WidgetCards.IsSmall(size) ? "Medium" : "Large")}}", "weight": "Bolder", "spacing": "Small", "wrap": false },
+        { "type": "TextBlock", "text": "Reading Streak", "size": "Small", "isSubtle": true, "spacing": "None", "wrap": false },
+        { "type": "TextBlock", "text": "Reading stats are off in Settings", "size": "Small", "weight": "Bolder", "spacing": "Medium", "wrap": true }
+        """);
 
     public static string Template(string size) => WidgetCards.IsSmall(size) ? SmallTemplate : MediumTemplate;
 
