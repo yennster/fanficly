@@ -1,13 +1,16 @@
 using Fanficly.App.Shell;
 using Fanficly.App.UI;
 using Fanficly.Core;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
+using Windows.System;
 using Windows.UI;
+using Windows.UI.Core;
 
 namespace Fanficly.App.Views.Settings;
 
@@ -126,6 +129,15 @@ public sealed class ColorThemeScreen : Screen
         radios.SelectedIndex = IndexOf(selected);
         AutomationProperties.SetName(radios, accessibleName);
         AutomationProperties.SetAutomationId(radios, $"{automationId}.list");
+        // RadioButtons takes the arrow keys, Alt+Left included, which would
+        // pick the color to the left instead of going back as everywhere else.
+        radios.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != VirtualKey.Left
+                || !InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down)) return;
+            e.Handled = true;
+            Navigator.GoBack();
+        };
         radios.SelectionChanged += (_, _) =>
         {
             if (_updating || radios.SelectedItem is not RadioButton { Tag: string raw }) return;

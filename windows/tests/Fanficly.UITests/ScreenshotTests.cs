@@ -233,8 +233,9 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             var icon = s.ById("settings.iconTheme.ao3Red");
             Assert.True(icon?.Patterns.SelectionItem.PatternOrDefault?.IsSelected.Value == true, "The AO3 Red icon isn't selected.");
             s.Snap(folder, "3-ao3-red");
+            // Alt+Left with a swatch focused goes back, not to the color on its left.
             s.GoBack();
-            Assert.True(s.WaitForHeader("Settings"));
+            Assert.True(s.WaitForHeader("Settings"), $"Alt+Left left \"{s.HeaderTitle}\" up.");
             s.Settle(800);
             Assert.Contains("AO3 Red", s.ById("settings.colorTheme")?.Name ?? "");
             // Settings was off screen when the color changed. Its "Show reading
