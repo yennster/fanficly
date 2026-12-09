@@ -68,7 +68,8 @@ public static class StreakStore
 
     public static void RecordReadingEvent(DateTimeOffset? date = null)
     {
-        if (IsPaused) return;
+        // The setting itself too, in case the mirror is stale (group.json has two writers).
+        if (IsPaused || !ReadingStatsSetting.IsEnabled()) return;
         var when = date ?? DateTimeOffset.Now;
         var dateStr = DayKey(when);
         var dates = ReadDatesLocal().ToList();

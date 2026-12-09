@@ -53,7 +53,11 @@ public enum StreakStore {
 
     public static func recordReadingEvent(on date: Date = .now,
                                           defaults: UserDefaults? = UserDefaults(suiteName: appGroupIdentifier)) {
-        guard !isPaused(defaults) else { return }
+        // The setting itself too (ReadingStatsSetting's key; this file is
+        // also in the widget), in case the mirror is stale.
+        guard !isPaused(defaults),
+              UserDefaults.standard.object(forKey: "reading.stats.enabled") as? Bool ?? true
+        else { return }
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.timeZone = TimeZone.current
