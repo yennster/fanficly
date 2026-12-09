@@ -103,4 +103,17 @@ final class StreakStoreTests: XCTestCase {
         let midnight = StreakStore.nextMidnight(after: date(from: "2026-06-11"))
         XCTAssertEqual(StreakStore.calculateStreak(from: dates, relativeTo: midnight), 0)
     }
+
+    // Settings → Reading Stats off pauses the streak: no reading day is recorded.
+    func test_pausedStreakRecordsNoReadingDay() {
+        let defaults = UserDefaults(suiteName: "test.streakPaused.\(UUID().uuidString)")!
+        XCTAssertFalse(StreakStore.isPaused(defaults))
+        StreakStore.setPaused(true, defaults: defaults)
+        XCTAssertTrue(StreakStore.isPaused(defaults))
+        let day = date(from: "2001-02-03")
+        StreakStore.recordReadingEvent(on: day, defaults: defaults)
+        XCTAssertFalse(StreakStore.loadStreakInfo(relativeTo: day).activityDates.contains("2001-02-03"))
+        StreakStore.setPaused(false, defaults: defaults)
+        XCTAssertFalse(StreakStore.isPaused(defaults))
+    }
 }
