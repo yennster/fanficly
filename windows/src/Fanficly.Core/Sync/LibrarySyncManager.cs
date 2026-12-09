@@ -995,34 +995,55 @@ public sealed class LibrarySyncManager
 
     // MARK: - Restore
 
+    /// <summary>How long the Restore button waits for a backup that's only a
+    /// placeholder. A library with saved chapter text is tens of megabytes,
+    /// which can take well over 5 s to arrive (the Apple app's Restore failed
+    /// on a Mac whose 52 MB backup was still downloading).</summary>
+    public static readonly TimeSpan RestoreDownloadWait = TimeSpan.FromMinutes(2);
+
+    /// <summary>How long the launch auto-sync and Sync Now wait instead: they
+    /// retry next time, since the stamp doesn't move.</summary>
+    public static readonly TimeSpan BackgroundDownloadWait = TimeSpan.FromSeconds(5);
+
+    /// <summary>Why the last restore didn't bring the backup in, for the
+    /// Restore Failed alert; null after one that did.</summary>
+    public string? LastRestoreProblem { get; private set; }
+
     /// <summary>Restores every record from the backup as a strictly forward
-    /// merge. Returns true on success. When the file is only a placeholder,
-    /// waits up to 5 s for it to arrive.</summary>
-    public async Task<bool> RestoreAsync(LibraryStore store, CancellationToken ct = default)
+    /// merge. Returns true on success; otherwise <see cref="LastRestoreProblem"/>
+    /// says why. When the file is only a placeholder, waits up to
+    /// <paramref name="downloadWait"/> (default <see cref="BackgroundDownloadWait"/>)
+    /// for it to arrive.</summary>
+    public async Task<bool> RestoreAsync(LibraryStore store, CancellationToken ct = default, TimeSpan? downloadWait = null)
     {
-        if (BackupPath is not { } path) return false;
+        LastRestoreProblem = null;
+        if (BackupPath is not { } path)
+        {
+            LastRestoreProblem = "No sync folder is chosen.";
+            return false;
+        }
 
         if (!File.Exists(path) && File.Exists(PlaceholderPath(path)))
         {
-            var downloaded = false;
-            for (var i = 0; i < 25; i++)
+            var deadline = DateTime.UtcNow + (downloadWait ?? BackgroundDownloadWait);
+            while (!File.Exists(path))
             {
-                if (File.Exists(path))
+                if (DateTime.UtcNow >= deadline)
                 {
-                    downloaded = true;
-                    break;
+                    LibraryHooks.Log?.Invoke("Library backup download timed out");
+                    LastRestoreProblem = "The backup is still downloading to this PC. Try again in a minute or two.";
+                    return false;
                 }
-                try { await Task.Delay(200, ct).ConfigureAwait(false); }
+                try { await Task.Delay(250, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return false; }
-            }
-            if (!downloaded)
-            {
-                LibraryHooks.Log?.Invoke("Library backup download timed out");
-                return false;
             }
         }
 
-        if (!File.Exists(path)) return false;
+        if (!File.Exists(path))
+        {
+            LastRestoreProblem = "There's no library backup in the sync folder yet.";
+            return false;
+        }
 
         var readDate = LastBackupDate;
         try
@@ -1046,6 +1067,9 @@ public sealed class LibrarySyncManager
                                       or Microsoft.Data.Sqlite.SqliteException or OperationCanceledException)
         {
             LibraryHooks.Log?.Invoke($"Failed to restore the library: {e.Message}");
+            LastRestoreProblem = e is JsonException
+                ? "The backup couldn't be read. It may be damaged or from a newer version of Fanficly."
+                : e.Message;
             return false;
         }
     }

@@ -410,7 +410,7 @@ public sealed class SyncSettingsScreen : Screen
         bool success;
         try
         {
-            success = await Sync.RestoreAsync(AppHost.Library);
+            success = await Sync.RestoreAsync(AppHost.Library, downloadWait: LibrarySyncManager.RestoreDownloadWait);
         }
         catch (Exception e)
         {
@@ -432,7 +432,9 @@ public sealed class SyncSettingsScreen : Screen
         else
         {
             Render();
-            await Dialogs.AlertAsync("Restore Failed", "Could not restore a backup from the sync folder. Make sure the folder is available (and finished syncing) and try again.");
+            await Dialogs.AlertAsync("Restore Failed", Sync.LastRestoreProblem is { } problem
+                ? $"Could not restore a backup from the sync folder. {problem}"
+                : "Could not restore a backup from the sync folder. Make sure the folder is available (and finished syncing) and try again.");
         }
     }
 
