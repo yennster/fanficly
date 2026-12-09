@@ -394,4 +394,35 @@ public sealed class LibraryBackupJsonTests
                 break;
         }
     }
+
+    /// <summary>Restore Failed says why: no backup, or one still downloading
+    /// past the wait (the Apple app gave up on a 52 MB backup after 5 s).</summary>
+    [Fact]
+    public async Task RestoreFailureSaysWhy()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"restore_{Guid.NewGuid()}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "library_backup.json");
+            using var store = LibraryStore.OpenInMemory();
+            var sync = new LibrarySyncManager(new InMemoryKeyValueStore()) { BackupPathOverride = path };
+
+            Assert.Contains("no library backup", await sync.RestoreWithProblemAsync(store));
+
+            File.WriteAllText(Path.Combine(dir, ".library_backup.json.icloud"), "");
+            Assert.Contains("still downloading",
+                await sync.RestoreWithProblemAsync(store, downloadWait: TimeSpan.FromMilliseconds(300)));
+
+            File.WriteAllText(path, "not a backup");
+            Assert.Contains("couldn't be read", await sync.RestoreWithProblemAsync(store));
+
+            File.WriteAllText(path, SwiftFixture);
+            Assert.Null(await sync.RestoreWithProblemAsync(store));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
 }
