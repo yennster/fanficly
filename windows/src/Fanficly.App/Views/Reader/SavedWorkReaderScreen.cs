@@ -125,6 +125,30 @@ internal sealed class SavedWorkReaderScreen : ReaderHostScreen
             ShowReader(MakeReader(ReaderView.FromChapterPage(page)));
             if (!page.IsWholeWork) _ = LoadRestAsync();
         }
+        catch (Exception e) when (WorkPersistence.IsGoneFromAO3(e))
+        {
+            if (IsRemoved) return;
+            // Gone from AO3 (deleted after it was imported from an EPUB on
+            // another device): read the text that device put in the synced
+            // backup, unless this PC's download was removed on purpose.
+            if (!SyncDeletions.RemovedDownloads(LibrarySyncManager.SharedSettings).Contains(_work.Ao3Id)
+                && LibrarySyncManager.Shared is { } sync
+                && await sync.BackedUpChaptersAsync(_work.Ao3Id) is { } chapters
+                && !IsRemoved && AppHost.Library.GetWork(_work.Ao3Id) is not null)
+            {
+                WorkPersistence.SaveBackedUpText(chapters, _work, AppHost.Library);
+                LibrarySyncManager.QueueBackupShared(AppHost.Library);
+                _isDownloaded = true;
+                ShowReader(MakeReader(OfflineReader()));
+                return;
+            }
+            var removedHere = SyncDeletions.RemovedDownloads(LibrarySyncManager.SharedSettings).Contains(_work.Ao3Id);
+            ShowError("exclamationmark.triangle", "No longer on AO3",
+                removedHere
+                    ? "AO3 doesn't have this work anymore, and its download was removed from this PC. Download it from the Library to bring its text back from your synced backup."
+                    : "AO3 doesn't have this work anymore, and its text isn't on this PC. If another device has it downloaded, turn on sync on both, then open it again.",
+                () => _ = LoadAsync());
+        }
         catch (Exception e)
         {
             if (IsRemoved) return;
@@ -268,9 +292,24 @@ internal sealed class SavedWorkReaderScreen : ReaderHostScreen
             // Make sure we have the whole work to keep its chapters (never
             // just the one the reader opened on: saving replaces them).
             AO3WorkPayload? toSave = _isWholeWork ? _payload : null;
+            var fromBackup = false;
             if (toSave is null)
             {
-                try { toSave = await AppHost.Client.FetchWorkAsync(_work.Ao3Id); }
+                try
+                {
+                    // AO3's text, or the synced backup's when AO3 no longer
+                    // has the work (one imported from an EPUB on another device).
+                    var text = await WorkPersistence.OfflineTextAsync(AppHost.Client, _work.Ao3Id);
+                    if (text.Payload is { } fetched) toSave = fetched;
+                    else if (text.BackedUp is { } chapters && AppHost.Library.ChaptersOf(_work).Count == 0)
+                    {
+                        if (AppHost.Library.GetWork(_work.Ao3Id) is null) return;
+                        UndoQueue.Shared.Cancel(UndoQueue.Keys.Work(_work.Ao3Id));
+                        WorkPersistence.SaveBackedUpText(chapters, _work, AppHost.Library);
+                        LibrarySyncManager.QueueBackupShared(AppHost.Library);
+                        fromBackup = true;
+                    }
+                }
                 catch (Exception e) when (AppHost.Library.ChaptersOf(_work).Count > 0)
                 {
                     // The chapters saved earlier still read offline.
@@ -293,13 +332,15 @@ internal sealed class SavedWorkReaderScreen : ReaderHostScreen
             textSaved = true;
             _isDownloaded = true;
             fetchingEpub = true;
-            await AppHost.Client.DownloadEpubAsync(_work.Ao3Id);
+            // From the backup, AO3 has no EPUB to give; Export builds one from the text.
+            if (!fromBackup) await WorkPersistence.DownloadEpubIfOnAO3Async(AppHost.Client, _work.Ao3Id);
             MainWindow.Current.ShowMessage("Downloaded", "This work is available offline.");
         }
         catch (Exception e)
         {
             AppHost.Log($"Save offline failed: {e}");
-            await Dialogs.AlertAsync("Download failed", DownloadFailureWording.For(textSaved, fetchingEpub, e.Message));
+            await Dialogs.AlertAsync("Download failed", e is WorkPersistence.GoneFromAO3Exception
+                ? e.Message : DownloadFailureWording.For(textSaved, fetchingEpub, e.Message));
         }
         finally
         {
@@ -331,6 +372,13 @@ internal sealed class SavedWorkReaderScreen : ReaderHostScreen
         {
             AO3WorkPayload fetched;
             try { fetched = await AppHost.Client.FetchWorkAsync(_work.Ao3Id); }
+            catch (Exception e) when (WorkPersistence.IsGoneFromAO3(e))
+            {
+                if (!IsRemoved)
+                    await Dialogs.AlertAsync("Couldn't update the download",
+                        "AO3 doesn't have this work anymore, so there's nothing to update. Your saved copy stays as it is.");
+                return;
+            }
             catch (Exception e)
             {
                 AppHost.Log($"Updating download {_work.Ao3Id} failed: {e.Message}");
@@ -375,7 +423,7 @@ internal sealed class SavedWorkReaderScreen : ReaderHostScreen
     {
         try
         {
-            await AppHost.Client.DownloadEpubAsync(_work.Ao3Id);
+            await WorkPersistence.DownloadEpubIfOnAO3Async(AppHost.Client, _work.Ao3Id);
             _isDownloaded = true;
         }
         catch (Exception e)

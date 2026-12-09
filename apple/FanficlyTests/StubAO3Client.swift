@@ -81,8 +81,11 @@ final class StubAO3Client: AO3ClientProtocol, @unchecked Sendable {
     func fetchReadingHistory(username: String, page: Int) async throws -> AO3SearchResults {
         AO3SearchResults(works: [], totalPages: 0, currentPage: page)
     }
+    /// Scripted `fetchWork` failures by work id (Save Offline tests).
+    var fetchWorkErrors: [Int: Error] = [:]
     func fetchWork(id: Int) async throws -> AO3WorkPayload {
-        AO3WorkPayload(summary: .stub(id: id, title: "x"), chapters: [])
+        if let error = fetchWorkErrors[id] { throw error }
+        return AO3WorkPayload(summary: .stub(id: id, title: "x"), chapters: [])
     }
     func fetchWorkMetadata(id: Int) async throws -> AO3WorkMetadata {
         workMetadataCalls.append(id)

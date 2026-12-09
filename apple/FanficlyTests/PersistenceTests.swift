@@ -1953,6 +1953,101 @@ final class PersistenceTests: XCTestCase {
         try await body()
     }
 
+    // MARK: Works gone from AO3
+
+    /// Jenny's Mac bug: a story imported from an EPUB on another device after
+    /// its author deleted it on AO3 couldn't be downloaded, since Download
+    /// asked AO3 (a 404). Now its text comes from the iCloud backup.
+    func test_saveOffline_workGoneFromAO3_takesTextFromTheICloudBackup() async throws {
+        try await withRemovedDownloadsCleared {
+            try await withDeletionTest { _ in
+                let phone = try makeContext()
+                _ = WorkPersistence.upsert(payload: payload(id: 77, chapters: 3), into: phone)
+                XCTAssertTrue(iCloudSyncManager.shared.backupToiCloud(context: phone).succeeded)
+
+                // The backup is read only while iCloud Sync is on.
+                let syncKey = "settings.iCloudSyncEnabled"
+                let syncWasOn = UserDefaults.standard.object(forKey: syncKey)
+                UserDefaults.standard.set(true, forKey: syncKey)
+                defer {
+                    // Download queued a backup while sync was on: never let it run.
+                    iCloudSyncManager.shared.cancelQueuedBackup()
+                    UserDefaults.standard.set(syncWasOn, forKey: syncKey)
+                }
+
+                let mac = try makeContext()
+                WorkPersistence.upsertMetadata(summary: payload(id: 77, chapters: 3).summary, into: mac)
+                let client = StubAO3Client()
+                client.fetchWorkErrors[77] = AO3Error.http(status: 404)
+                client.downloadEPUBErrors[77] = AO3Error.http(status: 404)
+
+                let saved = try await WorkPersistence.saveOffline(workId: 77, client: client, context: mac)
+
+                XCTAssertTrue(saved)
+                let work = try XCTUnwrap(self.work(77, in: mac))
+                XCTAssertTrue(WorkPersistence.isDownloaded(work))
+                XCTAssertEqual(work.chapters.sorted { $0.index < $1.index }.map(\.bodyHTML),
+                               ["<p>Body 1</p>", "<p>Body 2</p>", "<p>Body 3</p>"])
+
+                // With iCloud Sync off, the file isn't this library's any more.
+                UserDefaults.standard.set(false, forKey: syncKey)
+                let backedUp = await WorkPersistence.backedUpChapters(workId: 77)
+                XCTAssertNil(backedUp)
+            }
+        }
+    }
+
+    /// Gone from AO3 with no copy anywhere: nothing is saved, and the error
+    /// says why instead of AO3's bare 404.
+    func test_saveOffline_workGoneFromAO3_withNoBackupCopy_saysSo() async throws {
+        try await withRemovedDownloadsCleared {
+            try await withDeletionTest { _ in
+                let context = try makeContext()
+                WorkPersistence.upsertMetadata(summary: payload(id: 78, chapters: 2).summary, into: context)
+                let client = StubAO3Client()
+                client.fetchWorkErrors[78] = AO3Error.http(status: 404)
+
+                do {
+                    try await WorkPersistence.saveOffline(workId: 78, client: client, context: context)
+                    XCTFail("Expected GoneFromAO3Error")
+                } catch {
+                    XCTAssertTrue(error is WorkPersistence.GoneFromAO3Error)
+                }
+                XCTAssertEqual(try self.work(78, in: context)?.chapters.count, 0)
+            }
+        }
+    }
+
+    /// A downloaded story AO3 no longer has: its EPUB's 404 isn't a failure
+    /// (the restore re-download, a row's Download), but other errors still are.
+    func test_saveOffline_savedTextAndEPUBGoneFromAO3_isNotAFailure() async throws {
+        try await withRemovedDownloadsCleared {
+            let context = try makeContext()
+            _ = WorkPersistence.upsert(payload: payload(id: 79, chapters: 2), into: context)
+            let client = StubAO3Client()
+            client.downloadEPUBErrors[79] = AO3Error.http(status: 404)
+
+            let saved = try await WorkPersistence.saveOffline(workId: 79, client: client, context: context)
+            XCTAssertTrue(saved)
+            try await WorkPersistence.downloadEPUBIfOnAO3(workId: 79, client: client)
+
+            client.downloadEPUBErrors[79] = AO3Error.http(status: 503)
+            do {
+                try await WorkPersistence.downloadEPUBIfOnAO3(workId: 79, client: client)
+                XCTFail("Expected AO3's 503")
+            } catch {
+                XCTAssertEqual(error as? AO3Error, .http(status: 503))
+            }
+        }
+    }
+
+    func test_isGoneFromAO3_onlyForA404() {
+        XCTAssertTrue(WorkPersistence.isGoneFromAO3(AO3Error.http(status: 404)))
+        XCTAssertFalse(WorkPersistence.isGoneFromAO3(AO3Error.http(status: 500)))
+        XCTAssertFalse(WorkPersistence.isGoneFromAO3(AO3Error.unauthorized))
+        XCTAssertFalse(WorkPersistence.isGoneFromAO3(URLError(.notConnectedToInternet)))
+    }
+
     func test_removedDownloadsRoundTrip() {
         let defaults = UserDefaults(suiteName: "test.removedDownloads.\(UUID().uuidString)")!
         XCTAssertEqual(WorkPersistence.removedDownloads(defaults: defaults), [])
@@ -4158,6 +4253,39 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(merged.alertsEnabled, true)
         XCTAssertEqual(merged.alertKnownWorkIds, [5])
         XCTAssertEqual(merged.alertsBaselineAt, t0)
+    }
+
+    // Restore Failed used to say only "make sure you are logged into iCloud",
+    // whatever went wrong. Each failure now says why.
+    func test_restoreFailure_saysWhy() async throws {
+        let ctx = try makeContext()
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("library_backup.json")
+        iCloudSyncManager.overrideBackupURL = url
+        defer { iCloudSyncManager.overrideBackupURL = nil }
+        let sync = iCloudSyncManager.shared
+
+        let missing = await sync.restore(context: ctx)
+        XCTAssertEqual(missing, .noBackup)
+
+        try Data("not a backup".utf8).write(to: url)
+        let unreadable = await sync.restore(context: ctx)
+        guard case .unreadable = unreadable else {
+            return XCTFail("expected unreadable, got \(String(describing: unreadable))")
+        }
+
+        try iCloudSyncManager.encodeBackup(sync.makeLocalBackup(context: ctx)).write(to: url)
+        let restored = await sync.restore(context: ctx)
+        XCTAssertNil(restored)
+    }
+
+    func test_restoreFailure_messagesNameTheProblem() {
+        XCTAssertTrue(RestoreFailure.stillDownloading.message.contains("still downloading"))
+        XCTAssertTrue(RestoreFailure.downloadFailed("The network is offline.").message.contains("The network is offline."))
+        XCTAssertTrue(RestoreFailure.saveFailed("x").logDescription.contains("x"))
+        XCTAssertFalse(RestoreFailure.noBackup.message.contains("logged into"))
     }
 }
 

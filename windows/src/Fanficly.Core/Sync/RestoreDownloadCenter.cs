@@ -234,7 +234,8 @@ public sealed class RestoreDownloadCenter : INotifyPropertyChanged
         if (ids.Count == 0 || _downloadCts is not null) return Task.CompletedTask;
         ProposedIds = null;
         _lastProposal = [];
-        return Start(ids, DownloadKind.Restore, signedIn, (id, ct) => client.DownloadEpubAsync(id, ct));
+        // A work gone from AO3 since isn't a failure: its restored text is the offline copy.
+        return Start(ids, DownloadKind.Restore, signedIn, (id, ct) => WorkPersistence.DownloadEpubIfOnAO3Async(client, id, ct));
     }
 
     // MARK: - Folder "Download All"
@@ -265,14 +266,18 @@ public sealed class RestoreDownloadCenter : INotifyPropertyChanged
         if (UndoQueue.Shared.IsPending(UndoQueue.Keys.Work(workId)) || store.GetWork(workId) is not { } work) return;
         if (store.ChaptersOf(work).Count == 0)
         {
-            var payload = await client.FetchWorkAsync(workId, ct);
+            // AO3's text, or the synced backup's when AO3 no longer has the
+            // work (one imported from an EPUB on another device).
+            var text = await WorkPersistence.OfflineTextAsync(client, workId, ct);
             ct.ThrowIfCancellationRequested();
             // Deleted while its fetch waited: don't bring it back.
             if (!work.IsInserted) return;
-            WorkPersistence.Upsert(payload, store);
+            WorkPersistence.Save(text, work, store);
             LibrarySyncManager.QueueBackupShared(store);
+            // From the backup: AO3 just said it has no EPUB to give.
+            if (text.BackedUp is not null) return;
         }
-        await client.DownloadEpubAsync(workId, ct);
+        await WorkPersistence.DownloadEpubIfOnAO3Async(client, workId, ct);
     }
 
     // MARK: - The queue
