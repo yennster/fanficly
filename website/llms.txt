@@ -32,3 +32,8 @@
 - [Release notes](https://github.com/yennster/fanficly/releases)
 - [Sponsor the developer on GitHub Sponsors](https://github.com/sponsors/yennster)
 - [Support: bug reports, feature requests and questions in GitHub Discussions](https://fanficly.app/support)
+
+## Optional
+
+- [This site as Markdown](https://fanficly.app/index.md): the landing page, FAQ included. The privacy, accessibility and support pages have Markdown copies at their address plus .md (for example https://fanficly.app/privacy.md), and all of these pages answer `Accept: text/markdown` with their copy.
+- [Everything in one file](https://fanficly.app/llms-full.txt): this summary followed by the landing page, privacy policies, accessibility guides and help page in full.
