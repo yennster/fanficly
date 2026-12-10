@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fanficly: AO3 fanfiction reader for iPhone, iPhone Duo, iPad, Mac &amp; Windows</title>
-  <meta name="description" content="Fanficly is a free, ad-free app for reading fanfiction from Archive of Our Own (AO3) on iPhone, iPhone Duo, iPad, Mac and Windows. Search with live tag suggestions, read offline, pick up where you left off, and listen with on-device voices. No accounts, no analytics.">
+  <meta name="description" content="Fanficly is a free, ad-free app for reading fanfiction from Archive of Our Own (AO3) on iPhone, iPhone Duo, iPad, Mac and Windows. Search with live tag suggestions, read offline, pick up where you left off, and listen with on-device voices. No account needed, no analytics.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#2C2170">
   <link rel="canonical" href="https://fanficly.app/">
@@ -13,7 +13,7 @@
   <meta property="og:site_name" content="Fanficly">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="Fanficly: every story, beautifully set">
-  <meta property="og:description" content="A free, ad-free reader for Archive of Our Own on iPhone, iPhone Duo, iPad, Mac and Windows. No accounts, no analytics.">
+  <meta property="og:description" content="A free, ad-free reader for Archive of Our Own on iPhone, iPhone Duo, iPad, Mac and Windows. No account needed, no analytics.">
   <meta property="og:url" content="https://fanficly.app/">
   <meta property="og:image" content="https://fanficly.app/assets/og.jpg">
   <meta property="og:image:width" content="1200">
@@ -47,7 +47,7 @@
         "@id": "https://fanficly.app/#app",
         "name": "Fanficly",
         "alternateName": "Fanficly: Fanfiction Reader",
-        "description": "An ad-free reader for fanfiction from Archive of Our Own. Search with live tag suggestions, keep a library that works offline, read by page or in a two-page spread, and listen with on-device voices. No accounts, no analytics.",
+        "description": "An ad-free reader for fanfiction from Archive of Our Own. Search with live tag suggestions, keep a library that works offline, read by page or in a two-page spread, and listen with on-device voices. No account needed, no analytics.",
         "url": "https://fanficly.app/",
         "applicationCategory": "BookApplication",
         "operatingSystem": "iOS 17, iPadOS 17, macOS 14, Windows 10, Windows 11",
@@ -69,7 +69,7 @@
           "Offline library with folders, stars, pins and sorting",
           "Notifications for new chapters, new works from followed authors and new fics matching a saved search",
           "Reading stats and a yearly wrap-up",
-          "No accounts, no analytics, no ads"
+          "No account needed, no analytics, no ads"
         ],
         "downloadUrl": [
           "https://apps.apple.com/app/id6775897153",
@@ -162,7 +162,15 @@
             "name": "Does Fanficly collect my data?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. There is no Fanficly account or server, no analytics, no ads and no tracking. Your library, reading progress and settings stay on your devices. On Apple devices, reader profiles, your last-read position and your reading-streak days sync through your own iCloud, and you can turn on a full library backup there too. On Windows, sync is off until you pick a folder, such as OneDrive or any folder you already sync."
+              "text": "No. Fanficly needs no account, and it has no analytics, no ads and no tracking. Your library, reading progress and settings stay on your devices. On Apple devices, reader profiles, your last-read position and your reading-streak days sync through your own iCloud, and you can turn on a full library backup there too. On Windows, sync is off until you pick a folder, such as OneDrive or any folder you already sync. Fanficly Cloud, our optional online service, sees only what you choose to send it, and never the text of a story."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is Fanficly Cloud?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Fanficly Cloud is an optional online service at cloud.fanficly.app, separate from the app: you never need it to read. It keeps your reading log on the web and connects it to AI assistants such as Claude and ChatGPT through an MCP connector, so you can ask about your own reading and have the assistant save, tag and organize works. It also has reading stats, shelves you can share, ratings, reviews and a reading profile, all private until you share them. A free account includes all of that with 30 assistant edits a month. Fanficly Cloud+, its paid plan, costs $2.99 a month or $24.99 a year on the web and adds unlimited assistant edits, deeper stats, a yearly recap, smart shelves, recommendations, a weekly digest and notes search. Fanficly Cloud never fetches or stores story text, and Cloud+ never sells or unlocks stories."
             }
           },
           {
@@ -341,12 +349,61 @@
   <!-- Privacy -->
   <section class="privacy" id="privacy">
     <p class="eyebrow">Private by design</p>
-    <h2>No account with us.<br>No server. <em>No one watching what you read.</em></h2>
+    <h2>No account needed.<br>No tracking. <em>No one watching what you read.</em></h2>
     <div class="privacy-cols">
-      <p>There is no Fanficly account and no Fanficly server. No analytics, no ads, no crash reporters, no tracking of any kind in the app. Your library, reading progress, stats and settings live on your device, and in your own iCloud or a sync folder you choose if you turn on sync.</p>
+      <p>The app works with no account of any kind. No analytics, no ads, no crash reporters, no tracking of any kind in the app. Your library, reading progress, stats and settings live on your device, and in your own iCloud or a sync folder you choose if you turn on sync.</p>
       <p>When you sign in to AO3, your password goes to AO3 and nowhere else. The only things kept are your AO3 username and AO3’s own sign-in cookies, encrypted on your device: in the Keychain on Apple devices, and with Windows Data Protection on PCs. The source code is public, so you don’t have to take our word for any of this.</p>
+      <p class="privacy-cloud"><strong>Fanficly Cloud is optional, and only gets what you give it.</strong> If you make a Fanficly Cloud account, it keeps your email address to sign you in and the library details you send it: titles, links, tags, progress and your own notes, never the text of a story. It runs no analytics or ads, never stores your conversations with an assistant, and never sells or shares your data. Your profile and reviews stay private until you share them, and you can delete the account and everything in it at any time.</p>
     </div>
-    <p class="privacy-links"><a href="/privacy">Privacy policy for iPhone, iPhone Duo, iPad and Mac</a><a href="/privacy/windows">Privacy policy for Windows</a><a href="https://github.com/yennster/fanficly">See the source on GitHub</a></p>
+    <p class="privacy-links"><a href="/privacy">Privacy policy for iPhone, iPhone Duo, iPad and Mac</a><a href="/privacy/windows">Privacy policy for Windows</a><a href="https://cloud.fanficly.app/privacy">Privacy policy for Fanficly Cloud</a><a href="https://github.com/yennster/fanficly">See the source on GitHub</a></p>
+  </section>
+
+  <!-- Fanficly Cloud -->
+  <section class="chapter cloud" id="cloud">
+    <div class="chapter-head">
+      <p class="numeral">IV.</p>
+      <h2>Your reading log, <em>in your AI assistant.</em></h2>
+      <p class="chapter-lede">Fanficly Cloud is an optional online companion to the app: your library on the web, and a connector that lets your AI assistant search and organize it. You never need it to read. Start free, and add Cloud+ if you want more.</p>
+    </div>
+
+    <ol class="index">
+      <li><span>Ask about your own reading</span>Connect Claude, ChatGPT or any assistant that supports MCP connectors. Ask what you’re in the middle of, find that bakery AU from March, or get an idea for what to read next. It can save fic links, tag and file works, and add notes.</li>
+      <li><span>Your library on the web</span>Browse your library from any browser, with reading stats and history, shelves you can share by link, and ratings and reviews. Bring your library over with the library file you export from the app.</li>
+      <li><span>Social, only if you want it</span>Set a reading goal, follow friends and keep a reading profile. Your profile and every review start private, and your notes never show.</li>
+    </ol>
+
+    <div class="plans">
+      <div class="plan">
+        <h3 class="plan-k">Free</h3>
+        <p class="plan-price">$0</p>
+        <ul>
+          <li>A Fanficly Cloud account and the web app</li>
+          <li>The AI assistant connector, with unlimited searches and questions</li>
+          <li>30 assistant edits a month</li>
+          <li>Reading stats and your last 90 days of history</li>
+          <li>Ratings, reviews and a reading profile</li>
+          <li>3 shelves, shareable by link</li>
+        </ul>
+      </div>
+      <div class="plan plus">
+        <h3 class="plan-k">Cloud+</h3>
+        <p class="plan-price">$2.99 <small>a month</small> or $24.99 <small>a year</small></p>
+        <ul>
+          <li>Everything in Free</li>
+          <li>Unlimited assistant edits</li>
+          <li>Deeper stats: when you read, your pace, ships, tropes and characters</li>
+          <li>A yearly reading recap, and a reading card to share for any month or year</li>
+          <li>Your whole reading history</li>
+          <li>Smart shelves that fill themselves from your rules, and up to 100 shelves</li>
+          <li>Recommendations from your own library, with the reasons for each</li>
+          <li>A weekly reading digest, and search across your notes and reviews</li>
+          <li>More icons and backgrounds for your profile picture</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="cloud-actions"><a class="button" href="https://cloud.fanficly.app/">Try Fanficly Cloud free</a><a class="cloud-link" href="https://cloud.fanficly.app/pricing">Compare plans</a></p>
+    <p class="cloud-fine">New accounts get a 7-day trial of Cloud+ on the web, which ends on its own with no charge. Prices are in US dollars, with tax added where it applies. Fanficly Cloud never fetches or stores story text, and Cloud+ never sells or unlocks a story: every story stays free on AO3, and every reading feature in the app stays free.</p>
   </section>
 
   <!-- FAQ -->
@@ -383,7 +440,11 @@
       </details>
       <details>
         <summary>Does Fanficly collect my data?</summary>
-        <p>No. There is no Fanficly account or server, no analytics, no ads and no tracking. Your library, reading progress and settings stay on your devices. On Apple devices, reader profiles, your last-read position and your reading-streak days sync through your own iCloud, and you can turn on a full library backup there too. On Windows, sync is off until you pick a folder, such as OneDrive or any folder you already sync.</p>
+        <p>No. Fanficly needs no account, and it has no analytics, no ads and no tracking. Your library, reading progress and settings stay on your devices. On Apple devices, reader profiles, your last-read position and your reading-streak days sync through your own iCloud, and you can turn on a full library backup there too. On Windows, sync is off until you pick a folder, such as OneDrive or any folder you already sync. Fanficly Cloud, our optional online service, sees only what you choose to send it, and never the text of a story.</p>
+      </details>
+      <details>
+        <summary>What is Fanficly Cloud?</summary>
+        <p>Fanficly Cloud is an optional online service at <a href="https://cloud.fanficly.app/">cloud.fanficly.app</a>, separate from the app: you never need it to read. It keeps your reading log on the web and connects it to AI assistants such as Claude and ChatGPT through an MCP connector, so you can ask about your own reading and have the assistant save, tag and organize works. It also has reading stats, shelves you can share, ratings, reviews and a reading profile, all private until you share them. A free account includes all of that with 30 assistant edits a month. Fanficly Cloud+, its paid plan, costs $2.99 a month or $24.99 a year on the web and adds unlimited assistant edits, deeper stats, a yearly recap, smart shelves, recommendations, a weekly digest and notes search. Fanficly Cloud never fetches or stores story text, and Cloud+ never sells or unlocks stories.</p>
       </details>
       <details>
         <summary>Is Fanficly affiliated with AO3?</summary>
@@ -446,7 +507,7 @@
 
   // Fade sections in as they arrive; skipped entirely for reduced motion.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-    const els = document.querySelectorAll('.chapter-head, .split, .showcase, .index, .mac, .privacy h2, .privacy-cols, .faq, .cards');
+    const els = document.querySelectorAll('.chapter-head, .split, .showcase, .index, .mac, .privacy h2, .privacy-cols, .plans, .faq, .cards');
     els.forEach(el => el.classList.add('rise'));
     const io = new IntersectionObserver(entries => entries.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
