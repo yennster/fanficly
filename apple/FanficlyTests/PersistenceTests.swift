@@ -352,11 +352,52 @@ final class PersistenceTests: XCTestCase {
     }
 
     func test_resultBadge_finishedFollowsTheLibraryRule() {
-        XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: true, started: true, progress: 0.99, isComplete: false), .finished)
-        XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: false, started: true, progress: 1.4, isComplete: false), .finished)
+        XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: true, started: true, progress: 0.99, isComplete: true), .finished)
+        XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: false, started: true, progress: 1.4, isComplete: true), .finished)
         // 95% finishes a complete work but not a work in progress.
         XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: false, started: true, progress: 0.96, isComplete: true), .finished)
         XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: false, started: true, progress: 0.96, isComplete: false), .percent(96))
+    }
+
+    // #171: the end of a work in progress is caught up, never finished.
+    func test_resultBadge_caughtUpWorkInProgressIsNotFinished() {
+        XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: true, started: true, progress: 1.0, isComplete: false), .caughtUp)
+        XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: false, started: true, progress: 0.99, isComplete: false), .caughtUp)
+        XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: true, started: true, progress: 1.0, isComplete: false,
+                                                   chapterReached: 10, chaptersPosted: 10), .caughtUp)
+        // Two chapters posted since the reader caught up at chapter 10.
+        XCTAssertEqual(WorkPersistence.resultBadge(inLibrary: true, started: true, progress: 1.0, isComplete: false,
+                                                   chapterReached: 10, chaptersPosted: 12), .percent(83))
+        XCTAssertEqual(ResultBadge.caughtUp.text, "Caught up")
+    }
+
+    func test_readingCompletion_finishedOnlyForCompleteWorks() {
+        XCTAssertEqual(ReadingCompletion.of(progress: 1.0, isComplete: true), .finished)
+        XCTAssertEqual(ReadingCompletion.of(progress: 0.95, isComplete: true), .finished)
+        XCTAssertNil(ReadingCompletion.of(progress: 0.94, isComplete: true))
+        XCTAssertEqual(ReadingCompletion.of(progress: 1.0, isComplete: false), .caughtUp)
+        XCTAssertEqual(ReadingCompletion.of(progress: 0.99, isComplete: false), .caughtUp)
+        XCTAssertNil(ReadingCompletion.of(progress: 0.96, isComplete: false))
+        XCTAssertNil(ReadingCompletion.of(progress: .nan, isComplete: true))
+    }
+
+    func test_readingCompletion_newChaptersBringProgressDown() {
+        // Within chapter n of N progress never passes n / N, so the cap only
+        // lowers a position saved before new chapters were posted.
+        XCTAssertEqual(ReadingCompletion.progress(1.0, chapterReached: 10, chaptersPosted: 40), 0.25, accuracy: 0.0001)
+        XCTAssertEqual(ReadingCompletion.progress(0.42, chapterReached: 5, chaptersPosted: 10), 0.42, accuracy: 0.0001)
+        XCTAssertEqual(ReadingCompletion.progress(1.0, chapterReached: 10, chaptersPosted: 10), 1.0, accuracy: 0.0001)
+        XCTAssertEqual(ReadingCompletion.progress(1.0, chapterReached: nil, chaptersPosted: 40), 1.0, accuracy: 0.0001)
+        XCTAssertEqual(ReadingCompletion.progress(1.4, chapterReached: nil, chaptersPosted: 0), 1.0, accuracy: 0.0001)
+    }
+
+    func test_readingCompletion_caughtUpText() {
+        XCTAssertEqual(ReadingCompletion.caughtUpText(chaptersPosted: 10, totalChapters: 40), "Caught up (10/40)")
+        XCTAssertEqual(ReadingCompletion.caughtUpText(chaptersPosted: 10, totalChapters: nil), "Caught up (10/?)")
+        XCTAssertEqual(ReadingCompletion.caughtUpAccessibilityLabel(chaptersPosted: 10, totalChapters: 40),
+                       "Caught up, 10 chapters of 40")
+        XCTAssertEqual(ReadingCompletion.caughtUpAccessibilityLabel(chaptersPosted: 1, totalChapters: nil),
+                       "Caught up, 1 chapter so far")
     }
 
     func test_resultBadges_lookUpAPageAtOnce() throws {
@@ -558,15 +599,20 @@ final class PersistenceTests: XCTestCase {
                                 maxProgress: progress, workIsComplete: complete)
         }
         let snaps = [
-            snap(1, words: 10_000, progress: 1.0),   // finished → 10k words
+            snap(1, words: 10_000, progress: 1.0, complete: true),   // finished → 10k words
             snap(2, words: 10_000, progress: 0.25),  // a quarter read → 2.5k words, not finished
             snap(3, words: 4_000, progress: 0.96, complete: true), // complete work at 96% → finished
+            snap(4, words: 2_000, progress: 1.0),    // caught up on a work in progress (#171)
         ]
         let all = ReadingStatsAggregator.summarize(snaps, interval: nil)
-        // Words read tracks progress, not full length: 10000 + 2500 + 3840.
-        XCTAssertEqual(all.totalWords, 16_340)
-        // Only the two finished works count as stories read.
+        // Words read tracks progress, not full length: 10000 + 2500 + 3840 + 2000.
+        XCTAssertEqual(all.totalWords, 18_340)
+        // Only the two finished works count as stories read; the caught-up
+        // work in progress doesn't.
         XCTAssertEqual(all.storiesRead, 2)
+        XCTAssertTrue(snaps[0].isFinished)
+        XCTAssertFalse(snaps[3].isFinished)
+        XCTAssertEqual(snaps[3].completion, .caughtUp)
     }
 
     // MARK: Yearly reading goal (RM-011)
@@ -635,6 +681,7 @@ final class PersistenceTests: XCTestCase {
         let work = Work(ao3Id: 11, title: "Saved Read", authorName: "Alice",
                         categories: ["M/M"], fandoms: ["Fandom X"],
                         relationships: ["A/B"], wordCount: 4000)
+        work.isComplete = true
         work.lastReadAt = read
         work.lastReadProgress = 1.0
         ctx.insert(work)
@@ -703,6 +750,7 @@ final class PersistenceTests: XCTestCase {
 
         // The reading progress the user already has: finished this work.
         let work = Work(ao3Id: 11, title: "T", authorName: "Alice", wordCount: 8000)
+        work.isComplete = true
         work.lastReadAt = read
         work.lastReadProgress = 1.0
         ctx.insert(work)
@@ -744,7 +792,7 @@ final class PersistenceTests: XCTestCase {
             ReadingStatsStore.record(ao3Id: 7, title: "T", author: "A",
                                      fandoms: ["F"], categories: [], relationships: [],
                                      rating: "Teen", wordCount: 1000, seconds: seconds,
-                                     progress: progress, date: d1, in: ctx, defaults: defaults)
+                                     progress: progress, isComplete: true, date: d1, in: ctx, defaults: defaults)
         }
         XCTAssertFalse(read(600, progress: 0.3))
 
@@ -793,13 +841,13 @@ final class PersistenceTests: XCTestCase {
                                 rating: "Teen", wordCount: 1000,
                                 firstReadAt: day(2026, 6, 15), lastReadAt: day(2026, 6, 15),
                                 totalSeconds: 600, daySeconds: [key(day(2026, 6, 15)): 600],
-                                maxProgress: 1.0),
+                                maxProgress: 1.0, workIsComplete: true),
             ReadingStatSnapshot(ao3Id: 2, title: "", author: "Alice",
                                 fandoms: ["HP"], categories: ["F/M"], relationships: ["C/D"],
                                 rating: "Mature", wordCount: 2000,
                                 firstReadAt: day(2025, 3, 2), lastReadAt: day(2025, 3, 2),
                                 totalSeconds: 1200, daySeconds: [key(day(2025, 3, 2)): 1200],
-                                maxProgress: 1.0),
+                                maxProgress: 1.0, workIsComplete: true),
         ]
 
         // All-time.

@@ -672,27 +672,37 @@ enum WorkPersistence {
             let savedWork = undo.isPending(UndoCenter.Key.work(work.id)) ? nil : savedById[work.id]
             // The saved position, as the Library row shows it; a story read
             // without saving only has its stats row's furthest point.
-            let progress = [savedWork?.lastReadProgress, statById[work.id]?.maxProgress]
-                .compactMap { $0 }
-                .first { $0 > 0 }
+            let savedProgress = savedWork?.lastReadProgress.flatMap { $0 > 0 ? $0 : nil }
+            let statProgress = (statById[work.id]?.maxProgress).flatMap { $0 > 0 ? $0 : nil }
+            let progress = savedProgress ?? statProgress
             badges[work.id] = resultBadge(
                 inLibrary: savedWork != nil,
                 started: startedIds.contains(work.id) || savedWork?.lastReadAt != nil,
                 progress: progress,
-                isComplete: work.isComplete
+                isComplete: work.isComplete,
+                // Only the saved position comes with the chapter it was saved
+                // at; a stats row's furthest point has none.
+                chapterReached: savedProgress != nil ? savedWork?.lastReadChapter : nil,
+                chaptersPosted: work.chapterCount
             )
         }
         return badges
     }
 
     /// The pure mapping behind a result row's badge. Reading status wins over
-    /// "In Library"; "Finished" uses the Library row's rule (99%, or 95% of a
-    /// complete work).
-    static func resultBadge(inLibrary: Bool, started: Bool, progress: Double?, isComplete: Bool) -> ResultBadge? {
+    /// "In Library"; "Finished" and "Caught up" use the Library row's rule
+    /// (`ReadingCompletion`): 95% of a complete work is finished, the end of a
+    /// work in progress is only caught up (#171). Chapters posted after the one
+    /// reached bring the percent back down.
+    static func resultBadge(inLibrary: Bool, started: Bool, progress: Double?, isComplete: Bool,
+                            chapterReached: Int? = nil, chaptersPosted: Int = 0) -> ResultBadge? {
         if let raw = progress, raw.isFinite, raw > 0 {
-            let p = min(raw, 1)
-            if p >= 0.99 || (isComplete && p >= 0.95) { return .finished }
-            return .percent(min(max(Int(p * 100), 1), 99))
+            let p = ReadingCompletion.progress(raw, chapterReached: chapterReached, chaptersPosted: chaptersPosted)
+            switch ReadingCompletion.of(progress: p, isComplete: isComplete) {
+            case .finished: return .finished
+            case .caughtUp: return .caughtUp
+            case nil: return .percent(min(max(Int(p * 100), 1), 99))
+            }
         }
         if started { return .started }
         return inLibrary ? .inLibrary : nil
@@ -846,6 +856,8 @@ enum KudosStore {
 /// The small status badge on a search or browse result row (RM-002).
 enum ResultBadge: Equatable, Sendable {
     case finished
+    /// Read to the latest chapter of a work in progress (#171).
+    case caughtUp
     case percent(Int)
     /// Opened in the reader, but no fraction is known yet.
     case started
@@ -854,6 +866,7 @@ enum ResultBadge: Equatable, Sendable {
     var text: String {
         switch self {
         case .finished:           "Finished"
+        case .caughtUp:           "Caught up"
         case .percent(let value): "\(value)%"
         case .started:            "Started"
         case .inLibrary:          "In Library"
@@ -863,6 +876,7 @@ enum ResultBadge: Equatable, Sendable {
     var accessibilityLabel: String {
         switch self {
         case .finished:           "Finished reading"
+        case .caughtUp:           "Caught up on the latest chapter"
         case .percent(let value): "\(value) percent read"
         case .started:            "Started reading"
         case .inLibrary:          "In your Library"
@@ -872,6 +886,7 @@ enum ResultBadge: Equatable, Sendable {
     var symbol: String {
         switch self {
         case .finished:  "checkmark.circle.fill"
+        case .caughtUp:  "checkmark.circle"
         case .percent:   "book"
         case .started:   "book"
         case .inLibrary: "books.vertical"
