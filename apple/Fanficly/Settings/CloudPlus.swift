@@ -65,7 +65,7 @@ enum CloudPlus {
     /// account. None until signing in to Fanficly Cloud lands.
     static var appAccountToken: UUID? { nil }
 
-    /// "$2.99 a month" for the plan's button; the price is the App Store's,
+    /// "$3.99 a month" for the plan's button; the price is the App Store's,
     /// in the reader's own currency.
     static func priceLabel(_ product: Product) -> String {
         guard let period = product.subscription?.subscriptionPeriod else { return product.displayPrice }

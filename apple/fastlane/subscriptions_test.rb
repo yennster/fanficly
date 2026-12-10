@@ -34,6 +34,8 @@ class SubscriptionsTest < Minitest::Test
       case path
       when "v1/subscriptionGroups" then { "data" => { "id" => "grp1", "attributes" => {} } }
       when "v1/subscriptions" then { "data" => { "id" => "sub1", "attributes" => {} } }
+      when "v1/subscriptionGroupVersions" then { "data" => { "id" => "gver-new" } }
+      when "v1/subscriptionVersions" then { "data" => { "id" => "sver-new" } }
       when "v1/subscriptionAppStoreReviewScreenshots"
         { "data" => { "id" => "shot1", "attributes" => { "uploadOperations" => [
           { "method" => "PUT", "url" => "https://upload.example/1", "offset" => 0, "length" => 3,
@@ -97,9 +99,21 @@ class SubscriptionsTest < Minitest::Test
 
   def equalizations
     { "data" => [
-      { "id" => "eq-nld", "relationships" => { "territory" => { "data" => { "type" => "territories", "id" => "NLD" } } } },
-      { "id" => "eq-jpn", "relationships" => { "territory" => { "data" => { "type" => "territories", "id" => "JPN" } } } }
+      { "id" => "eq-nld", "attributes" => { "customerPrice" => "3.99" },
+        "relationships" => { "territory" => { "data" => { "type" => "territories", "id" => "NLD" } } } },
+      { "id" => "eq-jpn", "attributes" => { "customerPrice" => "600" },
+        "relationships" => { "territory" => { "data" => { "type" => "territories", "id" => "JPN" } } } }
     ] }
+  end
+
+  def price(id, territory, point, start = nil, plan_type = "UPFRONT")
+    { "id" => id, "attributes" => { "startDate" => start, "planType" => plan_type },
+      "relationships" => { "territory" => { "data" => { "id" => territory } },
+                           "subscriptionPricePoint" => { "data" => { "id" => point } } } }
+  end
+
+  def point(id, amount)
+    { "type" => "subscriptionPricePoints", "id" => id, "attributes" => { "customerPrice" => amount } }
   end
 
   # Nothing on App Store Connect yet.
@@ -107,12 +121,14 @@ class SubscriptionsTest < Minitest::Test
     {
       "v1/apps/app1/subscriptionGroups" => { "data" => [] },
       "v1/subscriptionGroups/grp1/subscriptions" => { "data" => [] },
-      "v1/subscriptionGroups/grp1/subscriptionGroupLocalizations" => { "data" => [] },
-      "v1/subscriptions/sub1/subscriptionLocalizations" => { "data" => [] },
+      "v1/subscriptionGroups/grp1/versions" => { "data" => [] },
+      "v1/subscriptionGroupVersions/gver-new/localizations" => { "data" => [] },
+      "v1/subscriptions/sub1/versions" => { "data" => [] },
+      "v1/subscriptionVersions/sver-new/localizations" => { "data" => [] },
       "v1/subscriptions/sub1" => { "data" => { "id" => "sub1", "relationships" => {
-        "subscriptionAvailability" => { "data" => nil },
         "appStoreReviewScreenshot" => { "data" => nil }
       } } },
+      "v1/subscriptions/sub1/planAvailabilities" => { "data" => [] },
       "v1/subscriptions/sub1/prices" => { "data" => [] },
       "v1/subscriptions/sub1/pricePoints" => price_points,
       "v1/subscriptionPricePoints/pp-399/equalizations" => equalizations,
@@ -120,29 +136,27 @@ class SubscriptionsTest < Minitest::Test
     }
   end
 
-  # The group and a monthly plan that already match `config`.
+  # The group and a monthly plan that already match `config`, sold in USA and
+  # NLD at the equalized prices.
   def matching_routes
     empty_routes.merge(
       "v1/apps/app1/subscriptionGroups" => { "data" => [{ "id" => "grp1", "attributes" => { "referenceName" => "Cloud+" } }] },
-      "v1/subscriptionGroups/grp1/subscriptionGroupLocalizations" => { "data" => [
+      "v1/subscriptionGroups/grp1/versions" => { "data" => [{ "id" => "gv1", "attributes" => { "version" => 1, "state" => "APPROVED" } }] },
+      "v1/subscriptionGroupVersions/gv1/localizations" => { "data" => [
         { "id" => "gl1", "attributes" => { "locale" => "en-US", "name" => "Cloud+" } }
       ] },
       "v1/subscriptionGroups/grp1/subscriptions" => { "data" => [{ "id" => "sub1", "attributes" => {
         "productId" => "io.example.plus.monthly", "name" => "Monthly", "subscriptionPeriod" => "ONE_MONTH",
         "groupLevel" => 1, "familySharable" => false, "reviewNote" => "Settings > Cloud+."
       } }] },
-      "v1/subscriptions/sub1/subscriptionLocalizations" => { "data" => [
+      "v1/subscriptions/sub1/versions" => { "data" => [{ "id" => "sv1", "attributes" => { "version" => 1, "state" => "APPROVED" } }] },
+      "v1/subscriptionVersions/sv1/localizations" => { "data" => [
         { "id" => "loc1", "attributes" => { "locale" => "en-US", "name" => "Monthly", "description" => "Every color." } }
       ] },
-      "v1/subscriptions/sub1" => { "data" => { "id" => "sub1", "relationships" => {
-        "subscriptionAvailability" => { "data" => { "id" => "av1" } },
-        "appStoreReviewScreenshot" => { "data" => nil }
-      } } },
-      "v1/subscriptionAvailabilities/av1/availableTerritories" => { "data" => [{ "id" => "USA" }, { "id" => "NLD" }] },
-      "v1/subscriptions/sub1/prices" => { "data" => [
-        { "id" => "p1", "attributes" => { "startDate" => nil },
-          "relationships" => { "subscriptionPricePoint" => { "data" => { "id" => "pp-399" } } } }
-      ], "included" => [{ "id" => "pp-399", "attributes" => { "customerPrice" => "3.99" } }] }
+      "v1/subscriptions/sub1/planAvailabilities" => { "data" => [{ "id" => "pa1", "attributes" => { "planType" => "UPFRONT" } }] },
+      "v1/subscriptionPlanAvailabilities/pa1/availableTerritories" => { "data" => [{ "id" => "USA" }, { "id" => "NLD" }] },
+      "v1/subscriptions/sub1/prices" => { "data" => [price("p1", "USA", "pp-399"), price("p2", "NLD", "eq-nld")],
+                                          "included" => [point("pp-399", "3.99"), point("eq-nld", "3.99")] }
     )
   end
 
@@ -207,9 +221,11 @@ class SubscriptionsTest < Minitest::Test
     assert_equal({ referenceName: "Cloud+" }, made[2][:data][:attributes])
     assert_equal({ data: { type: "apps", id: "app1" } }, made[2][:data][:relationships][:app])
     assert_equal 1, made[3], "a create isn't retried"
-    group_loc = client.write_to("v1/subscriptionGroupLocalizations")
+    group_version = client.write_to("v1/subscriptionGroupVersions")
+    assert_equal({ subscriptionGroup: { data: { type: "subscriptionGroups", id: "grp1" } } }, group_version[2][:data][:relationships])
+    group_loc = client.write_to("v2/subscriptionGroupLocalizations")
     assert_equal({ locale: "en-US", name: "Cloud+" }, group_loc[2][:data][:attributes])
-    assert_equal "grp1", group_loc[2][:data][:relationships][:subscriptionGroup][:data][:id]
+    assert_equal({ data: { type: "subscriptionGroupVersions", id: "gver-new" } }, group_loc[2][:data][:relationships][:version])
 
     sub = client.write_to("v1/subscriptions")
     attrs = sub[2][:data][:attributes]
@@ -220,23 +236,27 @@ class SubscriptionsTest < Minitest::Test
     assert_equal "grp1", sub[2][:data][:relationships][:group][:data][:id]
     assert_equal 1, sub[3]
 
-    loc = client.write_to("v1/subscriptionLocalizations")
+    version = client.write_to("v1/subscriptionVersions")
+    assert_equal({ subscription: { data: { type: "subscriptions", id: "sub1" } } }, version[2][:data][:relationships])
+    loc = client.write_to("v2/subscriptionLocalizations")
     assert_equal({ locale: "en-US", name: "Monthly", description: "Every color." }, loc[2][:data][:attributes])
-    assert_equal "sub1", loc[2][:data][:relationships][:subscription][:data][:id]
+    assert_equal({ data: { type: "subscriptionVersions", id: "sver-new" } }, loc[2][:data][:relationships][:version])
 
-    availability = client.write_to("v1/subscriptionAvailabilities")
-    assert_equal true, availability[2][:data][:attributes][:availableInNewTerritories]
+    availability = client.write_to("v1/subscriptionPlanAvailabilities")
+    assert_equal({ planType: "UPFRONT", availableInNewTerritories: true }, availability[2][:data][:attributes])
+    assert_equal "sub1", availability[2][:data][:relationships][:subscription][:data][:id]
     assert_equal %w[USA NLD JPN], availability[2][:data][:relationships][:availableTerritories][:data].map { |t| t[:id] }
 
     prices = client.writes_to("v1/subscriptionPrices")
-    assert_equal({ "USA" => "pp-399", "NLD" => "eq-nld", "JPN" => "eq-jpn" },
-                 prices.to_h { |c| [c[2][:data][:relationships][:territory][:data][:id], c[2][:data][:relationships][:subscriptionPricePoint][:data][:id]] })
+    assert_equal [%w[NLD eq-nld], %w[JPN eq-jpn], %w[USA pp-399]],
+                 prices.map { |c| [c[2][:data][:relationships][:territory][:data][:id], c[2][:data][:relationships][:subscriptionPricePoint][:data][:id]] },
+                 "the base territory last"
     prices.each do |c|
-      assert_equal({ startDate: nil, preserveCurrentPrice: true }, c[2][:data][:attributes])
+      assert_equal({ startDate: nil, planType: "UPFRONT" }, c[2][:data][:attributes], "nobody to keep on an old price")
       assert_equal 1, c[3]
     end
     order = client.writes.map { |c| c[1] }
-    assert_operator order.index("v1/subscriptionAvailabilities"), :<, order.index("v1/subscriptionPrices"),
+    assert_operator order.index("v1/subscriptionPlanAvailabilities"), :<, order.index("v1/subscriptionPrices"),
                     "a territory takes a price only once the plan is sold there"
   end
 
@@ -245,6 +265,7 @@ class SubscriptionsTest < Minitest::Test
     result = SUBS.sync(client, "app1", config, base_dir: __dir__, dry_run: true)
     assert_empty client.writes
     assert_includes result[0].last, "create the subscription group"
+    assert_includes result[0].last, "add the en-US group name"
     assert_includes result[1].last, "create the one month subscription"
     assert_includes result[1].last, "set the price to 3.99 (USA) and its equivalent elsewhere"
   end
@@ -254,7 +275,7 @@ class SubscriptionsTest < Minitest::Test
     client = FakeClient.new(routes)
     result = SUBS.sync(client, "app1", config, base_dir: __dir__, dry_run: true)
     assert_empty client.writes
-    assert_equal ["set the price to 3.99 (USA) and its equivalent elsewhere"], result[1].last
+    assert_equal ["set the price to 3.99 (USA) and its equivalent elsewhere: 2 territories"], result[1].last
   end
 
   def test_a_group_that_already_matches_changes_nothing
@@ -266,36 +287,71 @@ class SubscriptionsTest < Minitest::Test
     assert_equal "Cloud+", find[2]["filter[referenceName]"]
   end
 
-  def test_changed_details_are_updated_in_place
+  def test_changed_text_on_an_approved_version_starts_a_new_one
     routes = matching_routes.merge(
-      "v1/subscriptionGroups/grp1/subscriptionGroupLocalizations" => { "data" => [
+      "v1/subscriptionGroupVersions/gv1/localizations" => { "data" => [
         { "id" => "gl1", "attributes" => { "locale" => "en-US", "name" => "Old" } }
+      ] },
+      "v1/subscriptionGroupVersions/gver-new/localizations" => { "data" => [
+        { "id" => "gl2", "attributes" => { "locale" => "en-US", "name" => "Old" } }
       ] },
       "v1/subscriptionGroups/grp1/subscriptions" => { "data" => [{ "id" => "sub1", "attributes" => {
         "productId" => "io.example.plus.monthly", "name" => "Old", "subscriptionPeriod" => "ONE_MONTH",
         "groupLevel" => 2, "familySharable" => false, "reviewNote" => "Settings > Cloud+."
       } }] },
-      "v1/subscriptions/sub1/subscriptionLocalizations" => { "data" => [
+      "v1/subscriptionVersions/sv1/localizations" => { "data" => [
         { "id" => "loc1", "attributes" => { "locale" => "en-US", "name" => "Monthly", "description" => "Old." } }
+      ] },
+      "v1/subscriptionVersions/sver-new/localizations" => { "data" => [
+        { "id" => "loc2", "attributes" => { "locale" => "en-US", "name" => "Monthly", "description" => "Old." } }
       ] }
     )
     client = FakeClient.new(routes)
     SUBS.sync(client, "app1", config, base_dir: __dir__)
-    assert_equal({ name: "Cloud+" }, client.write_to("v1/subscriptionGroupLocalizations/gl1")[2][:data][:attributes])
+    refute_nil client.write_to("v1/subscriptionGroupVersions")
+    assert_equal({ name: "Cloud+" }, client.write_to("v2/subscriptionGroupLocalizations/gl2")[2][:data][:attributes])
+    assert_nil client.write_to("v2/subscriptionGroupLocalizations/gl1"), "the approved version stays as it was"
     assert_equal({ "name" => "Monthly", "groupLevel" => 1 }, client.write_to("v1/subscriptions/sub1")[2][:data][:attributes])
-    assert_equal({ name: "Monthly", description: "Every color." }, client.write_to("v1/subscriptionLocalizations/loc1")[2][:data][:attributes])
-    assert_nil client.write_to("v1/subscriptionLocalizations"), "edited, not added again"
+    refute_nil client.write_to("v1/subscriptionVersions")
+    assert_equal({ name: "Monthly", description: "Every color." }, client.write_to("v2/subscriptionLocalizations/loc2")[2][:data][:attributes])
+    assert_nil client.write_to("v2/subscriptionLocalizations"), "the copied locale is edited, not added again"
     assert_nil client.write_to("v1/subscriptions"), "no second plan made"
   end
 
-  def test_a_new_plan_joins_the_existing_group
-    yearly = plan("productId" => "io.example.plus.yearly", "referenceName" => "Yearly", "period" => "ONE_YEAR", "groupLevel" => 2,
-                  "price" => { "territory" => "USA", "customerPrice" => "2.99" })
+  def test_a_draft_version_is_edited_in_place
     routes = matching_routes.merge(
-      "v1/subscriptionPricePoints/pp-299/equalizations" => equalizations
+      "v1/subscriptions/sub1/versions" => { "data" => [
+        { "id" => "sv1", "attributes" => { "version" => 1, "state" => "APPROVED" } },
+        { "id" => "sv2", "attributes" => { "version" => 2, "state" => "PREPARE_FOR_SUBMISSION" } }
+      ] },
+      "v1/subscriptionVersions/sv2/localizations" => { "data" => [] }
     )
-    # The yearly plan is new, so it comes back as sub1 too; the fake keeps one set of routes per id.
     client = FakeClient.new(routes)
+    SUBS.sync(client, "app1", config, base_dir: __dir__)
+    assert_nil client.write_to("v1/subscriptionVersions")
+    loc = client.write_to("v2/subscriptionLocalizations")
+    assert_equal "sv2", loc[2][:data][:relationships][:version][:data][:id]
+  end
+
+  def test_changed_text_waits_while_a_version_is_with_app_review
+    routes = matching_routes.merge(
+      "v1/subscriptions/sub1/versions" => { "data" => [{ "id" => "sv1", "attributes" => { "version" => 1, "state" => "WAITING_FOR_REVIEW" } }] },
+      "v1/subscriptionVersions/sv1/localizations" => { "data" => [
+        { "id" => "loc1", "attributes" => { "locale" => "en-US", "name" => "Monthly", "description" => "Old." } }
+      ] },
+      "v1/subscriptions/sub1/prices" => { "data" => [] }
+    )
+    client = FakeClient.new(routes)
+    result = SUBS.sync(client, "app1", config, base_dir: __dir__)
+    assert_nil client.write_to("v1/subscriptionVersions")
+    assert_nil client.write_to("v2/subscriptionLocalizations/loc1")
+    assert(result[1].last.any? { |c| c.include?("with App Review") })
+    refute_nil client.write_to("v1/subscriptionPrices"), "the other steps still run"
+  end
+
+  def test_a_new_plan_joins_the_existing_group
+    yearly = plan("productId" => "io.example.plus.yearly", "referenceName" => "Yearly", "period" => "ONE_YEAR", "groupLevel" => 2)
+    client = FakeClient.new(matching_routes)
     SUBS.sync(client, "app1", config(plan, yearly), base_dir: __dir__)
     assert_nil client.write_to("v1/subscriptionGroups")
     made = client.write_to("v1/subscriptions")
@@ -303,30 +359,77 @@ class SubscriptionsTest < Minitest::Test
     assert_equal "grp1", made[2][:data][:relationships][:group][:data][:id]
   end
 
-  def test_a_price_change_keeps_subscribers_on_their_price_and_skips_unsold_territories
+  def test_an_availability_with_no_territories_is_filled_in_place
+    routes = matching_routes.merge("v1/subscriptionPlanAvailabilities/pa1/availableTerritories" => { "data" => [] })
+    client = FakeClient.new(routes)
+    SUBS.sync(client, "app1", config, base_dir: __dir__)
+    assert_nil client.write_to("v1/subscriptionPlanAvailabilities")
+    linkage = client.write_to("v1/subscriptionPlanAvailabilities/pa1/relationships/availableTerritories")
+    assert_equal %w[USA NLD JPN], linkage[2][:data].map { |t| t[:id] }
+    assert_equal %w[JPN], client.writes_to("v1/subscriptionPrices").map { |c| c[2][:data][:relationships][:territory][:data][:id] },
+                 "only the territory with no price yet"
+  end
+
+  def test_a_monthly_commitment_plan_isnt_the_up_front_one
     routes = matching_routes.merge(
-      "v1/subscriptions/sub1/prices" => { "data" => [
-        { "id" => "p1", "attributes" => { "startDate" => nil },
-          "relationships" => { "subscriptionPricePoint" => { "data" => { "id" => "pp-299" } } } }
-      ], "included" => [{ "id" => "pp-299", "attributes" => { "customerPrice" => "2.99" } }] }
+      "v1/subscriptions/sub1/planAvailabilities" => { "data" => [{ "id" => "pa9", "attributes" => { "planType" => "MONTHLY" } }] }
+    )
+    client = FakeClient.new(routes)
+    SUBS.sync(client, "app1", config, base_dir: __dir__)
+    refute_nil client.write_to("v1/subscriptionPlanAvailabilities")
+  end
+
+  def test_a_price_rise_keeps_subscribers_on_their_price_and_skips_unsold_territories
+    routes = matching_routes.merge(
+      "v1/subscriptions/sub1/prices" => { "data" => [price("p1", "USA", "pp-299"), price("p2", "NLD", "eq-nld-old")],
+                                          "included" => [point("pp-299", "2.99"), point("eq-nld-old", "2.99")] }
     )
     client = FakeClient.new(routes)
     SUBS.sync(client, "app1", config, base_dir: __dir__)
     prices = client.writes_to("v1/subscriptionPrices")
-    assert_equal %w[USA NLD], prices.map { |c| c[2][:data][:relationships][:territory][:data][:id] }, "JPN isn't sold"
+    assert_equal %w[NLD USA], prices.map { |c| c[2][:data][:relationships][:territory][:data][:id] }, "JPN isn't sold; the base goes last"
     assert(prices.all? { |c| c[2][:data][:attributes][:preserveCurrentPrice] == true })
+  end
+
+  def test_a_price_drop_reaches_subscribers
+    routes = matching_routes.merge(
+      "v1/subscriptions/sub1/prices" => { "data" => [price("p1", "USA", "pp-499"), price("p2", "NLD", "eq-nld-old")],
+                                          "included" => [point("pp-499", "4.99"), point("eq-nld-old", "4.99")] }
+    )
+    client = FakeClient.new(routes)
+    SUBS.sync(client, "app1", config, base_dir: __dir__)
+    prices = client.writes_to("v1/subscriptionPrices")
+    assert_equal 2, prices.size
+    assert(prices.none? { |c| c[2][:data][:attributes].key?(:preserveCurrentPrice) })
+  end
+
+  def test_a_run_cut_short_is_finished_by_the_next
+    # NLD took the new price, then the run stopped before USA.
+    routes = matching_routes.merge(
+      "v1/subscriptions/sub1/prices" => { "data" => [price("p1", "USA", "pp-299"), price("p2", "NLD", "eq-nld")],
+                                          "included" => [point("pp-299", "2.99"), point("eq-nld", "3.99")] }
+    )
+    client = FakeClient.new(routes)
+    SUBS.sync(client, "app1", config, base_dir: __dir__)
+    assert_equal %w[USA], client.writes_to("v1/subscriptionPrices").map { |c| c[2][:data][:relationships][:territory][:data][:id] }
+  end
+
+  def test_a_price_set_by_hand_stays_while_the_base_is_unchanged
+    routes = matching_routes.merge(
+      "v1/subscriptions/sub1/prices" => { "data" => [price("p1", "USA", "pp-399"), price("p2", "NLD", "nld-hand")],
+                                          "included" => [point("pp-399", "3.99"), point("nld-hand", "2.49")] }
+    )
+    client = FakeClient.new(routes)
+    SUBS.sync(client, "app1", config, base_dir: __dir__)
+    assert_empty client.writes
   end
 
   def test_a_future_price_isnt_the_current_one
     tomorrow = (Time.now.utc + 86_400).strftime("%Y-%m-%d")
     routes = matching_routes.merge(
-      "v1/subscriptions/sub1/prices" => { "data" => [
-        { "id" => "p1", "attributes" => { "startDate" => nil },
-          "relationships" => { "subscriptionPricePoint" => { "data" => { "id" => "pp-399" } } } },
-        { "id" => "p2", "attributes" => { "startDate" => tomorrow },
-          "relationships" => { "subscriptionPricePoint" => { "data" => { "id" => "pp-299" } } } }
-      ], "included" => [{ "id" => "pp-399", "attributes" => { "customerPrice" => "3.99" } },
-                        { "id" => "pp-299", "attributes" => { "customerPrice" => "2.99" } }] }
+      "v1/subscriptions/sub1/prices" => { "data" => [price("p1", "USA", "pp-399"), price("p2", "NLD", "eq-nld"),
+                                                     price("p3", "USA", "pp-299", tomorrow)],
+                                          "included" => [point("pp-399", "3.99"), point("eq-nld", "3.99"), point("pp-299", "2.99")] }
     )
     client = FakeClient.new(routes)
     SUBS.sync(client, "app1", config, base_dir: __dir__)
@@ -339,16 +442,22 @@ class SubscriptionsTest < Minitest::Test
         "links" => { "next" => "https://api.appstoreconnect.apple.com/v1/subscriptions/sub1/pricePoints?cursor=2" } },
       { "data" => [{ "id" => "pp-399", "attributes" => { "customerPrice" => "3.99" } }] }
     ]
-    routes = empty_routes.merge(
+    price_pages = [
+      { "data" => [price("p1", "USA", "pp-399")], "included" => [point("pp-399", "3.99")],
+        "links" => { "next" => "https://api.appstoreconnect.apple.com/v1/subscriptions/sub1/prices?cursor=2" } },
+      { "data" => [price("p2", "NLD", "eq-nld")], "included" => [point("eq-nld", "3.99")] }
+    ]
+    routes = matching_routes.merge(
       "v1/subscriptions/sub1/pricePoints" => ->(_) { pages[0] },
-      "https://api.appstoreconnect.apple.com/v1/subscriptions/sub1/pricePoints?cursor=2" => ->(_) { pages[1] }
+      "https://api.appstoreconnect.apple.com/v1/subscriptions/sub1/pricePoints?cursor=2" => ->(_) { pages[1] },
+      "v1/subscriptions/sub1/prices" => ->(_) { price_pages[0] },
+      "https://api.appstoreconnect.apple.com/v1/subscriptions/sub1/prices?cursor=2" => ->(_) { price_pages[1] }
     )
     client = FakeClient.new(routes)
     SUBS.sync(client, "app1", config, base_dir: __dir__)
     points = client.calls.find { |c| c[1] == "v1/subscriptions/sub1/pricePoints" }
     assert_equal "USA", points[2]["filter[territory]"]
-    usa = client.writes_to("v1/subscriptionPrices").find { |c| c[2][:data][:relationships][:territory][:data][:id] == "USA" }
-    assert_equal "pp-399", usa[2][:data][:relationships][:subscriptionPricePoint][:data][:id], "found on the second page"
+    assert_empty client.writes, "both pages of prices read, and the 3.99 point found on the second page"
   end
 
   def test_family_sharing_is_never_turned_off
@@ -395,7 +504,6 @@ class SubscriptionsTest < Minitest::Test
       File.binwrite(File.join(dir, "shot.png"), "PNGDATA")
       routes = matching_routes.merge(
         "v1/subscriptions/sub1" => { "data" => { "id" => "sub1", "relationships" => {
-          "subscriptionAvailability" => { "data" => { "id" => "av1" } },
           "appStoreReviewScreenshot" => { "data" => { "id" => "shot0" } }
         } } },
         "v1/subscriptionAppStoreReviewScreenshots/shot0" => { "data" => { "id" => "shot0",

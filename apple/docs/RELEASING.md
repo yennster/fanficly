@@ -176,20 +176,24 @@ gh workflow run release.yml -f lane=subscriptions -f platform=apple         # ma
 
 Locally, `bundle exec fastlane subscriptions dry_run:true`.
 
-Each run creates the group if it's missing and keeps its display name in step,
-creates each plan if it's missing and keeps its reference name, period, level,
-review note and Family Sharing in step (Family Sharing can't be turned off once
-it's on), and writes each locale's display name and description. It makes a
-plan available everywhere, new territories included, when no availability is
-set yet (a later choice in App Store Connect is left alone). When the base
-territory's price differs from the file, it sets that price and Apple's
-equalized price in every other territory the plan is sold in, starting now,
-with people already subscribed kept on the price they pay
-(`preserveCurrentPrice`); a price set by hand for one territory stays until the
-base price changes. It uploads the review screenshot when the file names one
-that exists and differs from the one there. Until a screenshot is there, App
-Store Connect lists the plan as Missing Metadata (any screenshot of Settings →
-App Color & Icon showing the plans will do; save it as
+Each run creates the group if it's missing, creates each plan if it's missing
+and keeps its reference name, period, level, review note and Family Sharing in
+step (Family Sharing can't be turned off once it's on). The group's display
+name and each plan's display name and description live in versions (App Store
+Connect API 4.4.1): the run writes them into the draft version, starts a new
+version only when the text changed, and waits while one is with App Review. It
+makes the up-front plan available everywhere, new territories included, when
+no availability is set yet (a later choice in App Store Connect is left
+alone). Prices: a territory with no price gets Apple's equalized price for the
+base territory's price; when the base price in the file changes, every
+territory not yet at its new equalized price gets it, the base territory last,
+so a run cut short is finished by the next. A price set by hand for one
+territory stays while the base price is unchanged. When a price rises, people
+already subscribed keep what they pay (`preserveCurrentPrice`); a lower price
+reaches them at renewal. It uploads the review screenshot when the file names
+one that exists and differs from the one there. Until a screenshot is there,
+App Store Connect lists the plan as Missing Metadata (any screenshot of
+Settings → App Color & Icon showing the plans will do; save it as
 `fastlane/subscriptions/cloud-plus-review.png`).
 
 It never submits. Apple reviews a group's **first** subscriptions only together

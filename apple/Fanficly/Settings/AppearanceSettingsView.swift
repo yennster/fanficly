@@ -172,6 +172,7 @@ struct AppearanceSettingsView: View {
             } else {
                 Text("Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. Everything for reading stays free.")
                     .font(.subheadline)
+                    .id(Self.plansID)
                 ForEach(cloudPlus.products, id: \.id) { product in
                     planButton(product)
                 }
@@ -205,7 +206,6 @@ struct AppearanceSettingsView: View {
                 }
             }
         }
-        .id(Self.plansID)
     }
 
     /// One plan: its name and its price per period, from the App Store.
