@@ -140,11 +140,11 @@ Yes. Page turners and scroll remotes that pair as a Bluetooth keyboard (arrow ke
 
 ### Do I need an AO3 account?
 
-No. Searching, reading, saving works for offline reading, and following works and authors all work without an account. Signing in to AO3 is optional and adds your AO3 bookmarks, subscriptions, comments and kudos. Your password goes only to AO3 and is never stored.
+No. Searching, reading, saving works, keeping them for offline reading, and following works and authors all work without an account. Signing in to AO3 is optional and adds your AO3 bookmarks, subscriptions, comments and kudos. Your password goes only to AO3 and is never stored.
 
 ### Can I read AO3 fanfiction offline?
 
-Yes. Download a work and its chapters are saved on your device. You can also export a work as EPUB, MOBI, AZW3, PDF or HTML, and import EPUB files you already have (AO3 downloads or any other e-book) to read them in Fanficly without AO3. Export All My Data saves a spreadsheet of your library and every downloaded EPUB in one go.
+Yes. Keep a work on your device for offline reading and its chapters are stored there.
 
 ### Will Fanficly tell me when a story updates?
 
