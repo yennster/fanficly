@@ -97,8 +97,9 @@ public static class ColorThemeSettings
         if (focused is null || xamlRoot is null) return;
         root.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
-            if (focused.IsLoaded && FocusManager.GetFocusedElement(xamlRoot) is null)
-                focused.Focus(FocusState.Programmatic);
+            var now = FocusManager.GetFocusedElement(xamlRoot);
+            var lost = now is null || now is FrameworkElement { IsLoaded: false };
+            if (lost && focused.IsLoaded) focused.Focus(FocusState.Programmatic);
         });
     }
 }

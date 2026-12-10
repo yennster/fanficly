@@ -2,7 +2,6 @@ using Fanficly.App.Platform;
 using Fanficly.App.Shell;
 using Fanficly.App.UI;
 using Fanficly.Core;
-using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -12,7 +11,6 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.System;
 using Windows.UI;
-using Windows.UI.Core;
 
 namespace Fanficly.App.Views.Settings;
 
@@ -124,6 +122,13 @@ public sealed class ColorThemeScreen : Screen
         CloudPlusStore.Changed += OnUnlockChanged;
     }
 
+    /// <summary>RadioButtons takes the arrow keys, Alt+Left included, which
+    /// would pick the color to the left instead of going back as everywhere
+    /// else. The window asks the screen first, before any control sees the key,
+    /// so Alt+Left goes back wherever focus is on this screen.</summary>
+    public override bool HandleKey(VirtualKey key, VirtualKeyModifiers modifiers) =>
+        key == VirtualKey.Left && modifiers == VirtualKeyModifiers.Menu && (MainWindow.Current?.GoBack() ?? false);
+
     public override void OnDisappearing()
     {
         if (!_appearing) return;
@@ -161,8 +166,10 @@ public sealed class ColorThemeScreen : Screen
         return UI.UI.Section("Fanficly Cloud+",
         [
             SettingsKit.Note("Fanficly Cloud+ unlocks every color and window icon, and a Cloud+ badge for the reading card "
-                + "you share from Stats. It also covers Fanficly Cloud on the web: unlimited edits from your AI assistant, "
-                + "deeper reading stats and a yearly reading recap. Everything for reading stays free.", "heart"),
+                + "you share from Stats. It also upgrades Fanficly Cloud, which connects your library to AI assistants like "
+                + "Claude and ChatGPT: ask what to read next, paste an AO3 link to save a fic, and update, organize and review "
+                + "your library just by asking. Cloud+ makes those edits unlimited and adds deeper reading stats and a yearly "
+                + "recap on the web. Everything for reading stays free.", "heart"),
             get,
         ], footer: "Cloud+ is a subscription on the Fanficly website. Signed in to Fanficly Cloud, the app unlocks the colors.");
     }
@@ -255,15 +262,6 @@ public sealed class ColorThemeScreen : Screen
         radios.SelectedIndex = IndexOf(radios, raw(selected));
         AutomationProperties.SetName(radios, accessibleName);
         AutomationProperties.SetAutomationId(radios, listId ?? $"{automationId}.list");
-        // RadioButtons takes the arrow keys, Alt+Left included, which would
-        // pick the color to the left instead of going back as everywhere else.
-        radios.PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key != VirtualKey.Left
-                || !InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down)) return;
-            e.Handled = true;
-            Navigator.GoBack();
-        };
         radios.SelectionChanged += (_, _) =>
         {
             if (_updating || radios.SelectedItem is not RadioButton { Tag: string picked }) return;
