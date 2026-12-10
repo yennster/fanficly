@@ -36,7 +36,7 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Every app color and icon, plus a stats badge.",
+              "description" : "Unlimited assistant edits, themes and icons",
               "displayName" : "Cloud+ Yearly",
               "locale" : "en_US"
             }
@@ -64,7 +64,7 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Every app color and icon, plus a stats badge.",
+              "description" : "Unlimited assistant edits, themes and icons",
               "displayName" : "Cloud+ Monthly",
               "locale" : "en_US"
             }

@@ -92,7 +92,7 @@ public static class ColorThemes
 
     public static string Title(this ColorTheme theme) => theme switch
     {
-        ColorTheme.Ao3Red => "AO3 Red",
+        ColorTheme.Ao3Red => "Red",
         ColorTheme.Blue => "Blue",
         ColorTheme.Green => "Green",
         ColorTheme.Teal => "Teal",

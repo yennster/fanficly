@@ -39,7 +39,7 @@ enum ColorTheme: String, CaseIterable, Identifiable, Sendable {
     var title: LocalizedStringResource {
         switch self {
         case .purple: "Purple"
-        case .ao3Red: "AO3 Red"
+        case .ao3Red: "Red"
         case .blue: "Blue"
         case .green: "Green"
         case .teal: "Teal"

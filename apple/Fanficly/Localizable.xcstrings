@@ -1311,12 +1311,12 @@
         }
       }
     },
-    "AO3 Red" : {
+    "Red" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AO3 Red"
+            "value" : "Red"
           }
         }
       }
@@ -1491,12 +1491,12 @@
         }
       }
     },
-    "Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. Everything for reading stays free." : {
+    "Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. It also covers Fanficly Cloud on the web: unlimited edits from your AI assistant, deeper reading stats and a yearly reading recap. Everything for reading stays free." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. Everything for reading stays free."
+            "value" : "Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. It also covers Fanficly Cloud on the web: unlimited edits from your AI assistant, deeper reading stats and a yearly reading recap. Everything for reading stays free."
           }
         }
       }
