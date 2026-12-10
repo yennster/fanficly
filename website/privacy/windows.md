@@ -91,6 +91,7 @@ Notifications about new chapters and new fics are created on your PC and shown b
 
 - **Story images (optional).** Some authors embed images in their works. Those images are hosted on third-party sites the author chose, not on AO3.
   - **Show images in stories** is **off** by default.
+  - While **Filter mature & explicit works** is on, Mature and Explicit works stay text-only.
   - When it's on, the app fetches those images directly from the image host while you read, the way a web browser would, and that host sees your IP address.
   - The app loads only `https` images, never loads one from AO3 itself, and never sends your AO3 session cookie to an image host.
   - Images are never saved with works you download for offline reading.

@@ -93,10 +93,11 @@ internal sealed partial class ReaderView
 
     public string WorkTitle => _title;
 
-    /// <summary>"Show images in stories", and only for works rated General or Teen:
-    /// Mature, Explicit and unrated works stay text-only on Windows (see
+    /// <summary>"Show images in stories", limited by the mature filter: with it on,
+    /// Mature and Explicit works stay text-only (#172, see
     /// <see cref="ContentFilter.AllowsStoryImages"/>).</summary>
-    private bool ShowImages => ReaderPrefs.ShowImages && ContentFilter.AllowsStoryImages(_summary?.Rating);
+    private bool ShowImages => ReaderPrefs.ShowImages
+        && ContentFilter.AllowsStoryImages(_summary?.Rating, KeyValueStores.Default.GetBool(Fanficly.Core.ContentControl.FilterMatureKey, true));
 
     public ReaderView(string title, string author, string authorUsername, IReadOnlyList<AO3ChapterPayload> chapters, AO3WorkSummary? summary,
                       int totalChapters = 0)
@@ -424,7 +425,7 @@ internal sealed partial class ReaderView
             ReaderPrefs.Is(k, ReaderPrefs.FontFamilyBase) || ReaderPrefs.Is(k, ReaderPrefs.FontSizeBase)
             || ReaderPrefs.Is(k, ReaderPrefs.LineSpacingBase) || ReaderPrefs.Is(k, ReaderPrefs.ParagraphSpacingBase)
             || ReaderPrefs.Is(k, ReaderPrefs.KerningBase) || ReaderPrefs.Is(k, ReaderPrefs.BoldTextBase)
-            || ReaderPrefs.Is(k, ReaderPrefs.WidthPercentBase) || k == ReaderPrefs.ShowImagesKey || k == ReaderPrefs.ZoomKey);
+            || ReaderPrefs.Is(k, ReaderPrefs.WidthPercentBase) || k == ReaderPrefs.ShowImagesKey || k == Fanficly.Core.ContentControl.FilterMatureKey || k == ReaderPrefs.ZoomKey);
         var spreadChanged = keys.Any(k => ReaderPrefs.Is(k, ReaderPrefs.TwoPageSpreadBase) || ReaderPrefs.Is(k, ReaderPrefs.SpreadWidthBase)
             || ReaderPrefs.Is(k, ReaderPrefs.PageMarginBase));
 
