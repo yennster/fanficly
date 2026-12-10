@@ -84,6 +84,7 @@ public static partial class AppHost
         LibrarySyncManager.Shared = IsDemoMode || LibraryOpenFailed is not null ? null : Sync;
         if (KeyValueStores.Synced is SyncFolderKeyValueStore synced && Sync.IsSyncEnabled)
             synced.Folder = Sync.SyncFolder;
+        CloudSync.Shared = IsDemoMode || LibraryOpenFailed is not null ? null : MakeCloudSync();
 
         InstallLibraryHooks();
         SubscriptionPoller.RoutePayloads = new RoutePayloads();
@@ -103,6 +104,26 @@ public static partial class AppHost
             _ = BackgroundTaskRegistrar.EnsureRegisteredAsync();
         }
     }
+
+    /// <summary>Fanficly Cloud (Settings → Fanficly Cloud): off until the reader
+    /// signs in. Its Cloud+ pass unlocks Cloud+ here, checked offline.</summary>
+    private static CloudSync MakeCloudSync()
+    {
+        var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        return new CloudSync(Library, new CloudHttp(AppVersion),
+            new ProtectedCloudTokens(Path.Combine(AppPaths.LocalData, "Credentials")),
+            Path.Combine(AppPaths.LocalData, "FanficlyCloud", "sync-state.json"), KeyValueStores.Default)
+        {
+            Records = RecordsThread.Main,
+            Log = Log,
+            PassReceived = token => ui?.TryEnqueue(() => ApplyCloudPass(token)),
+        };
+    }
+
+    /// <summary>Cloud+ follows the latest pass: unlocked while it's signed,
+    /// current and carries Cloud+.</summary>
+    private static void ApplyCloudPass(string? token) =>
+        CloudPlusStore.Update(CloudPass.Verify(token)?.Unlocks(DateTimeOffset.UtcNow) ?? false);
 
     private static LibraryStore OpenLibrary()
     {
@@ -164,7 +185,12 @@ public static partial class AppHost
                 MainWindow.Current?.DispatcherQueue.TryEnqueue(() => JumpListService.RefreshSoon(now: true));
         };
         LibraryHooks.UpdateWidgetData = store => WidgetDataStore.UpdateAll(WidgetSources(store));
-        if (!IsDemoMode) Library.Changed += _ => LibrarySyncManager.QueueBackupShared(Library);
+        if (!IsDemoMode)
+            Library.Changed += _ =>
+            {
+                LibrarySyncManager.QueueBackupShared(Library);
+                CloudSync.Shared?.Queue();
+            };
     }
 
     /// <summary>The sign-in couldn't be written, or a retry finally wrote it
@@ -251,6 +277,16 @@ public static partial class AppHost
         // restore rather than ahead of it. Costs a request only when an email
         // is stored.
         var repair = RepairStoredLoginAsync();
+        if (CloudSync.Shared is { } cloud)
+        {
+            // An expired pass locks Cloud+ again until a sync brings a new one.
+            if (cloud.IsSignedIn) ApplyCloudPass(cloud.PassToken);
+            if (MainWindow.Current is { } window)
+                window.Activated += (_, e) =>
+                {
+                    if (e.WindowActivationState != Microsoft.UI.Xaml.WindowActivationState.Deactivated) cloud.BecameActive();
+                };
+        }
         try
         {
             if (Sync.IsSyncEnabled && Sync.IsBackupAvailable && Sync.CloudBackupHasUnappliedChanges)
@@ -260,6 +296,8 @@ public static partial class AppHost
             }
             ReadingStatsBackfill.RunIfNeeded(Library);
             LibraryHooks.UpdateWidgetData?.Invoke(Library);
+            // After the sync-folder restore, so Cloud sees what it brought in.
+            CloudSync.Shared?.BecameActive();
         }
         catch (Exception e)
         {
