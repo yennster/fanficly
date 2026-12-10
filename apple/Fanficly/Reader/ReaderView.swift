@@ -144,9 +144,12 @@ struct ReaderView: View {
     /// The sides the page runs under iPhone Duo's column, and its width there
     /// (RunUnderSideColumn); the text keeps clear of it.
     @State private var sideColumn = SideColumn.empty
+    /// What the window reports on the column's sides now (RunUnderSideColumn).
+    @State private var reportedColumn = SideColumn.empty
     /// The column page-by-page's text keeps clear of in a page
-    /// `containerWidth` wide: none in full screen, where the status bar and
-    /// the toolbar strip are gone, so the text takes their room as the page
+    /// `containerWidth` wide: in full screen only what the window still
+    /// reports (the folded Duo's camera column), none where the status bar
+    /// and the toolbar strip leave nothing, so the text takes their room as the page
     /// takes the empty bar's at the top, keeping its first words (it
     /// re-paginates for the width). The page still runs under the column (its
     /// `edges`). Kept when dropping it wouldn't widen the text (a column
@@ -155,7 +158,10 @@ struct ReaderView: View {
     /// under the reader at a tap.
     private func pageTextColumn(containerWidth: CGFloat, widthPercent percent: Double, spread: Bool) -> SideColumn {
         guard isUIMinimized else { return sideColumn }
-        let open = SideColumn(edges: sideColumn.edges)
+        // Not over the folded Duo's camera: its column's inset stays with the
+        // status bar hidden, so the text keeps clear of whatever the window
+        // still reports there (1.14 ran each page's first line under it).
+        let open = SideColumn.whileHidden(sideColumn, reported: reportedColumn)
         func textWidth(_ column: SideColumn) -> CGFloat {
             let column = spread ? Self.spreadTextColumn(column, gutterSide: .leading) : column
             return ReaderMetrics.textColumnPlacement(containerWidth: containerWidth, widthPercent: percent,
@@ -655,7 +661,8 @@ struct ReaderView: View {
         // On iPhone Duo the page runs under the side column of status bar
         // and toolbar strip, which floats over it, as in Apple Books (one page
         // on screen: see RunUnderSideColumn).
-        .modifier(RunUnderSideColumn(controlsHidden: isUIMinimized, column: $sideColumn))
+        .modifier(RunUnderSideColumn(controlsHidden: isUIMinimized, column: $sideColumn,
+                                              reported: $reportedColumn))
         // Paint the nav bar with the reader's own background so it blends into
         // the page instead of showing the default translucent gray material.
         .toolbarColorScheme(theme.preferredColorScheme, for: .navigationBar)
