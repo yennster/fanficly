@@ -172,7 +172,7 @@ struct AppearanceSettingsView: View {
                 Label {
                     Text("Fanficly Cloud+ is on.")
                 } icon: {
-                    Image(systemName: "heart.fill")
+                    Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(.tint)
                 }
                 Toggle("Cloud+ Badge on Shared Stats", isOn: $showsCloudPlusBadge)

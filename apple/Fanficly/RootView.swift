@@ -64,6 +64,11 @@ struct RootView: View {
     /// Set by the reader for its full screen (see StatusBarVisibility): it
     /// hides the status bar and closes the sidebar, button and all.
     @State private var statusBar = StatusBarVisibility()
+    /// What the Search, Bookmarks, Marked for Later and AO3 History tabs keep
+    /// while another tab is showing (#170): their views are rebuilt on every
+    /// switch, so their search and lists live here, one per window.
+    @State private var tabState = TabState()
+    @Environment(AuthState.self) private var auth
     /// The split view's columns. The reader's full screen closes an open
     /// sidebar, as Apple Books leaves nothing but the page, and puts it
     /// back as it was when the controls return (`sidebarBeforeFullScreen`).
@@ -86,6 +91,9 @@ struct RootView: View {
         GeometryReader { geo in
             innerBody
                 .environment(statusBar)
+                .environment(tabState)
+                // Kept results and lists are the old account's (#159, #170).
+                .onChange(of: auth.username) { _, _ in tabState.accountChanged() }
                 // A fold or rotation during full screen can leave the
                 // sidebar collapsed with no button again (#446).
                 .onChange(of: geo.size) { _, _ in
@@ -1130,6 +1138,7 @@ extension FocusedValues {
 
 #Preview {
     RootView()
+        .environment(AuthState())
 }
 
 extension View {
