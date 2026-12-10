@@ -1,6 +1,7 @@
 # fanficly.app welcomes search engines, AI assistants, answer engines and
 # agents. A plain summary for them is at https://fanficly.app/llms.txt, and
-# every page has a Markdown copy at its address plus .md.
+# the landing page and policy pages have Markdown copies (/index.md,
+# /privacy.md and so on).
 #
 # Content signals (https://contentsignals.org): this site may be used for
 # search results, as input to AI answers, and for training AI models.

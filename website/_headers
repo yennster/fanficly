@@ -15,6 +15,24 @@
 /*.md
   Content-Type: text/markdown; charset=utf-8
 
+/index.md
+  Link: <https://fanficly.app/>; rel="canonical"
+
+/privacy.md
+  Link: <https://fanficly.app/privacy>; rel="canonical"
+
+/privacy/windows.md
+  Link: <https://fanficly.app/privacy/windows>; rel="canonical"
+
+/accessibility.md
+  Link: <https://fanficly.app/accessibility>; rel="canonical"
+
+/accessibility/windows.md
+  Link: <https://fanficly.app/accessibility/windows>; rel="canonical"
+
+/support.md
+  Link: <https://fanficly.app/support>; rel="canonical"
+
 /llms.txt
   Content-Type: text/plain; charset=utf-8
 

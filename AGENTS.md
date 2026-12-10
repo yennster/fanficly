@@ -49,6 +49,8 @@ SUPPORT.md    where to get help (GitHub Discussions); GitHub shows it, the websi
   (short, grouped by theme, `platforms` for a theme only one app has); both apps show it and
   the store notes come from it. Shared like this file, it can change with either app.
 - **The policy pages are generated.** After editing `PRIVACY.md`, `SUPPORT.md`, either
-  `windows/PRIVACY.md` or either `ACCESSIBILITY.md`, run `python3 .github/scripts/website-docs.py`
-  and commit the pages it rewrites in `website/`. `website.yml` fails while they're stale.
+  `windows/PRIVACY.md`, either `ACCESSIBILITY.md`, `website/index.html` or `website/llms.txt`,
+  run `python3 .github/scripts/website-docs.py` and commit the pages it rewrites in `website/`
+  (the HTML pages and their `.md` copies, `index.md` and `llms-full.txt`). `website.yml` fails
+  while they're stale.
 - **Roadmap IDs are permanent.** Apple items are `RM-001` up, Windows items `RM-101` up; never renumber or reuse one.

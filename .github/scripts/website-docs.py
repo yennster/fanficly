@@ -292,8 +292,12 @@ def markdown_output(page: Page) -> str:
 def markdown_copy(page: Page) -> str:
     """The page's own Markdown, with links that work outside the repository."""
     text = (ROOT / page.source).read_text(encoding="utf-8")
-    text = re.sub(r"\[([^\]]+)\]\(([^()\s]+)\)",
-                  lambda m: f"[{m.group(1)}]({absolute(resolve_link(m.group(2), page.source))})", text)
+    def link(m: re.Match) -> str:
+        target = resolve_link(m.group(2), page.source)
+        # Same-page anchors too, so they still point somewhere inside llms-full.txt.
+        href = SITE + page.url + target if target.startswith("#") else absolute(target)
+        return f"[{m.group(1)}]({href})"
+    text = re.sub(r"\[([^\]]+)\]\(([^()\s]+)\)", link, text)
     return (text.rstrip() + f"\n\n---\n\nThis is the Markdown version of {SITE}{page.url}, published from "
             f"[{page.source}]({REPO_BLOB}{page.source}) in Fanficly's public repository.\n")
 
@@ -479,6 +483,22 @@ def outputs() -> list[tuple[str, str, str]]:
     return files
 
 
+def worker_paths_problem() -> str | None:
+    """website/worker.js's map and wrangler.jsonc's run_worker_first must both name exactly the pages with a copy."""
+    expected = {"/": "/index.md", **{page.url: page.url + ".md" for page in PAGES}}
+    worker = (ROOT / "website/worker.js").read_text(encoding="utf-8")
+    block = re.search(r"const MARKDOWN = \{(.*?)\};", worker, re.S)
+    mapped = dict(re.findall(r"'([^']+)':\s*'([^']+)'", block.group(1))) if block else {}
+    if mapped != expected:
+        return f"website/worker.js MARKDOWN should be {expected}, is {mapped}"
+    config = (ROOT / "website/wrangler.jsonc").read_text(encoding="utf-8")
+    first = re.search(r'"run_worker_first":\s*\[([^\]]*)\]', config)
+    paths = set(re.findall(r'"([^"]+)"', first.group(1))) if first else set()
+    if paths != set(expected):
+        return f"website/wrangler.jsonc run_worker_first should be {sorted(expected)}, is {sorted(paths)}"
+    return None
+
+
 def main(argv: list[str]) -> int:
     check = "--check" in argv[1:]
     stale = []
@@ -487,6 +507,10 @@ def main(argv: list[str]) -> int:
     except MarkdownError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
+    problem = worker_paths_problem()
+    if problem:
+        print(f"error: {problem}", file=sys.stderr)
+        return 1
     for path, content, source in files:
         output = ROOT / path
         current = output.read_text(encoding="utf-8") if output.exists() else None

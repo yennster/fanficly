@@ -40,8 +40,13 @@ export default {
     const markdown = MARKDOWN[url.pathname];
     const readable = request.method === 'GET' || request.method === 'HEAD';
     if (markdown && readable && wantsMarkdown(request.headers.get('Accept'))) {
-      const res = await env.ASSETS.fetch(new Request(new URL(markdown, url), { method: request.method }));
-      if (res.ok) {
+      const headers = new Headers();
+      for (const name of ['If-None-Match', 'If-Modified-Since']) {
+        const value = request.headers.get(name);
+        if (value) headers.set(name, value);
+      }
+      const res = await env.ASSETS.fetch(new Request(new URL(markdown, url), { method: request.method, headers }));
+      if (res.ok || res.status === 304) {
         const out = new Response(res.body, res);
         out.headers.set('Content-Type', 'text/markdown; charset=utf-8');
         out.headers.set('Content-Location', markdown);
@@ -50,7 +55,7 @@ export default {
       }
     }
     const res = await env.ASSETS.fetch(request);
-    if (!markdown || !res.ok) return res;
+    if (!markdown || !(res.ok || res.status === 304)) return res;
     const out = new Response(res.body, res);
     out.headers.append('Vary', 'Accept');
     out.headers.append('Link', `<${markdown}>; rel="alternate"; type="text/markdown"`);

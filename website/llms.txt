@@ -35,5 +35,5 @@
 
 ## Optional
 
-- [This site as Markdown](https://fanficly.app/index.md): the landing page, FAQ included. Every page here has a Markdown copy at its address plus .md (for example https://fanficly.app/privacy.md), and pages answer `Accept: text/markdown` with it.
+- [This site as Markdown](https://fanficly.app/index.md): the landing page, FAQ included. The privacy, accessibility and support pages have Markdown copies at their address plus .md (for example https://fanficly.app/privacy.md), and all of these pages answer `Accept: text/markdown` with their copy.
 - [Everything in one file](https://fanficly.app/llms-full.txt): this summary followed by the landing page, privacy policies, accessibility guides and help page in full.
