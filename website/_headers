@@ -1,0 +1,20 @@
+# Response headers for fanficly.app on Cloudflare (the same as vercel.json's).
+
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
+# The work-link page has no analytics: no-transform stops Cloudflare from
+# injecting its analytics beacon (README, Deploy).
+/work
+  Cache-Control: public, no-transform
+
+/works/*
+  Cache-Control: public, no-transform
+
+/assets/*
+  Cache-Control: public, max-age=604800
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=63072000

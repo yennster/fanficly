@@ -352,6 +352,7 @@ private struct OpenAO3LinkMenuButton: View {
 /// windows open it acts on the one in front.
 private struct GoCommands: Commands {
     @FocusedValue(\.selectTab) private var selectTab
+    @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
 
     var body: some Commands {
         CommandMenu("Go") {
@@ -367,7 +368,9 @@ private struct GoCommands: Commands {
             item(.markedForLater, key: nil)
             item(.ao3History, key: nil)
             item(.subscriptions, key: "8")
-            item(.stats, key: "9")
+            if readingStatsEnabled {
+                item(.stats, key: "9")
+            }
             item(.settings, key: ",")
         }
     }

@@ -120,6 +120,38 @@ public class StreakStoreTests
             StreakStore.CloudOverride = null;
         }
     }
+
+    // Settings → Reading Stats off pauses the streak: no reading day is
+    // recorded, and the days already recorded stay.
+    [Fact]
+    public void Paused_RecordsNoReadingDayAndKeepsEarlierDays()
+    {
+        var local = new InMemoryKeyValueStore();
+        var shared = new InMemoryKeyValueStore();
+        StreakStore.LocalOverride = local;
+        StreakStore.SharedOverride = shared;
+        StreakStore.CloudOverride = new InMemoryKeyValueStore();
+        try
+        {
+            Assert.False(StreakStore.IsPaused);
+            StreakStore.RecordReadingEvent(Date("2026-06-10"));
+            StreakStore.SetPaused(true);
+            Assert.True(shared.GetBool(StreakStore.PausedKey));
+            StreakStore.RecordReadingEvent(Date("2026-06-11"));
+            Assert.Equal("[\"2026-06-10\"]", shared.GetString(StreakStore.ActivityDatesKey));
+
+            StreakStore.SetPaused(false);
+            StreakStore.RecordReadingEvent(Date("2026-06-11"));
+            Assert.Equal(["2026-06-10", "2026-06-11"], StreakStore.DecodeDates(shared.GetString(StreakStore.ActivityDatesKey))!);
+        }
+        finally
+        {
+            StreakStore.FlushPendingCloudWrite();
+            StreakStore.LocalOverride = null;
+            StreakStore.SharedOverride = null;
+            StreakStore.CloudOverride = null;
+        }
+    }
 }
 
 /// <summary>Test classes that swap a store's static test seams run one at a time.</summary>

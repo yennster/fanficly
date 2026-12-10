@@ -43,6 +43,8 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.requestReview) private var requestReview
     @AppStorage(ContentControl.ageConfirmedKey) private var ageConfirmed: Bool = false
+    /// Settings → Reading Stats. Off, the Stats tab leaves the sidebar.
+    @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
     
     @State private var importingWorkId: Int? = nil
     @State private var showNotAWorkLink = false
@@ -62,6 +64,11 @@ struct RootView: View {
     /// Set by the reader for its full screen (see StatusBarVisibility): it
     /// hides the status bar and closes the sidebar, button and all.
     @State private var statusBar = StatusBarVisibility()
+    /// What the Search, Bookmarks, Marked for Later and AO3 History tabs keep
+    /// while another tab is showing (#170): their views are rebuilt on every
+    /// switch, so their search and lists live here, one per window.
+    @State private var tabState = TabState()
+    @Environment(AuthState.self) private var auth
     /// The split view's columns. The reader's full screen closes an open
     /// sidebar, as Apple Books leaves nothing but the page, and puts it
     /// back as it was when the controls return (`sidebarBeforeFullScreen`).
@@ -84,6 +91,9 @@ struct RootView: View {
         GeometryReader { geo in
             innerBody
                 .environment(statusBar)
+                .environment(tabState)
+                // Kept results and lists are the old account's (#159, #170).
+                .onChange(of: auth.username) { _, _ in tabState.accountChanged() }
                 // A fold or rotation during full screen can leave the
                 // sidebar collapsed with no button again (#446).
                 .onChange(of: geo.size) { _, _ in
@@ -140,7 +150,7 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: sidebarSelection) {
                 Section {
-                    ForEach(SidebarItem.allCases) { item in
+                    ForEach(SidebarItem.shown(readingStatsEnabled: readingStatsEnabled)) { item in
                         NavigationLink(value: item) {
                             Label(item.title, systemImage: item.systemImage)
                         }
@@ -298,6 +308,11 @@ struct RootView: View {
                 sidebarBeforeFullScreen = nil
                 statusBar.sidebarClosed = false
             }
+            // Reading Stats turned off (here, or before this launch) while
+            // Stats is the stored tab: Library takes its place, so turning
+            // it back on doesn't jump to Stats (Windows' Select does the same).
+            .onAppear { leaveHiddenTab() }
+            .onChange(of: readingStatsEnabled) { _, _ in leaveHiddenTab() }
             .onChange(of: selectedTabRaw) { _, raw in
                 guard horizontalSizeClass == .compact,
                       let item = SidebarItem(rawValue: raw),
@@ -509,17 +524,23 @@ struct RootView: View {
 
     private var selectedDetailItem: SidebarItem {
         if isCompactNavigation, let compactSelection {
-            return compactSelection
+            return shownItem(compactSelection)
         }
-        return SidebarItem(rawValue: selectedTabRaw) ?? .search
+        return shownItem(SidebarItem(rawValue: selectedTabRaw) ?? .search)
+    }
+
+    /// A hidden tab (Stats, with Reading Stats off) opens Library instead:
+    /// a stored tab, a `-tab stats` launch or a link can still name it.
+    private func shownItem(_ item: SidebarItem) -> SidebarItem {
+        SidebarItem.shown(readingStatsEnabled: readingStatsEnabled).contains(item) ? item : .library
     }
 
     private var sidebarSelection: Binding<SidebarItem?> {
         Binding {
             if isCompactNavigation {
-                compactSelection
+                compactSelection.map(shownItem)
             } else {
-                SidebarItem(rawValue: selectedTabRaw)
+                SidebarItem(rawValue: selectedTabRaw).map(shownItem)
             }
         } set: { item in
             guard let item else {
@@ -530,6 +551,14 @@ struct RootView: View {
             }
             select(item)
         }
+    }
+
+    private func leaveHiddenTab() {
+        // The streak pauses with the stats (the widget reads this mirror).
+        StreakStore.setPaused(!readingStatsEnabled)
+        guard !readingStatsEnabled else { return }
+        if selectedTabRaw == SidebarItem.stats.rawValue { selectedTabRaw = SidebarItem.library.rawValue }
+        if compactSelection == .stats { compactSelection = .library }
     }
 
     private func select(_ item: SidebarItem) {
@@ -1041,6 +1070,12 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
+    /// The sidebar's tabs: every one, less Stats while Settings → Reading
+    /// Stats is off.
+    static func shown(readingStatsEnabled: Bool) -> [SidebarItem] {
+        readingStatsEnabled ? allCases : allCases.filter { $0 != .stats }
+    }
+
     var title: String {
         switch self {
         case .search: "Search"
@@ -1100,6 +1135,7 @@ extension FocusedValues {
 
 #Preview {
     RootView()
+        .environment(AuthState())
 }
 
 extension View {

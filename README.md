@@ -109,7 +109,7 @@ The two apps share behavior, not code: the Windows app is a port of the Swift ap
 ```text
 apple/        the iPhone, iPhone Duo, iPad and Mac app (Xcode project from project.yml)
 windows/      the Windows app (Fanficly.Windows.slnx)
-website/      fanficly.app (static site, deployed by Vercel)
+website/      fanficly.app (static site on Cloudflare Workers)
 CITATION.cff  machine-readable summary of the app (GitHub's "Cite this repository")
 .github/      CI: ci.yml for apple/, windows-*.yml for windows/; release.yml and
               store-assets.yml release the Apple app (apple/docs/RELEASING.md);
@@ -140,11 +140,11 @@ Yes. Page turners and scroll remotes that pair as a Bluetooth keyboard (arrow ke
 
 ### Do I need an AO3 account?
 
-No. Searching, reading, saving works for offline reading, and following works and authors all work without an account. Signing in to AO3 is optional and adds your AO3 bookmarks, subscriptions, comments and kudos. Your password goes only to AO3 and is never stored.
+No. Searching, reading, saving works, keeping them for offline reading, and following works and authors all work without an account. Signing in to AO3 is optional and adds your AO3 bookmarks, subscriptions, comments and kudos. Your password goes only to AO3 and is never stored.
 
 ### Can I read AO3 fanfiction offline?
 
-Yes. Download a work and its chapters are saved on your device. You can also export a work as EPUB, MOBI, AZW3, PDF or HTML, and import EPUB files you already have (AO3 downloads or any other e-book) to read them in Fanficly without AO3. Export All My Data saves a spreadsheet of your library and every downloaded EPUB in one go.
+Yes. Keep a work on your device for offline reading and its chapters are stored there.
 
 ### Will Fanficly tell me when a story updates?
 
@@ -172,7 +172,7 @@ Yes. The source code for every app is public in this repository under the [PolyF
 
 ## Privacy
 
-We collect nothing. Each store listing links its own policy: [fanficly.app/privacy](https://fanficly.app/privacy) for iPhone, iPhone Duo, iPad and Mac, and [fanficly.app/privacy/windows](https://fanficly.app/privacy/windows) for Windows. The website builds them from [PRIVACY.md](PRIVACY.md) and [windows/PRIVACY.md](windows/PRIVACY.md).
+The apps collect nothing. Each store listing links its own policy: [fanficly.app/privacy](https://fanficly.app/privacy) for iPhone, iPhone Duo, iPad and Mac, and [fanficly.app/privacy/windows](https://fanficly.app/privacy/windows) for Windows. The website builds them from [PRIVACY.md](PRIVACY.md) and [windows/PRIVACY.md](windows/PRIVACY.md).
 
 ## Contributing
 

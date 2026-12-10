@@ -390,6 +390,19 @@ public static class ReadingStatsAggregator
     }
 }
 
+/// <summary>Settings → Reading Stats (Swift's <c>ReadingStatsSetting</c>): whether
+/// the app keeps reading stats. On unless the reader turns it off. Off, nothing
+/// new is recorded, the Stats tab and the Library's stats strip are hidden, and
+/// the backfill waits. What's already recorded stays (and stays in the sync
+/// folder's backup), so turning it back on shows it again. Per device.</summary>
+public static class ReadingStatsSetting
+{
+    public const string Key = "reading.stats.enabled";
+
+    public static bool IsEnabled(IKeyValueStore? settings = null) =>
+        (settings ?? KeyValueStores.Default).GetBool(Key, true);
+}
+
 /// <summary>Records active reading time into <see cref="ReadingStat"/> rows.</summary>
 public static class ReadingStatsStore
 {
@@ -399,14 +412,17 @@ public static class ReadingStatsStore
     /// metadata overwrites the snapshot; empty fields are left untouched so a
     /// later read lacking metadata can't wipe it. Progress only ever advances.
     /// Returns true when this call is what finished the story (it wasn't
-    /// finished before, it is now) — the cue for the rating prompt.</summary>
+    /// finished before, it is now) — the cue for the rating prompt. With
+    /// Reading Stats turned off in Settings it records nothing and returns false.</summary>
     public static bool Record(int ao3Id, string title, string author,
                               IReadOnlyList<string> fandoms, IReadOnlyList<string> categories,
                               IReadOnlyList<string> relationships,
                               string rating, int wordCount, double seconds, LibraryStore store,
                               double progress = 0, bool isComplete = false,
-                              DateTimeOffset? date = null, TimeZoneInfo? timeZone = null)
+                              DateTimeOffset? date = null, TimeZoneInfo? timeZone = null,
+                              IKeyValueStore? settings = null)
     {
+        if (!ReadingStatsSetting.IsEnabled(settings)) return false;
         if (!double.IsFinite(seconds) || seconds < 0) return false;
         var when = date ?? DateTimeOffset.Now;
         bool justFinished;
@@ -490,6 +506,8 @@ public static class ReadingStatsBackfill
     {
         var settings = defaults ?? KeyValueStores.Default;
         if (settings.GetBool(BackfilledKey)) return;
+        // Reading Stats turned off: wait, unflagged, so it runs once they're back on.
+        if (!ReadingStatsSetting.IsEnabled(settings)) return;
         Backfill(store);
         settings.SetBool(BackfilledKey, true);
     }
