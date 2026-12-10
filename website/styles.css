@@ -58,7 +58,18 @@ h1 em, h2 em { font-style: italic; font-weight: 400; }
 .nav nav a { text-decoration: none; opacity: .82; transition: opacity .2s; }
 .nav nav a:hover { opacity: 1; }
 .nav-cta { opacity: 1 !important; padding: 8px 16px; border-radius: 999px; border: 1px solid currentColor; }
-@media (max-width: 760px) { .nav nav a:not(.nav-cta) { display: none; } }
+/* The Fanficly Cloud sign-in (cloud.fanficly.app/library sends signed-out readers to its sign-in page). Stays visible on phones beside the call to action. */
+.nav-login, .nav-cta { white-space: nowrap; }
+.nav-narrow { display: none; }
+@media (max-width: 760px) {
+  .nav nav { gap: 16px; }
+  .nav nav a:not(.nav-cta):not(.nav-login) { display: none; }
+}
+@media (max-width: 480px) {
+  .nav-wide { display: none; }
+  .nav-narrow { display: inline; }
+  .nav-cta { padding: 7px 14px; }
+}
 
 /* ---------- Hero ---------- */
 .hero {
