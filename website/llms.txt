@@ -1,6 +1,6 @@
 # Fanficly
 
-> Fanficly is a free, ad-free app for reading fanfiction from Archive of Our Own (AO3) on iPhone, iPhone Duo, iPad, Mac and Windows. It needs no account and has no analytics and no ads. Everything for reading stays free. An optional Fanficly Cloud account syncs the library, notes, reading progress and reading time between devices, the web and AI assistants, and an optional subscription, Fanficly Cloud+, unlocks extra app colors and icons. It is an independent app, not affiliated with AO3 or the Organization for Transformative Works.
+> Fanficly is a free, ad-free app for reading fanfiction from Archive of Our Own (AO3) on iPhone, iPhone Duo, iPad, Mac and Windows. It needs no account and has no analytics and no ads. Everything for reading stays free. An optional Fanficly Cloud account syncs the library, notes, reading progress and reading time between devices, the web and AI assistants, and Fanficly Cloud+, the optional paid plan of Fanficly Cloud, adds unlimited AI assistant edits, deeper stats, a yearly recap and every app color and icon. It is an independent app, not affiliated with AO3 or the Organization for Transformative Works.
 
 ## Download
 
