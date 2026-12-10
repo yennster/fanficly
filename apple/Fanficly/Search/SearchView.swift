@@ -23,34 +23,30 @@ struct SearchView: View {
     @AppStorage("search.pendingQuery") private var pendingQuery: String = ""
     @AppStorage(RecentSearches.storageKey) private var recentRaw: String = ""
 
-    /// The keywords in the search box.
-    @State private var text = ""
-    /// Everything else, shown as chips: tapped suggestions, the Filters
-    /// sheet, and `key:value` tokens typed into the box (moved here when the
-    /// search runs). Also carries the sort.
-    @State private var active = AO3SearchFilters()
-    /// The filters the current results came from (for loading more pages).
-    @State private var searched: AO3SearchFilters?
-    @State private var results: [AO3WorkSummary] = []
+    /// The search and its results live in the window's `TabState`, so
+    /// switching tabs keeps them (#170); `ownSession` serves previews.
+    @Environment(TabState.self) private var tabs: TabState?
+    @State private var ownSession = SearchSession()
+    private var session: SearchSession { tabs?.search ?? ownSession }
     @State private var badges: [Int: ResultBadge] = [:]
-    @State private var totalFound: Int?
-    @State private var currentPage = 1
-    @State private var totalPages = 1
-    @State private var isSearching = false
-    @State private var hasSearched = false
-    @State private var isLoadingMore = false
-    @State private var errorMessage: String?
-    /// A failed next page: shown under the results, which stay (#154).
-    @State private var paging = LoadMoreState()
-    /// The error is an expired AO3 session (#131): offer Sign In Again.
-    @State private var sessionExpired = false
-    @State private var searchTask: Task<Void, Never>?
-    @State private var searchStartedAt: Date?
+    private var text: String { get { session.text } nonmutating set { session.text = newValue } }
+    private var active: AO3SearchFilters { get { session.active } nonmutating set { session.active = newValue } }
+    private var searched: AO3SearchFilters? { get { session.searched } nonmutating set { session.searched = newValue } }
+    private var results: [AO3WorkSummary] { get { session.results } nonmutating set { session.results = newValue } }
+    private var totalFound: Int? { get { session.totalFound } nonmutating set { session.totalFound = newValue } }
+    private var currentPage: Int { get { session.currentPage } nonmutating set { session.currentPage = newValue } }
+    private var totalPages: Int { get { session.totalPages } nonmutating set { session.totalPages = newValue } }
+    private var isSearching: Bool { get { session.isSearching } nonmutating set { session.isSearching = newValue } }
+    private var hasSearched: Bool { get { session.hasSearched } nonmutating set { session.hasSearched = newValue } }
+    private var isLoadingMore: Bool { get { session.isLoadingMore } nonmutating set { session.isLoadingMore = newValue } }
+    private var errorMessage: String? { get { session.errorMessage } nonmutating set { session.errorMessage = newValue } }
+    private var paging: LoadMoreState { get { session.paging } nonmutating set { session.paging = newValue } }
+    private var sessionExpired: Bool { get { session.sessionExpired } nonmutating set { session.sessionExpired = newValue } }
+    private var searchTask: Task<Void, Never>? { get { session.searchTask } nonmutating set { session.searchTask = newValue } }
+    private var searchStartedAt: Date? { get { session.searchStartedAt } nonmutating set { session.searchStartedAt = newValue } }
     @State private var tagSuggestions: [SuggestionCandidate] = []
     @State private var showingFilters = false
-    /// Set once a sort is chosen deliberately (sort bar, Filters sheet, a
-    /// saved search); until then the sort follows `SearchSyntax.automaticSort`.
-    @State private var userPickedSort = false
+    private var userPickedSort: Bool { get { session.userPickedSort } nonmutating set { session.userPickedSort = newValue } }
     @State private var sortWhenFiltersOpened: AO3SearchFilters.SortColumn?
     @State private var showingHelp = false
     @State private var showingSaveDialog = false
@@ -92,7 +88,7 @@ struct SearchView: View {
             _ = await BackgroundRefresh.exclusive { await poller.checkStaleSavedSearches() }
         }
         .sheet(isPresented: $showingFilters) {
-            WorkFilterSheet(filters: $active, editsFandom: true) {
+            WorkFilterSheet(filters: Binding(get: { active }, set: { active = $0 }), editsFandom: true) {
                 if active.sortColumn != sortWhenFiltersOpened { userPickedSort = true }
                 if hasSearched || !currentFilters.isEmpty { submit() }
             }
@@ -154,7 +150,7 @@ struct SearchView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            TextField("Fandoms, ships, tropes, titles…", text: $text)
+            TextField("Fandoms, ships, tropes, titles…", text: Binding(get: { text }, set: { text = $0 }))
                 // Fandom names and ships aren't dictionary words — autocorrect
                 // turned "sterek" into "streak".
                 .textInputAutocapitalization(.never)
@@ -706,21 +702,8 @@ struct SearchView: View {
 
     /// Back to the start view: no search, no results.
     private func clearResults() {
-        searchTask?.cancel()
-        searchTask = nil
-        searchStartedAt = nil
-        paging.restart()
-        results = []
+        session.clearResults()
         badges = [:]
-        totalFound = nil
-        currentPage = 1
-        totalPages = 1
-        searched = nil
-        errorMessage = nil
-        sessionExpired = false
-        hasSearched = false
-        isLoadingMore = false
-        withAnimation { isSearching = false }
     }
 
     private func cancelSearch() {
@@ -730,94 +713,21 @@ struct SearchView: View {
         withAnimation { isSearching = false }
     }
 
+    /// Runs in the session, not the view, so a search still on its way when
+    /// you switch tabs lands in the results you come back to (#170).
     private func performSearch(_ requested: AO3SearchFilters) async {
-        errorMessage = nil
-        sessionExpired = false
-        searchStartedAt = .now
-        withAnimation { isSearching = true }
-        var filters = requested
-
-        // Tags typed into the Filters sheet's fields get AO3's canonical names
-        // first (suggestions already are canonical, so they skip this).
-        if !(filters.fandomNames + filters.relationshipNames + filters.characterNames + filters.freeformNames).isEmpty {
-            filters = await TagResolver.resolve(filters, using: client)
-            guard !Task.isCancelled else { return }
-            active.fandomNames = filters.fandomNames
-            active.relationshipNames = filters.relationshipNames
-            active.characterNames = filters.characterNames
-            active.freeformNames = filters.freeformNames
-        }
-
-        do {
-            let result = try await client.search(filters: filters, page: 1)
-            guard !Task.isCancelled else { return }
-            _ = try auth.check(result)
-            // Restarting only now, not when the search starts, lets a next
-            // page already in flight still land if this search is cancelled.
-            paging.restart()
-            results = result.works
-            totalFound = result.totalFound
-            totalPages = result.totalPages
-            currentPage = result.currentPage
-            searched = filters
-            hasSearched = true
-            // VoiceOver gets no cue from the list swap alone.
-            UIAccessibility.post(notification: .announcement, argument: result.totalFound.map {
-                "Search finished. \($0) works found."
-            } ?? "Search finished. \(results.count) works on this page.")
-        } catch {
-            guard !Task.isCancelled else { return }
-            paging.restart()
-            sessionExpired = auth.explains(error)
-            errorMessage = sessionExpired ? AuthState.message(for: error) : Self.message(for: error)
-        }
-        searchStartedAt = nil
-        withAnimation { isSearching = false }
-    }
-
-    private static func message(for error: Error) -> String {
-        switch error {
-        case AO3Error.unauthorized: "AO3 sent its login page instead of results. Sign in again, then try again."
-        // Every other AO3Error reads as a sentence (AO3Error: LocalizedError).
-        default: error.localizedDescription
-        }
+        await session.perform(requested, client: client, auth: auth)
     }
 
     /// Loads the next page, and the ones after it while the content filter
     /// hides them entirely, since those add no row to scroll to (#155).
     private func loadMore() async {
-        guard !isLoadingMore else { return }
-        paging.resume()
-        while await loadNextPage(), !Task.isCancelled {}
-    }
-
-    /// Returns true when the page landed fully hidden and the next one should load.
-    private func loadNextPage() async -> Bool {
-        // onAppear can fire repeatedly, and there's no page past totalPages.
-        guard !isLoadingMore, !isSearching, currentPage < totalPages, let searched else { return false }
-        let generation = paging.begin()
-        isLoadingMore = true
-        defer { isLoadingMore = false }
-        do {
-            let result = try await client.search(filters: searched, page: currentPage + 1)
-            guard paging.isCurrent(generation) else { return false }  // a new search started meanwhile
-            _ = try auth.check(result)
-            let shown = visibleResults.count
-            let existing = Set(results.map(\.id))
-            results.append(contentsOf: result.works.filter { !existing.contains($0.id) })
-            currentPage = result.currentPage
-            totalPages = result.totalPages
-            return paging.landed(newRows: visibleResults.count - shown, hasMore: currentPage < totalPages)
-        } catch {
-            guard paging.isCurrent(generation), !Task.isCancelled else { return false }
-            // The results so far stay; the footer says why and offers Try
-            // Again, which picks up at the page that failed (#154).
-            let expired = auth.explains(error)
-            sessionExpired = expired
-            let message = expired ? AuthState.message(for: error) : "Couldn't load more: \(Self.message(for: error))"
-            paging.fail(message, generation: generation)
-            UIAccessibility.post(notification: .announcement, argument: message)
-            return false
+        let hiddenIds = HiddenWorkStore.ids(hiddenWorks)
+        let filterMature = filterMature
+        let blocklist = Blocklist(blockedTerms)
+        await session.loadMore(client: client, auth: auth) { session in
+            ContentFilter.apply(session.results, hiddenIds: hiddenIds, filterMature: filterMature,
+                                blocklist: blocklist.lifting(session.searched ?? session.active)).count
         }
     }
 
