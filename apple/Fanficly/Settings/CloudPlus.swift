@@ -34,9 +34,15 @@ enum CloudPlus {
     static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     static let manageURL = URL(string: "https://apps.apple.com/account/subscriptions")!
 
-    /// Whether a theme (color or icon) is free without Cloud+.
+    /// Whether a color is free without Cloud+.
     static func isFree(_ theme: ColorTheme) -> Bool {
         theme == .defaultTheme
+    }
+
+    /// Whether an app icon is free without Cloud+: only purple's. (Not an
+    /// overload of `isFree(_:)`, where `.purple` would be ambiguous.)
+    static func isFree(icon: AppIconOption) -> Bool {
+        icon == .defaultIcon
     }
 
     /// The theme the app shows: the stored one, or purple while it's locked

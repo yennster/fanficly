@@ -3,8 +3,10 @@ import StoreKit
 import UIKit
 
 /// Settings → App Color & Icon (#271): the app's color theme, a preview of it,
-/// and the app icon. Picking a color offers the matching icon; the two can
-/// also be set apart (a red app with the classic purple icon, say).
+/// and the app icon: the colors' own, cutesy ones and incognito ones
+/// (`AppIconOption`). Picking a color offers the matching icon while a color's
+/// icon shows; the two can also be set apart (a red app with the classic
+/// purple icon, say), and a cutesy or incognito icon stays put.
 ///
 /// Purple is free; the other colors and icons come with Fanficly Cloud+, the
 /// optional subscription (`CloudPlus.swift`), subscribed to or restored in
@@ -15,15 +17,15 @@ struct AppearanceSettingsView: View {
     @AppStorage(CloudPlus.badgeKey) private var showsCloudPlusBadge = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.purchase) private var purchase
-    @State private var iconTheme: ColorTheme = .defaultTheme
+    @State private var currentIcon: AppIconOption = .defaultIcon
     /// The icon offered after picking a color whose icon isn't showing.
-    @State private var offeredIcon: ColorTheme?
+    @State private var offeredIcon: AppIconOption?
     @State private var isChangingIcon = false
     @State private var iconError: String?
     /// A locked color tapped to try it: shown in the preview only.
     @State private var previewTheme: ColorTheme?
     /// A locked icon tapped: points to the plans.
-    @State private var lockedIcon: ColorTheme?
+    @State private var lockedIcon: AppIconOption?
     /// The plan being subscribed to, for its spinner.
     @State private var subscribing: Product.ID?
     /// Bumped to scroll up to the plans.
@@ -81,27 +83,33 @@ struct AppearanceSettingsView: View {
 
             if AppIconChanger.canChangeIcon {
                 Section {
-                    LazyVGrid(columns: columns, alignment: .center, spacing: 16) {
-                        ForEach(ColorTheme.allCases) { option in
-                            iconChoice(option)
-                        }
-                    }
-                    .padding(.vertical, 8)
-                    .disabled(isChangingIcon)
+                    iconGrid(.colors)
                 } header: {
                     Text("App Icon")
+                }
+
+                Section {
+                    iconGrid(.cutesy)
+                } header: {
+                    Text("Cute Icons")
+                }
+
+                Section {
+                    iconGrid(.incognito)
+                } header: {
+                    Text("Incognito Icons")
                 } footer: {
                     #if targetEnvironment(macCatalyst)
-                    Text("The Dock shows this icon while Fanficly is open. Finder and Launchpad keep the purple icon, because macOS doesn't let an app change them.")
+                    Text("Incognito icons don't look like a reading app. The Dock shows the icon you pick while Fanficly is open. Finder and Launchpad keep the purple icon, because macOS doesn't let an app change them.")
                     #else
-                    Text("iOS confirms a new icon with its own message.")
+                    Text("Incognito icons don't look like a reading app. The name under the icon still reads Fanficly, because iOS doesn't let an app change it; Large home screen icons hide names. iOS confirms a new icon with its own message.")
                     #endif
                 }
             }
         }
         .navigationTitle("App Color & Icon")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { iconTheme = AppIconChanger.currentIconTheme }
+        .onAppear { currentIcon = AppIconChanger.currentIcon }
         .task { await cloudPlus.loadProducts() }
         .onChange(of: cloudPlus.isUnlocked) { _, unlocked in
             // However it arrived (a plan bought here, Restore, another
@@ -118,7 +126,7 @@ struct AppearanceSettingsView: View {
             Button("See Plans") { showPlans += 1 }
             Button("Not Now", role: .cancel) {}
         } message: { option in
-            Text("The \(String(localized: option.title)) icon comes with Fanficly Cloud+, which also unlocks every color.")
+            Text("The \(String(localized: option.title)) icon comes with Fanficly Cloud+, which also unlocks every color and icon.")
         }
         .alert(
             "Fanficly Cloud+",
@@ -304,8 +312,11 @@ struct AppearanceSettingsView: View {
         // even if the unlock comes back later.
         guard option != ColorTheme.stored(themeRaw) else { return }
         themeRaw = option.rawValue
-        if AppIconChanger.canChangeIcon && option != iconTheme {
-            offeredIcon = option
+        // Offered only while a color's icon shows: a reader who picked a
+        // cutesy or incognito icon keeps it.
+        let matching = AppIconOption(theme: option)
+        if AppIconChanger.canChangeIcon && currentIcon.group == .colors && matching != currentIcon {
+            offeredIcon = matching
         }
     }
 
@@ -347,9 +358,19 @@ struct AppearanceSettingsView: View {
 
     // MARK: Icon
 
-    private func iconChoice(_ option: ColorTheme) -> some View {
-        let selected = option == iconTheme
-        let locked = isLocked(option)
+    private func iconGrid(_ group: AppIconOption.Group) -> some View {
+        LazyVGrid(columns: columns, alignment: .center, spacing: 16) {
+            ForEach(AppIconOption.icons(in: group)) { option in
+                iconChoice(option)
+            }
+        }
+        .padding(.vertical, 8)
+        .disabled(isChangingIcon)
+    }
+
+    private func iconChoice(_ option: AppIconOption) -> some View {
+        let selected = option == currentIcon
+        let locked = !cloudPlus.isUnlocked && !CloudPlus.isFree(icon: option)
         return Button {
             if locked {
                 lockedIcon = option
@@ -396,16 +417,16 @@ struct AppearanceSettingsView: View {
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
-    private func setIcon(_ option: ColorTheme) async {
-        guard option != iconTheme, !isChangingIcon else { return }
+    private func setIcon(_ option: AppIconOption) async {
+        guard option != currentIcon, !isChangingIcon else { return }
         isChangingIcon = true
         defer { isChangingIcon = false }
         do {
             try await AppIconChanger.setIcon(option)
-            iconTheme = option
+            currentIcon = option
         } catch {
             iconError = error.localizedDescription
-            iconTheme = AppIconChanger.currentIconTheme
+            currentIcon = AppIconChanger.currentIcon
         }
     }
 }

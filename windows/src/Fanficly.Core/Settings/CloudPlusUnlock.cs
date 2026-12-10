@@ -26,13 +26,20 @@ public static class CloudPlusUnlock
     /// <summary>Whether a subscriber's shared Stats card shows the badge (default on).</summary>
     public const string BadgeKey = "stats.cloudPlusBadge";
 
-    /// <summary>Whether a theme (color or icon) is free without Cloud+.</summary>
+    /// <summary>Whether a color is free without Cloud+.</summary>
     public static bool IsFree(ColorTheme theme) => theme == ColorThemes.Default;
+
+    /// <summary>Whether a window icon is free without Cloud+: only purple's.</summary>
+    public static bool IsFree(AppIcon icon) => icon == AppIcons.Default;
 
     /// <summary>The theme the app shows: the stored one, or purple while it's
     /// locked (a lapsed subscription, or a choice made on another device).</summary>
     public static ColorTheme Effective(ColorTheme theme, bool unlocked) =>
         unlocked || IsFree(theme) ? theme : ColorThemes.Default;
+
+    /// <summary>The window icon shown, by the same rule.</summary>
+    public static AppIcon Effective(AppIcon icon, bool unlocked) =>
+        unlocked || IsFree(icon) ? icon : AppIcons.Default;
 
     /// <summary>At launch: the cached answer. Demo mode (UI tests, screenshots)
     /// is unlocked unless a test sets <c>app.cloudPlus=false</c>.</summary>
