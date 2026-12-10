@@ -10,7 +10,7 @@
       "internalID" : "6758000001",
       "localizations" : [
         {
-          "description" : "Every app color and icon, and a supporter badge for shared stats.",
+          "description" : "Every app color and icon, plus a stats badge.",
           "displayName" : "Fanficly Supporter",
           "locale" : "en_US"
         }
