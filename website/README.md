@@ -20,6 +20,27 @@ commits don't redeploy the site.
 `www.fanficly.app` and the old `fanficly.jennyspeelman.dev` redirect to
 `fanficly.app` (also in `vercel.json`).
 
+### Moving to Cloudflare
+
+The site is moving from Vercel to Cloudflare Workers (static assets, no
+script), so the Fanficly Cloud services can share the `fanficly.app` zone.
+Until the cutover Vercel keeps serving production and both configs live here:
+
+| Vercel | Cloudflare |
+| --- | --- |
+| `vercel.json` `cleanUrls` | `wrangler.jsonc` `html_handling: "auto-trailing-slash"` |
+| `vercel.json` `rewrites` (`/works/`) | `_redirects` (`200` rewrites) |
+| `vercel.json` `headers` | `_headers` |
+| `vercel.json` `redirects` (www, old host) | a Redirect Rule on the zone (`_redirects` can't match a host) |
+| `ignoreCommand` | Workers Builds build watch path `website/**` |
+| `.vercelignore` keeps Cloudflare's files off Vercel | `.assetsignore` keeps the config files off the site |
+
+The Worker `fanficly-website` is connected with Workers Builds: root directory
+`website`, no build command, deploy command `npx wrangler deploy`, production
+branch `main`; other branches get preview URLs. Preview it locally with
+`npx wrangler dev` in this folder. Keep a change to one host's config in step
+with the other until `vercel.json` is removed after the cutover.
+
 ## Shared work links and the App Clip
 
 `https://fanficly.app/works/<id>` (optionally `?chapter=n`) is the link the

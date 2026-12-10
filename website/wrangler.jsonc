@@ -1,0 +1,17 @@
+// Cloudflare Workers config for fanficly.app: a Worker with static assets and
+// no script, serving this folder as it is (no build step). Workers Builds
+// deploys it from main (website/README.md, Deploy). _headers and _redirects
+// carry what vercel.json does; .assetsignore keeps these config files off the site.
+{
+  "name": "fanficly-website",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": ".",
+    // /privacy serves privacy.html and /privacy.html redirects to /privacy,
+    // like Vercel's cleanUrls.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+}

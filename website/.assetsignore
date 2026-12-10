@@ -1,0 +1,8 @@
+# Files in this folder that Cloudflare must not serve.
+.assetsignore
+.gitignore
+.vercelignore
+.wrangler
+README.md
+vercel.json
+wrangler.jsonc
