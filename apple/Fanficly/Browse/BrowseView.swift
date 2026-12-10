@@ -307,6 +307,35 @@ struct CategoryFandomsView: View {
     }
 }
 
+/// AO3 can't always sort a very large tag by kudos in time: it answers with
+/// its 503 "Page Responding Too Slowly" page (or the request times out),
+/// while the same works sorted by date updated, as Browse lists them, load.
+/// So a first page sorted by a count that fails like that loads again by
+/// date updated, and the screen says so (#247).
+enum SlowSortFallback {
+    static let notice = "AO3 was too slow to sort these by kudos, so they're sorted by date updated."
+
+    /// The filters to try instead, or nil when the failure or the sort
+    /// isn't one a date sort would get past.
+    static func filters(for filters: AO3SearchFilters, after error: Error) -> AO3SearchFilters? {
+        guard filters.sortColumn == .kudosCount, isSlowAnswer(error) else { return nil }
+        var fallback = filters
+        fallback.sortColumn = .revisedAt
+        fallback.sortDirection = .desc
+        return fallback
+    }
+
+    /// AO3 or Cloudflare gave up on the request (a 5xx), or it timed out.
+    /// Not a rate limit, a sign-in or a block: another request can't help.
+    static func isSlowAnswer(_ error: Error) -> Bool {
+        switch error as? AO3Error {
+        case .http(let status): (500...599).contains(status)
+        case .network: true
+        default: false
+        }
+    }
+}
+
 struct FandomWorksView: View {
     @Environment(\.ao3Client) private var client
     @Query private var hiddenWorks: [HiddenWork]
@@ -327,6 +356,9 @@ struct FandomWorksView: View {
     /// rolls back to these, and Try Again re-applies `failedFilters`.
     @State private var loadedFilters: AO3SearchFilters?
     @State private var failedFilters: AO3SearchFilters?
+    /// Set when AO3 was too slow to sort the first page by kudos and the
+    /// screen loaded it by date updated instead (#247).
+    @State private var sortFallbackNotice: String?
     @State private var showingFilters = false
     /// The tag this screen is about (a fandom, ship or character); the title
     /// says it, so it has no removable chip.
@@ -420,6 +452,12 @@ struct FandomWorksView: View {
                     // Only a re-filter fails with works showing.
                     if let errorMessage {
                         Section { refilterFailedBanner(errorMessage) }
+                    } else if let sortFallbackNotice {
+                        Section {
+                            Label(sortFallbackNotice, systemImage: "clock.arrow.circlepath")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Section {
                         ForEach(visibleWorks) { work in
@@ -599,9 +637,24 @@ struct FandomWorksView: View {
         errorMessage = nil
         failedFilters = nil
         defer { isLoading = false }
-        let requested = filters
+        sortFallbackNotice = nil
+        var requested = filters
         do {
-            let result = try await client.search(filters: requested, page: 1)
+            let result: AO3SearchResults
+            do {
+                result = try await client.search(filters: requested, page: 1)
+            } catch {
+                // AO3 times out sorting a huge tag (Harry Potter, the MCU)
+                // by kudos, while the same works by date updated load (#247).
+                // On the first load only, so a sort the reader picked in
+                // Filters is never swapped behind their back.
+                guard loadedFilters == nil, !Task.isCancelled,
+                      let fallback = SlowSortFallback.filters(for: requested, after: error) else { throw error }
+                requested = fallback
+                filters = fallback
+                result = try await client.search(filters: requested, page: 1)
+                sortFallbackNotice = SlowSortFallback.notice
+            }
             // A next page of the old list still in flight must not land in
             // this one. (Restarting only now lets it land if this fails.)
             paging.restart()
