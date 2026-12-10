@@ -180,24 +180,29 @@ const ICONS = [
     name: "CherryBlossom",
     bg: ["#FFEAF1", "#F9C3D6"],
     darkBg: ["#3A2238", "#1F1222"],
+    // One branch reaching in from the top-right corner, its blossoms
+    // bunched there, and loose petals drifting down past the book.
     art: () => `
       <g fill="none" stroke="#8B5A4A" stroke-linecap="round">
-        <path d="M-10,300 C150,270 260,200 400,175 C540,150 660,110 840,20" stroke-width="32"/>
-        <path d="M400,175 C440,130 450,80 490,30" stroke-width="16"/>
-        <path d="M640,115 C700,150 740,200 800,230" stroke-width="14"/>
+        <path d="M1040,40 C900,90 780,150 640,230 C560,275 500,300 420,310" stroke-width="32"/>
+        <path d="M760,160 C740,100 720,60 690,20" stroke-width="16"/>
+        <path d="M620,240 C600,300 610,340 580,380" stroke-width="13"/>
+        <path d="M900,100 C930,160 950,200 990,230" stroke-width="13"/>
       </g>
-      ${book({ cy: 630, scale: 0.98, line: "#E5799F" })}
-      ${sakura(160, 270, 140, { rot: 10 })}
-      ${sakura(420, 180, 150, { rot: -8 })}
-      ${sakura(690, 120, 118, { rot: 20 })}
-      ${sakura(880, 270, 104, { rot: -14 })}
-      ${sakura(215, 440, 96, { rot: 30 })}
-      ${sakura(835, 455, 90, { rot: -20 })}
-      ${petal(80, 650, 44, -40, "#FFD6E3")}
-      ${petal(950, 660, 46, 35)}
-      ${petal(120, 920, 46, 60)}
-      ${petal(512, 940, 40, -15, "#FFD6E3")}
-      ${petal(900, 920, 50, 15)}`,
+      ${book({ cy: 640, scale: 0.98, line: "#E5799F" })}
+      ${sakura(730, 185, 160, { rot: -8 })}
+      ${sakura(870, 320, 115, { rot: 18 })}
+      ${sakura(560, 250, 118, { rot: 30 })}
+      ${sakura(655, 60, 95, { rot: 5 })}
+      ${sakura(405, 315, 72, { rot: -20 })}
+      ${sakura(900, 80, 72, { rot: 40 })}
+      ${petal(300, 210, 50, -30)}
+      ${petal(170, 340, 44, 25, "#FFD6E3")}
+      ${petal(110, 130, 40, 60)}
+      ${petal(90, 560, 46, -40, "#FFD6E3")}
+      ${petal(950, 560, 42, 35)}
+      ${petal(130, 900, 48, 60)}
+      ${petal(900, 920, 46, 15, "#FFD6E3")}`,
   },
   {
     name: "Flowers",
