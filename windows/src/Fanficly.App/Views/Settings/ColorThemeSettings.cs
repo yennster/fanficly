@@ -13,26 +13,26 @@ namespace Fanficly.App.Views.Settings;
 /// the reader's page themes; the icon is the window's own (title bar, Alt+Tab,
 /// the taskbar button while open, where Windows allows). Demo mode keeps its in-memory store, so
 /// screenshots always start purple. Every color and icon but purple comes
-/// with Fanficly Supporter (<see cref="SupporterStore"/>): while it's locked
+/// with Fanficly Cloud+ (<see cref="CloudPlusStore"/>): while it's locked
 /// the app shows purple and keeps the stored choice for when it unlocks.
 /// </summary>
 public static class ColorThemeSettings
 {
     /// <summary>The color in use: the stored one (purple when unset or
-    /// unknown), or purple while Fanficly Supporter is locked.</summary>
-    public static ColorTheme Color => SupporterUnlock.Effective(
-        ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.StorageKey)), SupporterStore.IsUnlocked);
+    /// unknown), or purple while Fanficly Cloud+ is locked.</summary>
+    public static ColorTheme Color => CloudPlusUnlock.Effective(
+        ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.StorageKey)), CloudPlusStore.IsUnlocked);
 
     /// <summary>The window icon in use, by the same rule as <see cref="Color"/>.</summary>
-    public static ColorTheme Icon => SupporterUnlock.Effective(
-        ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.IconStorageKey)), SupporterStore.IsUnlocked);
+    public static ColorTheme Icon => CloudPlusUnlock.Effective(
+        ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.IconStorageKey)), CloudPlusStore.IsUnlocked);
 
     /// <summary>Installs the stored color's accent before the window exists, so
     /// every control is built with it (App.OnLaunched, after AppHost.Initialize).</summary>
     public static void ApplyAtLaunch(ResourceDictionary resources)
     {
-        SupporterStore.Initialize();
-        SupporterStore.Changed += ApplyUnlockChange;
+        CloudPlusStore.Initialize();
+        CloudPlusStore.Changed += ApplyUnlockChange;
         var color = Color;
         // The window's first Theme.Apply colours the brushes.
         if (color != Theme.ColorTheme) Theme.SetColorTheme(color, resources, applyBrushes: false);

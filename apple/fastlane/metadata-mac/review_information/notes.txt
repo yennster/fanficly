@@ -9,8 +9,8 @@ USER-GENERATED CONTENT SAFEGUARDS (Guideline 1.2)
 - Content policy: Settings > Content & Safety > Content policy. We review reports about the app within 24 hours.
 - Embedded images: works render text-only by default. Settings > Reader > "Show images in stories" (OFF by default) optionally renders images embedded by authors; images are fetched over https only, the same works-level Hide/Report safeguards apply, and the age gate + mature filter above are unchanged.
 
-IN-APP PURCHASE (Guideline 3.1.1)
-Fanficly Supporter (io.github.yennster.fanficly.supporter) is an optional, non-consumable one-time purchase. It unlocks cosmetic extras only: the app colors other than purple, the matching alternate app icons, and a supporter badge on the reading card shared from Stats. Every reading feature is free without it. Find it at Settings > App Color & Icon > Fanficly Supporter; Restore Purchase is on the same screen.
+IN-APP SUBSCRIPTION (Guidelines 3.1.1 and 3.1.2)
+Fanficly Cloud+ is an optional auto-renewable subscription (group "Fanficly Cloud+": io.github.yennster.fanficly.cloudplus.monthly and .yearly). In the app it unlocks cosmetic extras only: the app colors other than purple, the matching alternate app icons, and a badge on the reading card shared from Stats. Every reading feature is free without it. Find it at Settings > App Color & Icon > Fanficly Cloud+, which shows each plan's price and period, the renewal terms, Restore Purchases, and links to the Terms of Use and Privacy Policy. The same Cloud+ subscription is also sold on the developer's website for its web service.
 
 PRIVACY
 No servers, no analytics, no tracking, no ads. Nothing about the user leaves the device except requests to archiveofourown.org needed to read/search/log in (and, only if the user enables "Show images in stories", https image fetches from the hosts where authors embedded them), plus optional iCloud sync (library backup, reader settings, reading progress) stored in the user's own private iCloud account — Apple infrastructure; the developer operates no servers and cannot access it. The optional AO3 session cookie is stored only in the iOS Keychain.

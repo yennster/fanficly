@@ -10,7 +10,7 @@
 require "json"
 require "fileutils"
 require_relative "accessibility_declarations"
-require_relative "in_app_purchases"
+require_relative "subscriptions"
 
 default_platform(:ios)
 
@@ -26,7 +26,7 @@ API_KEY_JSON = File.join(FASTLANE_DIR, "api_key.json")
 SIGNING_XCCONFIG = File.join(ROOT, "Signing.xcconfig")
 BUILD_DIR = File.join(ROOT, "build", "release")
 ACCESSIBILITY_JSON = File.join(FASTLANE_DIR, "accessibility.json")
-IN_APP_PURCHASES_JSON = File.join(FASTLANE_DIR, "in_app_purchases.json")
+SUBSCRIPTIONS_JSON = File.join(FASTLANE_DIR, "subscriptions.json")
 
 # Targets that ship, and their bundle IDs (the Mac app is the same
 # universal-purchase app built with Mac Catalyst, so it shares them).
@@ -138,11 +138,12 @@ platform :ios do
     UI.success(dry_run ? "Dry run: nothing published" : "Accessibility declarations match #{File.basename(ACCESSIBILITY_JSON)}")
   end
 
-  desc "Create or update the app's in-app purchases (Fanficly Supporter) on App Store Connect"
-  desc "from fastlane/in_app_purchases.json: the product, its display name and description,"
-  desc "price, availability and App Review screenshot. Submits nothing: the first purchase is"
-  desc "selected on the app version in App Store Connect. dry_run:true only lists what would change."
-  lane :in_app_purchases do |options|
+  desc "Create or update the Fanficly Cloud+ subscriptions on App Store Connect from"
+  desc "fastlane/subscriptions.json: the group and its name, each plan with its display name and"
+  desc "description, availability, price (equalized to every territory) and App Review screenshot."
+  desc "Submits nothing: the first plans are selected on the app version in App Store Connect."
+  desc "dry_run:true only lists what would change."
+  lane :subscriptions do |options|
     asc_api_key
     dry_run = options[:dry_run].to_s == "true"
     app = Spaceship::ConnectAPI::App.find(TARGETS["Fanficly"])
@@ -155,12 +156,12 @@ platform :ios do
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https") { |http| http.request(request) }
       UI.user_error!("Screenshot upload failed: HTTP #{response.code}") unless response.is_a?(Net::HTTPSuccess)
     end
-    results = InAppPurchases.sync(Spaceship::ConnectAPI.client.tunes_request_client, app.id,
-                                  InAppPurchases.load(IN_APP_PURCHASES_JSON),
-                                  base_dir: FASTLANE_DIR, upload: upload, dry_run: dry_run,
-                                  log: ->(line) { UI.message(line) })
+    results = Subscriptions.sync(Spaceship::ConnectAPI.client.tunes_request_client, app.id,
+                                 Subscriptions.load(SUBSCRIPTIONS_JSON),
+                                 base_dir: FASTLANE_DIR, upload: upload, dry_run: dry_run,
+                                 log: ->(line) { UI.message(line) })
     changed = results.count { |_, changes| !changes.empty? }
-    UI.success(dry_run ? "Dry run: nothing changed (#{changed} product(s) would)" : "In-app purchases match #{File.basename(IN_APP_PURCHASES_JSON)}")
+    UI.success(dry_run ? "Dry run: nothing changed (#{changed} item(s) would)" : "Subscriptions match #{File.basename(SUBSCRIPTIONS_JSON)}")
   end
 
   # -------------------------------------------------------------- store art

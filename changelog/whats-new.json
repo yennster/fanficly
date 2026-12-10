@@ -5,7 +5,7 @@
       "version": "1.15.0",
       "themes": [
         { "icon": "person.wave.2", "title": "Voice Control", "detail": "Use the whole app by voice: every button has a name to say, and the Reader menu turns pages on Mac and iPad.", "platforms": ["apple"] },
-        { "icon": "paintpalette", "title": "Your colors", "detail": "Fanficly Supporter, an optional one-time purchase, unlocks the app's colors, AO3 red included, matching icons and a badge for your shared stats." },
+        { "icon": "paintpalette", "title": "Your colors", "detail": "Fanficly Cloud+, an optional subscription, unlocks the app's colors, AO3 red included, matching icons and a badge for your shared stats." },
         { "icon": "chart.bar.xaxis", "title": "Stats, if you want them", "detail": "Turn reading stats and the streak off in Settings. What's already recorded is kept for if you turn them back on." }
       ]
     },

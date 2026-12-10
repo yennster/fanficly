@@ -439,7 +439,7 @@ public sealed class StatsScreen : Screen
         _rendering = true;
         var icon = await WrapShareCard.LoadAppIconAsync();
         var card = WrapShareCard.Build(ScopeTitle, _summary, ShowsGoal ? GoalProgress() : null, CurrentYear, icon,
-            supporterBadge: SupporterUnlock.ShowsBadge(KeyValueStores.Default, Platform.SupporterStore.IsUnlocked));
+            cloudPlusBadge: CloudPlusUnlock.ShowsBadge(KeyValueStores.Default, Platform.CloudPlusStore.IsUnlocked));
         _renderHost.Children.Add(card);
         try
         {

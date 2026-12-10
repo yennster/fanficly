@@ -1,0 +1,106 @@
+import XCTest
+@testable import Fanficly
+
+/// Fanficly Cloud+ (#271): the optional subscription for colors and icons.
+@MainActor
+final class CloudPlusTests: XCTestCase {
+    /// Fresh, empty defaults for one test, removed when it ends.
+    private func makeDefaults() -> UserDefaults {
+        let suite = "CloudPlusTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        return defaults
+    }
+
+    func test_productsAndKeys_matchTheStoreSetupCloudAndWindows() {
+        // App Store Connect's product IDs, Fanficly Cloud's entitlement, and
+        // the Windows app's keys.
+        XCTAssertEqual(CloudPlus.yearlyID, "io.github.yennster.fanficly.cloudplus.yearly")
+        XCTAssertEqual(CloudPlus.monthlyID, "io.github.yennster.fanficly.cloudplus.monthly")
+        XCTAssertEqual(CloudPlus.productIDs, [CloudPlus.yearlyID, CloudPlus.monthlyID])
+        XCTAssertEqual(CloudPlus.groupName, "Fanficly Cloud+")
+        XCTAssertEqual(CloudPlus.entitlement, "cloud_plus")
+        XCTAssertEqual(CloudPlus.cacheKey, "app.cloudPlus")
+        XCTAssertEqual(CloudPlus.badgeKey, "stats.cloudPlusBadge")
+    }
+
+    func test_onlyPurpleIsFree() {
+        XCTAssertTrue(CloudPlus.isFree(.purple))
+        for theme in ColorTheme.allCases where theme != .purple {
+            XCTAssertFalse(CloudPlus.isFree(theme), "\(theme)")
+        }
+    }
+
+    func test_lockedShowsPurple_unlockedShowsTheChoice() {
+        for theme in ColorTheme.allCases {
+            XCTAssertEqual(CloudPlus.effective(theme, unlocked: true), theme)
+            XCTAssertEqual(CloudPlus.effective(theme, unlocked: false), .purple)
+        }
+    }
+
+    func test_eitherPlanUnlocks_aRefundOrOtherProductDoesNot() {
+        for id in CloudPlus.productIDs {
+            XCTAssertTrue(CloudPlus.unlocks(productID: id, revoked: false), id)
+            XCTAssertFalse(CloudPlus.unlocks(productID: id, revoked: true), id)
+        }
+        XCTAssertFalse(CloudPlus.unlocks(productID: "io.github.yennster.fanficly.supporter", revoked: false))
+    }
+
+    func test_noAccountTokenUntilSigningInLands() {
+        XCTAssertNil(CloudPlus.appAccountToken)
+    }
+
+    func test_subscriptionLinks_areHTTPS() {
+        for url in [CloudPlus.privacyURL, CloudPlus.termsURL, CloudPlus.manageURL] {
+            XCTAssertEqual(url.scheme, "https", url.absoluteString)
+        }
+    }
+
+    func test_newInstall_isLocked() {
+        let defaults = makeDefaults()
+        let store = CloudPlusStore(defaults: defaults, arguments: [])
+        XCTAssertFalse(store.isUnlocked)
+    }
+
+    func test_launch_usesTheLastKnownAnswer() {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: CloudPlus.cacheKey)
+        XCTAssertTrue(CloudPlusStore(defaults: defaults, arguments: []).isUnlocked)
+        defaults.set(false, forKey: CloudPlus.cacheKey)
+        XCTAssertFalse(CloudPlusStore(defaults: defaults, arguments: []).isUnlocked)
+    }
+
+    func test_demoMode_isUnlockedUnlessAskedForTheLockedScreen() {
+        XCTAssertNil(CloudPlus.demoUnlocked(arguments: []))
+        XCTAssertEqual(CloudPlus.demoUnlocked(arguments: ["-demoMode"]), true)
+        XCTAssertEqual(CloudPlus.demoUnlocked(arguments: ["-demoMode", "-cloudPlusLocked"]), false)
+        let defaults = makeDefaults()
+        // Demo mode ignores what a real run stored.
+        defaults.set(false, forKey: CloudPlus.cacheKey)
+        XCTAssertTrue(CloudPlusStore(defaults: defaults, arguments: ["-demoMode"]).isUnlocked)
+        defaults.set(true, forKey: CloudPlus.cacheKey)
+        XCTAssertFalse(CloudPlusStore(defaults: defaults, arguments: ["-demoMode", "-cloudPlusLocked"]).isUnlocked)
+    }
+
+    func test_theStoreKitTestFile_sellsTheSamePlans() throws {
+        // CloudPlus.storekit, which Xcode's Run uses, must name the real plans.
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("CloudPlus.storekit")
+        guard let data = try? Data(contentsOf: file) else {
+            throw XCTSkip("The source tree isn't readable from this test run")
+        }
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual((json["products"] as? [Any])?.count, 0, "Cloud+ is only a subscription")
+        let groups = try XCTUnwrap(json["subscriptionGroups"] as? [[String: Any]])
+        XCTAssertEqual(groups.count, 1)
+        XCTAssertEqual(groups.first?["name"] as? String, CloudPlus.groupName)
+        let plans = try XCTUnwrap(groups.first?["subscriptions"] as? [[String: Any]])
+        XCTAssertEqual(Set(plans.compactMap { $0["productID"] as? String }), Set(CloudPlus.productIDs))
+        for plan in plans {
+            XCTAssertEqual(plan["type"] as? String, "RecurringSubscription")
+            let period = plan["recurringSubscriptionPeriod"] as? String
+            XCTAssertEqual(period, plan["productID"] as? String == CloudPlus.yearlyID ? "P1Y" : "P1M")
+        }
+    }
+}

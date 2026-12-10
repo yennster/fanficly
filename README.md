@@ -128,7 +128,7 @@ Fanficly is an app for reading fanfiction from Archive of Our Own (AO3). It sear
 
 ### Is Fanficly free?
 
-Yes. Fanficly is free on the [App Store](https://apps.apple.com/app/id6775897153) and the [Microsoft Store](https://apps.microsoft.com/detail/9PH24K7ZCZTX), and it has no ads. An optional one-time purchase, **Fanficly Supporter** ($4.99 in the US), unlocks extra app colors and icons and a supporter badge for shared reading stats; everything for reading stays free.
+Yes. Fanficly is free on the [App Store](https://apps.apple.com/app/id6775897153) and the [Microsoft Store](https://apps.microsoft.com/detail/9PH24K7ZCZTX), and it has no ads. Everything for reading stays free. An optional subscription, **Fanficly Cloud+**, unlocks extra app colors and icons and a Cloud+ badge for shared reading stats.
 
 ### Which devices does Fanficly run on?
 

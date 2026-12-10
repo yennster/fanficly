@@ -24,12 +24,12 @@ namespace Fanficly.App.Views.Settings;
 /// offer is an InfoBar under the swatches, not a dialog (Apple's alert), since
 /// the arrow keys move a RadioButtons selection one color at a time.
 ///
-/// Purple is free; the other colors and icons come with Fanficly Supporter
-/// (<see cref="SupporterStore"/>), bought in this screen's first section.
-/// Until then a locked color is shown app-wide only while this screen is up
-/// (the preview's controls are the app's own, so it can't be shown on them
-/// alone), with the unlock offered in the InfoBar, and the locked icons are
-/// disabled.
+/// Purple is free; the other colors and icons come with Fanficly Cloud+
+/// (<see cref="CloudPlusStore"/>), the subscription sold on the web, which
+/// this screen's first section links to. Until then a locked color is shown
+/// app-wide only while this screen is up (the preview's controls are the
+/// app's own, so it can't be shown on them alone), with Cloud+ offered in the
+/// InfoBar, and the locked icons are disabled.
 /// </summary>
 public sealed class ColorThemeScreen : Screen
 {
@@ -38,17 +38,13 @@ public sealed class ColorThemeScreen : Screen
     private RadioButtons? _icons;
     private InfoBar? _offer;
     private Reader.RegionGrid? _preview;
-    private readonly Border _supporter = new();
+    private readonly Border _cloudPlus = new();
     /// <summary>A locked color being tried: shown, not stored.</summary>
     private ColorTheme? _previewing;
-    private Button? _unlockButton;
-    private bool _purchasing;
-    /// The purchase started here: focus goes to the new section once it lands.
-    private bool _focusAfterUnlock;
     private bool _updating;
     private bool _appearing;
 
-    private static bool IsLocked(ColorTheme theme) => !SupporterStore.IsUnlocked && !SupporterUnlock.IsFree(theme);
+    private static bool IsLocked(ColorTheme theme) => !CloudPlusStore.IsUnlocked && !CloudPlusUnlock.IsFree(theme);
 
     public ColorThemeScreen() => Title = "App color & icon";
 
@@ -75,9 +71,9 @@ public sealed class ColorThemeScreen : Screen
         _preview.Children.Add(PreviewControls());
         UpdatePreviewName();
 
-        _supporter.Child = SupporterSection();
+        _cloudPlus.Child = CloudPlusSection();
         var page = UI.UI.VStack(18,
-            _supporter,
+            _cloudPlus,
             UI.UI.VStack(0,
                 UI.UI.Section("Color", [_colors],
                     footer: "The color of buttons, links, switches and tags across the app. Stories keep their own page theme."),
@@ -107,8 +103,7 @@ public sealed class ColorThemeScreen : Screen
         if (_appearing) return;
         _appearing = true;
         Theme.Changed += UpdateSwatches;
-        SupporterStore.Changed += OnUnlockChanged;
-        if (!SupporterStore.IsUnlocked && SupporterStore.Price is null) _ = LoadPriceAsync();
+        CloudPlusStore.Changed += OnUnlockChanged;
     }
 
     public override void OnDisappearing()
@@ -116,7 +111,7 @@ public sealed class ColorThemeScreen : Screen
         if (!_appearing) return;
         _appearing = false;
         Theme.Changed -= UpdateSwatches;
-        SupporterStore.Changed -= OnUnlockChanged;
+        CloudPlusStore.Changed -= OnUnlockChanged;
         // A color tried without the unlock goes when the screen does.
         if (_previewing is null) return;
         _previewing = null;
@@ -126,86 +121,46 @@ public sealed class ColorThemeScreen : Screen
         UpdateOffer();
     }
 
-    // MARK: Fanficly Supporter
+    // MARK: Fanficly Cloud+
 
-    private FrameworkElement SupporterSection()
+    private FrameworkElement CloudPlusSection()
     {
-        if (SupporterStore.IsUnlocked)
+        if (CloudPlusStore.IsUnlocked)
         {
-            return UI.UI.Section("Fanficly Supporter",
+            return UI.UI.Section("Fanficly Cloud+",
             [
-                SettingsKit.Note("Thank you for supporting Fanficly!", "heart.fill"),
-                SettingsKit.ToggleRow("Supporter badge on shared stats",
-                    SupporterUnlock.ShowsBadge(KeyValueStores.Default, unlocked: true),
-                    on => KeyValueStores.Default.SetBool(SupporterUnlock.BadgeKey, on),
-                    automationId: "settings.supporter.badge"),
-            ], footer: "Shows \u201CFanficly Supporter\u201D on the reading card you share from Stats.");
+                SettingsKit.Note("Fanficly Cloud+ is on. Thank you for supporting Fanficly!", "heart.fill"),
+                SettingsKit.ToggleRow("Cloud+ badge on shared stats",
+                    CloudPlusUnlock.ShowsBadge(KeyValueStores.Default, unlocked: true),
+                    on => KeyValueStores.Default.SetBool(CloudPlusUnlock.BadgeKey, on),
+                    automationId: "settings.cloudPlus.badge"),
+                SettingsKit.LinkRow("Manage Fanficly Cloud+", () => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl), "arrow.up.right.square"),
+            ], footer: "Shows \u201CFanficly Cloud+\u201D on the reading card you share from Stats.");
         }
-        var unlock = UI.UI.Button(UnlockTitle(), () => _ = UnlockAsync(), kind: UI.UI.ButtonKind.Accent);
-        unlock.IsEnabled = SupporterStore.Price is not null && !_purchasing;
-        unlock.Margin = new Thickness(14, 2, 14, 12);
-        AutomationProperties.SetAutomationId(unlock, "settings.supporter.unlock");
-        _unlockButton = unlock;
-        return UI.UI.Section("Fanficly Supporter",
+        var get = UI.UI.Button("Get Fanficly Cloud+", () => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl), kind: UI.UI.ButtonKind.Accent);
+        get.Margin = new Thickness(14, 2, 14, 12);
+        AutomationProperties.SetAutomationId(get, "settings.cloudPlus.get");
+        return UI.UI.Section("Fanficly Cloud+",
         [
-            SettingsKit.Note("One optional purchase unlocks every color and window icon, and a supporter badge for the reading card "
+            SettingsKit.Note("Fanficly Cloud+ unlocks every color and window icon, and a Cloud+ badge for the reading card "
                 + "you share from Stats. Everything for reading stays free.", "heart"),
-            unlock,
-        ], footer: SupporterStore.ProductUnavailable
-            ? "The Microsoft Store can't be reached right now, or this copy of Fanficly didn't come from the Store."
-            : "A one-time purchase, not a subscription, kept with your Microsoft account. Bought it already? Press Unlock: the Store won't charge you again.");
-    }
-
-    private static string UnlockTitle() =>
-        SupporterStore.Price is { } price ? $"Unlock for {price}" : "Unlock";
-
-    private async Task LoadPriceAsync()
-    {
-        await SupporterStore.LoadProductAsync();
-        _supporter.Child = SupporterSection();
-        UpdateOffer();
-    }
-
-    private async Task UnlockAsync()
-    {
-        if (_purchasing) return;
-        _purchasing = true;
-        _focusAfterUnlock = true;
-        // The buttons are disabled in place, not rebuilt, so focus stays put.
-        if (_unlockButton is not null) _unlockButton.IsEnabled = false;
-        if (_offer?.ActionButton is Button offered) offered.IsEnabled = false;
-        var outcome = await SupporterStore.PurchaseAsync();
-        _purchasing = false;
-        if (outcome == SupporterStore.PurchaseOutcome.Failed)
-            MainWindow.Current?.ShowMessage("Couldn't unlock Fanficly Supporter",
-                "The Microsoft Store didn't finish the purchase. Try again in a moment.", InfoBarSeverity.Warning);
-        // A success arrives through SupporterStore.Changed (OnUnlockChanged).
-        if (SupporterStore.IsUnlocked) return;
-        _focusAfterUnlock = false;
-        if (_unlockButton is not null) _unlockButton.IsEnabled = SupporterStore.Price is not null;
-        if (_offer?.ActionButton is Button again) again.IsEnabled = true;
+            get,
+        ], footer: "Cloud+ is a subscription on the Fanficly website. Signed in to Fanficly Cloud, the app unlocks the colors.");
     }
 
     private void OnUnlockChanged()
     {
-        _supporter.Child = SupporterSection();
-        if (_focusAfterUnlock && SupporterStore.IsUnlocked)
-        {
-            // The Unlock button that had focus is gone: the badge switch takes it.
-            _focusAfterUnlock = false;
-            if (FocusManager.FindFirstFocusableElement(_supporter) is { } first)
-                _ = FocusManager.TryFocusAsync(first, FocusState.Programmatic);
-        }
-        if (SupporterStore.IsUnlocked && _previewing is { } tried)
+        _cloudPlus.Child = CloudPlusSection();
+        if (CloudPlusStore.IsUnlocked && _previewing is { } tried)
         {
             // The color being tried becomes the app's color.
             _previewing = null;
             ColorThemeSettings.SetColor(tried);
-            MainWindow.Current?.Announce($"Fanficly Supporter unlocked. App color: {tried.Title()}");
+            MainWindow.Current?.Announce($"Fanficly Cloud+ unlocked. App color: {tried.Title()}");
         }
-        else if (SupporterStore.IsUnlocked)
+        else if (CloudPlusStore.IsUnlocked)
         {
-            MainWindow.Current?.Announce("Fanficly Supporter unlocked");
+            MainWindow.Current?.Announce("Fanficly Cloud+ unlocked");
         }
         Select(_colors, _previewing ?? ColorThemeSettings.Color);
         Select(_icons, ColorThemeSettings.Icon);
@@ -252,7 +207,7 @@ public sealed class ColorThemeScreen : Screen
         picture.VerticalAlignment = VerticalAlignment.Center;
         grid.Children.Add(picture.Col(0));
         grid.Children.Add(UI.UI.Text(title).Also(t => t.VerticalAlignment = VerticalAlignment.Center).Col(1));
-        // Shown on the themes Fanficly Supporter unlocks while it's locked (UpdateLocks).
+        // Shown on the themes Fanficly Cloud+ unlocks while it's locked (UpdateLocks).
         var lockIcon = UI.UI.Icon("lock", 12, Theme.TextSecondary).A11yHidden();
         lockIcon.Tag = LockTag;
         lockIcon.VerticalAlignment = VerticalAlignment.Center;
@@ -304,7 +259,7 @@ public sealed class ColorThemeScreen : Screen
             _previewing = theme;
             ColorThemeSettings.ShowColor(theme);
             UpdatePreviewName();
-            MainWindow.Current?.Announce($"Previewing {theme.Title()}. Fanficly Supporter unlocks it.");
+            MainWindow.Current?.Announce($"Previewing {theme.Title()}. Fanficly Cloud+ unlocks it.");
             UpdateOffer();
             return;
         }
@@ -331,19 +286,12 @@ public sealed class ColorThemeScreen : Screen
         if (_offer is null) return;
         if (_previewing is { } tried)
         {
-            _offer.Title = "Part of Fanficly Supporter";
-            _offer.Message = $"You're trying {tried.Title()}. Fanficly Supporter, a one-time purchase, keeps it and unlocks every color and icon.";
-            if (SupporterStore.Price is not null)
-            {
-                var unlock = new Button { Content = UnlockTitle(), IsEnabled = !_purchasing };
-                AutomationProperties.SetAutomationId(unlock, "settings.colorTheme.offer.unlock");
-                unlock.Click += (_, _) => _ = UnlockAsync();
-                _offer.ActionButton = unlock;
-            }
-            else
-            {
-                _offer.ActionButton = null;
-            }
+            _offer.Title = "Part of Fanficly Cloud+";
+            _offer.Message = $"You're trying {tried.Title()}. Fanficly Cloud+ keeps it and unlocks every color and icon.";
+            var get = new Button { Content = "Get Fanficly Cloud+" };
+            AutomationProperties.SetAutomationId(get, "settings.colorTheme.offer.get");
+            get.Click += (_, _) => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl);
+            _offer.ActionButton = get;
             _offer.IsOpen = true;
             return;
         }

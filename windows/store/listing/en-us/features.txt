@@ -9,5 +9,5 @@ New-chapter alerts for works and authors you follow
 Reading stats and a yearly wrap-up card
 EPUB, AZW3, MOBI, PDF and HTML export
 Keyboard, touch, pen and Xbox controller support
-App colors with matching icons (optional Fanficly Supporter unlock)
+App colors with matching icons (optional Fanficly Cloud+ subscription)
 No ads, no analytics, no Fanficly account

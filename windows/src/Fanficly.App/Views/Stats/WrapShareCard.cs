@@ -56,10 +56,10 @@ public static class WrapShareCard
     /// card covers this year.</param>
     /// <param name="year">The goal's year, named on the card since the All Time card shows it too.</param>
     /// <param name="appIcon">The app icon from <see cref="LoadAppIconAsync"/>.</param>
-    /// <param name="supporterBadge">"Fanficly Supporter" in the footer: owners of
-    /// the unlock who leave Settings → App color &amp; icon → Supporter badge on (#271).</param>
+    /// <param name="cloudPlusBadge">"Fanficly Cloud+" in the footer: subscribers who
+    /// leave Settings → App color &amp; icon → Cloud+ badge on shared stats on (#271).</param>
     public static FrameworkElement Build(string scopeTitle, ReadingStatsSummary summary, ReadingGoalProgress? goal = null, int year = 0, ImageSource? appIcon = null,
-                                         bool supporterBadge = false)
+                                         bool cloudPlusBadge = false)
     {
         var brand = Theme.BrandLight; // #3B2E8C, the App Store canvas indigo
         var background = new LinearGradientBrush
@@ -124,7 +124,7 @@ public static class WrapShareCard
             new TextBlock { Text = "Made with Fanficly", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = White(0xD9), FontFamily = Theme.UIFont });
         var footerRow = UI.UI.Grid("*,Auto", columnSpacing: 8);
         footerRow.Children.Add(footer.Col(0));
-        if (supporterBadge) footerRow.Children.Add(SupporterBadge().Col(1));
+        if (cloudPlusBadge) footerRow.Children.Add(CloudPlusBadge().Col(1));
         root.Children.Add(footerRow.Row(5));
 
         return new Border
@@ -138,15 +138,15 @@ public static class WrapShareCard
         };
     }
 
-    /// <summary>The Swift card's capsule: a heart and "Fanficly Supporter".</summary>
-    private static FrameworkElement SupporterBadge()
+    /// <summary>The Swift card's capsule: a heart and "Fanficly Cloud+".</summary>
+    private static FrameworkElement CloudPlusBadge()
     {
         var heart = Symbols.Icon("heart.fill", 10);
         heart.Foreground = White(0xFF);
         heart.VerticalAlignment = VerticalAlignment.Center;
         var label = new TextBlock
         {
-            Text = "Fanficly Supporter",
+            Text = "Fanficly Cloud+",
             FontSize = 11,
             FontWeight = FontWeights.Bold,
             Foreground = White(0xFF),

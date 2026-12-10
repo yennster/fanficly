@@ -134,10 +134,10 @@ These are set once in Partner Center and kept from one submission to the next.
   Under **Notes for certification**: "No sign-in is needed to review the app.
   Fanficly reads works published on Archive of Our Own (archiveofourown.org);
   it hosts no content of its own. Signing in to AO3 is optional (bookmarks,
-  subscriptions, comments). Fanficly Supporter is an optional, durable add-on
-  that unlocks cosmetic extras only (the app colors other than Purple, their
-  window icons and a supporter badge on the shared Stats card); every reading
-  feature is free without it. It's in Settings > App Color & Icon."
+  subscriptions, comments). Fanficly Cloud+, an optional
+  subscription sold on the Fanficly website, unlocks cosmetic extras only (the
+  app colors other than Purple, their window icons and a badge on the shared
+  Stats card); every reading feature is free without it."
 
 ### 5. An Entra ID app for CI
 
@@ -421,40 +421,6 @@ msstore submission poll $id
   `version.txt` to the next minor version first.
 - The version is written into the manifest in CI only; the committed manifest
   stays at `1.0.0.0`.
-
-## Add-ons (Fanficly Supporter)
-
-Fanficly Supporter (RM-133) is a durable add-on with the Product ID
-`supporter`, which the app looks for (`SupporterUnlock.AddOnToken`).
-`windows/store/addons.json` describes it: product type, lifetime (Forever),
-content type, visibility, each language's title and description, and the price
-as a Partner Center **tier** (`priceTier`) next to the amount it stands for
-(`price`). The Store's tier IDs aren't published anywhere but Partner Center:
-open any app's Pricing and availability page, then **view table** (or download
-the price tier CSV), find the tier for 4.99 USD and put its ID (`Tier` and a number) in
-`priceTier`. The script refuses to run until it's set.
-
-`scripts/store/Sync-StoreAddOns.ps1` makes Partner Center match the file with
-the submission API and the same four secrets as a release. It creates the add-on
-if it's missing, leaves it alone when its published submission already
-matches, and otherwise fills in a new submission; `-Submit` commits it to
-certification, where it goes live once it passes (the current app doesn't
-offer it, so it can go live before the update that does). `-WhatIf` changes
-nothing. An add-on with a submission already in progress is left alone, and a
-submission the script made should only be changed by running it again:
-Microsoft's API can't commit a submission that was then edited in Partner
-Center. The Release workflow runs it:
-
-```bash
-gh workflow run release.yml -f lane=in_app_purchases_check -f platform=windows   # -WhatIf
-gh workflow run release.yml -f lane=in_app_purchases -f platform=windows         # create and submit
-```
-
-`platform=all` (the default) also sets up the App Store purchase
-(`apple/docs/RELEASING.md`). The job waits for approval in the
-`microsoft-store` environment. Before the first run, set up a payout account
-and tax profile in Partner Center (**Payout and tax**). CI tests the script
-against a fake Partner Center (`Sync-StoreAddOns.Tests.ps1`).
 
 ## The listing files
 

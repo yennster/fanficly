@@ -53,7 +53,7 @@ jobs:
             bin/ci-simulator.py bin/app-clip.py
           ruby -c fastlane/Fastfile
           ruby fastlane/accessibility_declarations_test.rb
-          ruby fastlane/in_app_purchases_test.rb
+          ruby fastlane/subscriptions_test.rb
           sh -n ci_scripts/ci_post_clone.sh
           sh -n ci_scripts/ci_pre_xcodebuild.sh
 

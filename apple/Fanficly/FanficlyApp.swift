@@ -83,8 +83,8 @@ struct FanficlyApp: App {
     @AppStorage(ReaderProfile.deviceKey("reader.mode")) private var modeRaw: String = ReadingMode.continuous.rawValue
     @AppStorage("app.zoomScale") private var zoomScale: Double = UIZoom.actualSize
     @AppStorage(ColorTheme.storageKey) private var colorThemeRaw: String = ColorTheme.defaultTheme.rawValue
-    /// Fanficly Supporter (#271): purple until the unlock is owned.
-    @State private var supporter = SupporterStore.shared
+    /// Fanficly Cloud+ (#271): purple until a subscription is current.
+    @State private var cloudPlus = CloudPlusStore.shared
     @AppStorage(ReaderProfile.deviceKey("reader.fontSizePt")) private var fontSizePt: Double = ReaderMetrics.systemFontSize
 
     var body: some Scene {
@@ -101,10 +101,10 @@ struct FanficlyApp: App {
                 // simulator's appearance. Demo mode only — the shipped app
                 // follows the reader's theme and the system light/dark setting.
                 .colorTheme(Self.isDemoMode ? .defaultTheme
-                                : Supporter.effective(ColorTheme.stored(colorThemeRaw), unlocked: supporter.isUnlocked),
+                                : CloudPlus.effective(ColorTheme.stored(colorThemeRaw), unlocked: cloudPlus.isUnlocked),
                           controlTint: Self.isDemoMode ? Color.blue : nil)
                 .preferredColorScheme(Self.isDemoMode ? .light : nil)
-                .onChange(of: supporter.isUnlocked) { _, unlocked in
+                .onChange(of: cloudPlus.isUnlocked) { _, unlocked in
                     if !Self.isDemoMode && !Self.isTestMode {
                         AppIconChanger.applyDockIcon(unlocked: unlocked)
                     }
@@ -117,10 +117,10 @@ struct FanficlyApp: App {
                     if Self.isDemoMode { auth.username = "demo_reader" }
 
                     // The Mac's Dock forgets a picked icon when the app quits
-                    // (a theme icon only while Fanficly Supporter is owned).
+                    // (a theme icon only while Fanficly Cloud+ is current).
                     if !Self.isDemoMode && !Self.isTestMode {
-                        supporter.start()
-                        if supporter.isUnlocked { AppIconChanger.applySavedDockIcon() }
+                        cloudPlus.start()
+                        if cloudPlus.isUnlocked { AppIconChanger.applySavedDockIcon() }
                     }
 
                     // Older builds stored the email address a reader signed

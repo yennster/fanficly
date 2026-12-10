@@ -63,8 +63,8 @@ struct SettingsView: View {
             Section("Appearance") {
                 NavigationLink(value: SettingsRoute.appearance) {
                     LabeledContent("App Color & Icon") {
-                        Text(Supporter.effective(ColorTheme.stored(colorThemeRaw),
-                                                 unlocked: SupporterStore.shared.isUnlocked).title)
+                        Text(CloudPlus.effective(ColorTheme.stored(colorThemeRaw),
+                                                 unlocked: CloudPlusStore.shared.isUnlocked).title)
                     }
                 }
             }

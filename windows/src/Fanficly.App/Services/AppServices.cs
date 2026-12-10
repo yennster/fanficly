@@ -238,8 +238,6 @@ public static partial class AppHost
     public static async Task RunLaunchTasksAsync()
     {
         if (IsDemoMode) return;
-        // Fanficly Supporter (#271): the Store's answer replaces the cached one.
-        _ = SupporterStore.RefreshAsync();
         ReportSettingsProblem();
         if (LibraryOpenFailed is { } why)
         {

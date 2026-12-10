@@ -52,9 +52,9 @@ We never store your AO3 password. Only your username and AO3's cookies are kept,
 
 Some authors embed images in their works, hosted on third-party sites of their choosing (not AO3). If you turn on **Show images in stories** (Settings → Reader — it is **off** by default), the app fetches those images directly from the author's image host, exactly as a web browser would — which exposes your IP address to that host. The app only ever loads `https` image URLs, never sends your AO3 session cookie to image hosts, and adds no identifying headers. iOS may keep a temporary cache of loaded images on your device. Works you download for offline reading stay text-only regardless of this setting. Leave the toggle off and no third-party image request is ever made.
 
-## Fanficly Supporter (optional purchase)
+## Fanficly Cloud+ (optional subscription)
 
-Fanficly is free. **Fanficly Supporter** is an optional, one-time in-app purchase that unlocks the app's other colors and icons and a supporter badge for the reading card you share from Stats. Apple handles the purchase, the payment and any refund through the App Store, under Apple's own privacy policy; we never see your name, Apple Account, payment details or anything else about the purchase. The app asks the App Store on your device whether the unlock has been bought (StoreKit) and remembers the answer in app storage. Nothing about it is sent to us; there is no Fanficly server. As the developer, Apple shows us only the anonymous totals it shows every developer (how many purchases there were, and where).
+Fanficly is free to read. **Fanficly Cloud+** is an optional subscription that unlocks the app's other colors and icons and a Cloud+ badge for the reading card you share from Stats. In the app it's an App Store subscription: Apple handles the purchase, the payment, renewals, cancellation and any refund under Apple's own privacy policy, and we never see your name, Apple Account or payment details. The app asks the App Store on your device whether a Cloud+ subscription is current (StoreKit) and remembers the answer in app storage; the app sends nothing about it to us. As the developer, Apple shows us only the anonymous totals it shows every developer (how many subscriptions there were, and where).
 
 ## Clipboard, drag and drop, and sharing
 

@@ -57,10 +57,10 @@ Podfile.lock
 !/apple/fastlane/accessibility.json
 !/apple/fastlane/accessibility_declarations.rb
 !/apple/fastlane/accessibility_declarations_test.rb
-!/apple/fastlane/in_app_purchases.json
-!/apple/fastlane/in_app_purchases.rb
-!/apple/fastlane/in_app_purchases_test.rb
-!/apple/fastlane/in_app_purchases/
+!/apple/fastlane/subscriptions.json
+!/apple/fastlane/subscriptions.rb
+!/apple/fastlane/subscriptions_test.rb
+!/apple/fastlane/subscriptions/
 !/apple/fastlane/metadata/
 !/apple/fastlane/metadata-mac/
 /apple/fastlane/metadata*/review_information/first_name.txt

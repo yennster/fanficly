@@ -252,12 +252,12 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             s.Settle(1000);
             s.Snap(folder, "5-teal-dark");
         }
-        // Without Fanficly Supporter: the unlock is offered, locked icons can't
+        // Without Fanficly Cloud+: Cloud+ is offered, locked icons can't
         // be picked, and a locked color is only tried, gone again on leaving.
-        using (var s = AppSession.Launch(FormFactor.Named(size), "-set", "app.supporterUnlocked=false"))
+        using (var s = AppSession.Launch(FormFactor.Named(size), "-set", "app.cloudPlus=false"))
         {
             OpenColorThemes(s);
-            Assert.True(s.ById("settings.supporter.unlock", 8) is not null, "Locked, the screen didn't offer Fanficly Supporter.");
+            Assert.True(s.ById("settings.cloudPlus.get", 8) is not null, "Locked, the screen didn't offer Fanficly Cloud+.");
             Assert.True(s.ById("settings.iconTheme.ao3Red")?.IsEnabled == false, "A locked icon can be picked.");
             Assert.True(s.Tap(4, "settings.colorTheme.ao3Red"), "No AO3 Red swatch.");
             s.Settle(1000);
@@ -299,7 +299,7 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         }
 
         // The capture is of the screen, so the part checked must be on it. The
-        // preview sits below the Supporter section, under the fold. WinUI's
+        // preview sits below the Cloud+ section, under the fold. WinUI's
         // bring-into-view scrolls with an animation, so wait for it, then check
         // the element's top `needed` pixels really are inside the scroller and
         // step the scroller until they are.

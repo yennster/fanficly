@@ -44,7 +44,7 @@ struct StatsView: View {
     @State private var shareItem: ShareImageItem?
     /// Stories to finish this year (RM-011); 0 = no goal. Per-device, not synced.
     @AppStorage(ReadingGoal.storageKey) private var yearlyGoal = 0
-    @AppStorage(Supporter.badgeKey) private var showsSupporterBadge = true
+    @AppStorage(CloudPlus.badgeKey) private var showsCloudPlusBadge = true
     @State private var editingGoal = false
 
     private var snapshots: [ReadingStatSnapshot] { stats.map(\.snapshot) }
@@ -198,7 +198,7 @@ struct StatsView: View {
     @MainActor private func shareWrap() {
         let card = WrapShareCard(scopeTitle: scopeTitle, summary: summary,
                                  goal: showsGoal ? goalProgress : nil, year: currentYear,
-                                 supporterBadge: SupporterStore.shared.isUnlocked && showsSupporterBadge)
+                                 cloudPlusBadge: CloudPlusStore.shared.isUnlocked && showsCloudPlusBadge)
         let renderer = ImageRenderer(content: card)
         renderer.scale = max(displayScale, 2)
         if let image = renderer.uiImage {
@@ -513,9 +513,9 @@ struct WrapShareCard: View {
     var goal: ReadingGoalProgress? = nil
     /// The goal's year, named on the card since the All Time card shows it too.
     var year: Int = Calendar.current.component(.year, from: Date())
-    /// "Fanficly Supporter" in the footer: owners of the unlock who leave
-    /// Settings → App Color & Icon → Supporter Badge on (#271).
-    var supporterBadge = false
+    /// "Fanficly Cloud+" in the footer: subscribers who leave Settings →
+    /// App Color & Icon → Cloud+ Badge on Shared Stats on (#271).
+    var cloudPlusBadge = false
 
     /// Fanficly brand indigo (#3B2E8C), matching the App Store marketing canvas.
     private let brand = Color(red: 0x3B / 255, green: 0x2E / 255, blue: 0x8C / 255)
@@ -568,11 +568,11 @@ struct WrapShareCard: View {
                     .accessibilityHidden(true)
                 Text("Made with Fanficly")
                 Spacer(minLength: 8)
-                if supporterBadge {
+                if cloudPlusBadge {
                     HStack(spacing: 4) {
                         Image(systemName: "heart.fill")
                             .accessibilityHidden(true)
-                        Text("Fanficly Supporter")
+                        Text("Fanficly Cloud+")
                     }
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(.white)
