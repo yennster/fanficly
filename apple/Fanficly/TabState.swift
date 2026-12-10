@@ -18,6 +18,31 @@ final class TabState {
     let markedForLater = AccountListState()
     let history = AccountListState()
 
+    @ObservationIgnored nonisolated(unsafe) private var bookmarkObserver: (any NSObjectProtocol)?
+
+    init() {
+        // A bookmark saved anywhere (a work opened from another tab included)
+        // reaches the kept Bookmarks list, which no longer reloads on return.
+        bookmarkObserver = NotificationCenter.default.addObserver(forName: .ao3BookmarkSaved, object: nil, queue: .main) { [weak self] note in
+            guard let saved = note.object as? AO3BookmarkSaved else { return }
+            MainActor.assumeIsolated { self?.bookmarks.noteBookmarkSaved(saved) }
+        }
+    }
+
+    deinit {
+        if let bookmarkObserver { NotificationCenter.default.removeObserver(bookmarkObserver) }
+    }
+
+    /// Signed out, or in as someone else: nothing kept belongs to the new
+    /// account. Search keeps the box and chips but drops results, which may
+    /// hold restricted works only the old account could open.
+    func accountChanged() {
+        search.clearResults()
+        bookmarks.forget()
+        markedForLater.forget()
+        history.forget()
+    }
+
     func list(_ list: AO3ReadingList) -> AccountListState {
         switch list {
         case .markedForLater: markedForLater
@@ -57,6 +82,26 @@ final class SearchSession {
     /// Set once a sort is chosen deliberately (sort bar, Filters sheet, a
     /// saved search); until then the sort follows `SearchSyntax.automaticSort`.
     var userPickedSort = false
+
+    /// Back to the start view: no search, no results. The sort goes back to
+    /// following `SearchSyntax.automaticSort` too, as a fresh tab's would.
+    func clearResults() {
+        searchTask?.cancel()
+        searchTask = nil
+        searchStartedAt = nil
+        paging.restart()
+        results = []
+        totalFound = nil
+        currentPage = 1
+        totalPages = 1
+        searched = nil
+        errorMessage = nil
+        sessionExpired = false
+        hasSearched = false
+        isLoadingMore = false
+        userPickedSort = false
+        withAnimation { isSearching = false }
+    }
 
     /// Runs a search started by `SearchView` (its `searchTask`). It writes to
     /// the session, never to the view, so it lands even after you switch tabs.
@@ -187,6 +232,9 @@ final class AccountListState {
     /// while the tab was off screen, which no `onChange` saw, is caught by
     /// `isStale(for:)` when the tab shows again.
     private(set) var owner: String?
+    /// Something changed on AO3 that the kept list can't show by itself (a
+    /// new bookmark): the next `loadFirst` fetches page 1 again.
+    private(set) var isOutdated = false
 
     /// The list on hand belongs to someone else (or to nobody signed in now).
     func isStale(for username: String?) -> Bool {
@@ -201,13 +249,33 @@ final class AccountListState {
         errorMessage = nil
         sessionExpired = false
         owner = nil
+        isOutdated = false
         paging.restart()
     }
 
-    /// Loads page 1 unless works are already here (coming back to the tab,
-    /// #170) or a load is running.
+    /// A bookmark saved from a work page or a Bookmarks row: show its note and
+    /// privacy now, without refetching; one the list doesn't hold yet comes
+    /// in with the next load.
+    func noteBookmarkSaved(_ saved: AO3BookmarkSaved) {
+        guard owner != nil else { return }
+        if let index = works.firstIndex(where: { $0.id == saved.workId }) {
+            works[index].bookmarkNotes = saved.notes
+            works[index].isPrivateBookmark = saved.isPrivate
+        } else {
+            isOutdated = true
+        }
+    }
+
+    /// This account's list (or its error) is already here and current.
+    private func isLoaded(for username: String) -> Bool {
+        owner == username && !isOutdated && errorMessage == nil
+    }
+
+    /// Loads page 1 unless this account's list is already here (coming back
+    /// to the tab, #170; an empty list too) or a load is running. An outdated
+    /// list stays on screen until the new page 1 replaces it.
     func loadFirst(auth: AuthState, source: AccountListSource) async {
-        guard let username = auth.username, works.isEmpty, !isLoading else { return }
+        guard let username = auth.username, !isLoaded(for: username), !isLoading else { return }
         isLoading = true
         errorMessage = nil
         sessionExpired = false
@@ -230,6 +298,7 @@ final class AccountListState {
             currentPage = result.currentPage
             totalPages = result.totalPages
             owner = username
+            isOutdated = false
         } catch {
             guard !Task.isCancelled, auth.username == username else { return }
             sessionExpired = auth.explains(error)
@@ -243,6 +312,7 @@ final class AccountListState {
         works = []
         currentPage = 1
         totalPages = 1
+        owner = nil
         await loadFirst(auth: auth, source: source)
     }
 
@@ -259,7 +329,9 @@ final class AccountListState {
     /// Returns true when the page landed fully hidden and the next one should load.
     private func loadNextPage(auth: AuthState, source: AccountListSource,
                               visibleCount: @MainActor ([AO3WorkSummary]) -> Int) async -> Bool {
-        guard let username = auth.username, !isLoadingMore, !isLoading, currentPage < totalPages else { return false }
+        // Not past a change of account: this list is the old account's.
+        guard let username = auth.username, username == owner, !isLoadingMore, !isLoading,
+              currentPage < totalPages else { return false }
         let generation = paging.begin()
         isLoadingMore = true
         defer { isLoadingMore = false }

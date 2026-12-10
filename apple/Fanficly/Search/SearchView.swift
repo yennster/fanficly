@@ -700,21 +700,8 @@ struct SearchView: View {
 
     /// Back to the start view: no search, no results.
     private func clearResults() {
-        searchTask?.cancel()
-        searchTask = nil
-        searchStartedAt = nil
-        paging.restart()
-        results = []
+        session.clearResults()
         badges = [:]
-        totalFound = nil
-        currentPage = 1
-        totalPages = 1
-        searched = nil
-        errorMessage = nil
-        sessionExpired = false
-        hasSearched = false
-        isLoadingMore = false
-        withAnimation { isSearching = false }
     }
 
     private func cancelSearch() {

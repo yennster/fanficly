@@ -102,6 +102,88 @@ final class TabStateTests: XCTestCase {
         XCTAssertEqual(list.currentPage, 2)
     }
 
+    // Nothing marked for later is an answer too: coming back doesn't ask again.
+    func test_anEmptyList_isKeptToo() async {
+        let auth = AuthState(store: MemoryLoginNameStore("alice"))
+        let list = AccountListState()
+        let log = FetchLog()
+        await list.loadFirst(auth: auth, source: source(log, pages: [1: []]))
+        await list.loadFirst(auth: auth, source: source(log, pages: [1: []]))
+        XCTAssertEqual(log.pages.count, 1)
+    }
+
+    // A failed first page is tried again when the tab shows again.
+    func test_aFailedList_isTriedAgain() async {
+        let auth = AuthState(store: MemoryLoginNameStore("alice"))
+        let list = AccountListState()
+        let log = FetchLog()
+        await list.loadFirst(auth: auth, source: source(log, failing: AO3Error.network(underlying: "offline")))
+        await list.loadFirst(auth: auth, source: source(log))
+        XCTAssertEqual(log.pages.count, 2)
+        XCTAssertNil(list.errorMessage)
+        XCTAssertEqual(list.works.map(\.id), [1, 2])
+    }
+
+    // A note saved from a work opened on another tab reaches the kept list.
+    func test_aSavedBookmark_updatesItsRow() async {
+        let auth = AuthState(store: MemoryLoginNameStore("alice"))
+        let list = AccountListState()
+        let log = FetchLog()
+        await list.loadFirst(auth: auth, source: source(log))
+
+        list.noteBookmarkSaved(AO3BookmarkSaved(workId: 2, notes: "reread!", isPrivate: true))
+        XCTAssertEqual(list.works[1].bookmarkNotes, "reread!")
+        XCTAssertTrue(list.works[1].isPrivateBookmark)
+        await list.loadFirst(auth: auth, source: source(log))
+        XCTAssertEqual(log.pages.count, 1)
+    }
+
+    // A new bookmark isn't in the kept list: the next showing fetches it,
+    // keeping the old rows on screen meanwhile.
+    func test_aNewBookmark_reloadsTheListNextTime() async {
+        let auth = AuthState(store: MemoryLoginNameStore("alice"))
+        let list = AccountListState()
+        let log = FetchLog()
+        await list.loadFirst(auth: auth, source: source(log))
+
+        list.noteBookmarkSaved(AO3BookmarkSaved(workId: 3, notes: "", isPrivate: false))
+        XCTAssertEqual(list.works.map(\.id), [1, 2])
+        await list.loadFirst(auth: auth, source: source(log, pages: [1: [3, 1, 2]]))
+        XCTAssertEqual(log.pages.count, 2)
+        XCTAssertEqual(list.works.map(\.id), [3, 1, 2])
+    }
+
+    // Load More never adds another account's page to this account's list.
+    func test_loadMore_stopsAtAChangeOfAccount() async {
+        let auth = AuthState(store: MemoryLoginNameStore("alice"))
+        let list = AccountListState()
+        let log = FetchLog()
+        let pages = source(log, pages: [1: [1], 2: [2]], total: 2)
+        await list.loadFirst(auth: auth, source: pages)
+        auth.username = "bob"
+        await list.loadMore(auth: auth, source: pages) { $0.count }
+        XCTAssertEqual(log.pages.count, 1)
+        XCTAssertEqual(list.works.map(\.id), [1])
+    }
+
+    func test_accountChange_dropsResultsButKeepsTheSearchBox() async {
+        let tabs = TabState()
+        let client = StubAO3Client()
+        client.searchResponse = AO3SearchResults(works: [.stub(id: 7, title: "Seven")], totalPages: 1, currentPage: 1)
+        var filters = AO3SearchFilters()
+        filters.query = "slow burn"
+        tabs.search.text = "slow burn"
+        tabs.search.userPickedSort = true
+        await tabs.search.perform(filters, client: client, auth: AuthState(store: MemoryLoginNameStore("alice")))
+
+        tabs.accountChanged()
+
+        XCTAssertTrue(tabs.search.results.isEmpty)
+        XCTAssertFalse(tabs.search.hasSearched)
+        XCTAssertFalse(tabs.search.userPickedSort)
+        XCTAssertEqual(tabs.search.text, "slow burn")
+    }
+
     func test_eachReadingListKeepsItsOwnState() {
         let tabs = TabState()
         XCTAssertTrue(tabs.list(.markedForLater) === tabs.markedForLater)

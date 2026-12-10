@@ -664,14 +664,8 @@ struct BookmarksView: View {
         .sheet(item: $editingNote) { work in
             AO3BookmarkSheet(workId: work.id, workTitle: work.title)
         }
-        // A bookmark saved here or from a work's page: show its note now,
-        // without refetching the list.
-        .onReceive(NotificationCenter.default.publisher(for: .ao3BookmarkSaved)) { note in
-            guard let saved = note.object as? AO3BookmarkSaved,
-                  let index = works.firstIndex(where: { $0.id == saved.workId }) else { return }
-            works[index].bookmarkNotes = saved.notes
-            works[index].isPrivateBookmark = saved.isPrivate
-        }
+        // A bookmark saved here or from a work's page shows its note now,
+        // without refetching: `TabState` passes it to the kept list.
         .toolbar {
             if auth.username != nil {
                 ToolbarItem(placement: .topBarTrailing) {

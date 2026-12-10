@@ -111,9 +111,13 @@ environment, optional so previews work without it): Search's `SearchSession`
 tab goes) and an `AccountListState` each for Bookmarks, Marked for Later and AO3
 History, whose loads run in the store, not the view's `.task`, so leaving the tab
 never cancels one (#170). Like the Windows app's kept root screens, a list
-reloads only on Refresh/⌘R or a change of account (`isStale(for:)` catches one
-made while the tab was off screen), and a screen pushed on a tab still closes on
-a switch. Compact cold launch starts at the
+reloads only on Refresh/⌘R, after a failed load, or for a bookmark saved that it
+doesn't hold (`TabState` passes every `.ao3BookmarkSaved` to the kept Bookmarks
+list, so a note edited from any tab shows at once). A change of account
+(`RootView`'s `onChange(of: auth.username)` → `accountChanged`) drops every list
+and Search's results (the box and chips stay); `isStale(for:)` and Load More's
+owner check cover a change while a tab is off screen. A screen pushed on a tab
+still closes on a switch. Compact cold launch starts at the
 sidebar; resizing preserves the current detail. Work/author list destinations
 are shared through `.workAndAuthorDestinations()` in `SearchView.swift`.
 Recently Viewed and Subscriptions push `SavedFirstWorkRoute` (in
