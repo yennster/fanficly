@@ -1,7 +1,7 @@
 Fanficly is a calm, private, and unofficial home for the Archive of Our Own (AO3) fanfiction you love. Free to read on iPhone, iPad, and Mac: no ads, no account needed, and automatic iCloud sync.
 
 READ WITHOUT BORDERS
-Fanficly is completely private. You can use the app to browse, search, and read without ever logging in. Your library, reading history, and bookmarks are stored locally on your device and synced securely via iCloud. No tracking, no ads, and no analytical servers.
+Fanficly is completely private. You can use the app to browse, search, and read without ever logging in. Your library, reading history, and bookmarks are stored locally on your device and synced securely via iCloud. No tracking, no ads.
 
 SEARCH THAT FINDS IT
 Type what you're after — a fandom, ship, trope, title, or author. As you type, tap suggestions straight from AO3's tag list to filter by the exact tag, then narrow by rating, length, or completion. Recent and saved searches are one tap away.
@@ -25,7 +25,7 @@ DISCOVER & CONNECT
 See what's trending in the Popular tab — the most-loved fandoms, ships, and characters. Follow your favorite authors and be notified when they post something new, no account required. Log in to open your AO3 bookmarks and read or post chapter comments in the app.
 
 MAKE IT YOURS
-Every reading feature is free, with no ads. Fanficly Cloud+, an optional auto-renewing subscription, adds app colors and icons, unlimited AI assistant edits, deeper stats and a yearly recap. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Every reading feature is free, with no ads. Fanficly Cloud+, an optional auto-renewing subscription to Fanficly Cloud, adds app colors and icons, plus unlimited AI assistant edits, deeper stats and a yearly recap on the web. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 FEATURES
 • Unofficial reader for Archive of Our Own (AO3) — native on iPhone, iPad, and Mac

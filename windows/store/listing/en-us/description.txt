@@ -31,7 +31,7 @@ MADE FOR WINDOWS
 
 MAKE IT YOURS
 • Pick an app color (Purple, Red, Blue, Green, Teal, Rose or Graphite) with a window icon to match.
-• Every reading feature is free, with no ads. Fanficly Cloud+, an optional paid subscription sold on the Fanficly website, makes your AI assistant's library edits unlimited, adds deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats. Purple comes with the app.
+• Every reading feature is free, with no ads. Fanficly Cloud+, an optional paid subscription sold on the Fanficly Cloud website, makes your AI assistant's library edits unlimited, adds deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats. Purple comes with the app.
 
 PRIVATE BY DESIGN
 There is no Fanficly account and no Fanficly server. No analytics, no ads, no tracking. Your library, reading progress, stats and settings stay on your device. If you sign in to AO3, the only thing kept is AO3's own session cookie, stored securely on your PC. The source code is public on GitHub. Privacy policy: https://fanficly.app/privacy/windows
