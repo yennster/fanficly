@@ -32,7 +32,10 @@ public static class LastReadWidget
                 w.WriteBoolean("hasStory", true);
                 w.WriteString("title", story.Title);
                 w.WriteString("author", story.Author.Length > 0 ? $"by {story.Author}" : "");
-                w.WriteString("percent", pct >= 100 ? "Finished" : $"{pct}% read");
+                // The widget doesn't know whether the work is complete, so it
+                // never says "Finished": the end of a work in progress is only
+                // caught up (#171). The Swift widget shows the percent too.
+                w.WriteString("percent", $"{pct}% read");
                 // Two weighted columns draw the bar; a zero weight would hide a column entirely.
                 w.WriteNumber("done", Math.Max(1, pct));
                 w.WriteNumber("left", Math.Max(1, 100 - pct));

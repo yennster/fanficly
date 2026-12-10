@@ -21,8 +21,6 @@ public static class LibraryRow
     /// <summary>"library.showReadingProgress" (Settings → Library), default on.</summary>
     public const string ShowReadingProgressKey = "library.showReadingProgress";
 
-    public static bool IsFinished(double progress, bool isComplete) => progress >= 0.99 || (isComplete && progress >= 0.95);
-
     /// <summary>The row's content and its Narrator label.</summary>
     public static (FrameworkElement Content, string AccessibleName) Build(Work work, bool downloaded)
     {
@@ -131,12 +129,16 @@ public static class LibraryRow
         }.A11yHidden();
     }
 
-    /// <summary>The progress strip, shown for any work the user has started.</summary>
+    /// <summary>The progress strip, shown for any work the user has started. A
+    /// work in progress read to its latest chapter reads "Caught up (10/40)"
+    /// (#171), and chapters posted after the one reached bring the percent back
+    /// down.</summary>
     private static (FrameworkElement Element, string Label)? ReadingProgress(Work work)
     {
         if (work.LastReadProgress is not { } raw || raw <= 0) return null;
-        var progress = Math.Clamp(raw, 0, 1);
-        var finished = IsFinished(progress, work.IsComplete);
+        var progress = ReadingCompletion.Progress(raw, work.LastReadChapter, work.ChapterCount);
+        var completion = ReadingCompletion.Of(progress, work.IsComplete);
+        var finished = completion == ReadingCompletionKind.Finished;
 
         var bar = new ProgressBar
         {
@@ -158,6 +160,12 @@ public static class LibraryRow
                 UI.UI.Icon("checkmark.circle.fill", 10, Theme.Success).Also(i => i.VerticalAlignment = VerticalAlignment.Center),
                 UI.UI.Text("Finished", Theme.Style.Caption2, Theme.Success, wrap: false)));
         }
+        else if (completion == ReadingCompletionKind.CaughtUp)
+        {
+            left.Children.Add(UI.UI.HStack(4,
+                UI.UI.Icon("checkmark.circle", 10, Theme.Accent).Also(i => i.VerticalAlignment = VerticalAlignment.Center),
+                UI.UI.Text(ReadingCompletion.CaughtUpText(work.ChapterCount, work.TotalChapters), Theme.Style.Caption2, Theme.Accent, wrap: false)));
+        }
         else
         {
             left.Children.Add(UI.UI.Text($"{(int)(progress * 100)}% read", Theme.Style.Caption2, Theme.TextSecondary, wrap: false));
@@ -170,14 +178,23 @@ public static class LibraryRow
                 .Col(large ? 0 : 1).Row(large ? 1 : 0));
 
         var element = UI.UI.VStack(3, bar, line).Also(s => s.Margin = new Thickness(0, 2, 0, 0)).A11yHidden();
-        return (element, ProgressLabel(work, progress, finished));
+        return (element, ProgressLabel(work, progress, completion));
     }
 
-    /// <summary>Mirrors the visible strip: percent (or Finished), chapter reached, last-read date.</summary>
-    private static string ProgressLabel(Work work, double progress, bool finished)
+    /// <summary>Mirrors the visible strip: percent (or Finished / Caught up),
+    /// chapter reached, last-read date.</summary>
+    private static string ProgressLabel(Work work, double progress, ReadingCompletionKind? completion)
     {
-        var parts = new List<string> { finished ? "Finished reading" : $"{(int)(progress * 100)} percent read" };
-        if (!finished && work.LastReadChapter is { } chapter && (work.TotalChapters ?? 0) > 1)
+        var parts = new List<string>
+        {
+            completion switch
+            {
+                ReadingCompletionKind.Finished => "Finished reading",
+                ReadingCompletionKind.CaughtUp => ReadingCompletion.CaughtUpAccessibilityLabel(work.ChapterCount, work.TotalChapters),
+                _ => $"{(int)(progress * 100)} percent read",
+            },
+        };
+        if (completion is null && work.LastReadChapter is { } chapter && (work.TotalChapters ?? 0) > 1)
             parts.Add($"chapter {chapter}");
         if (work.LastReadAt is { } lastRead) parts.Add($"last read {RelativeDate.Named(lastRead)}");
         return string.Join(", ", parts);

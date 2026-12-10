@@ -9,9 +9,36 @@ public sealed class ReadingStatsRecordTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
 
-    private static bool Record(double progress, LibraryStore context) =>
+    private static bool Record(double progress, LibraryStore context, bool isComplete = true) =>
         ReadingStatsStore.Record(42, "A Fic", "someone", [], [], [], "", 10_000, 60, context,
-                                 progress: progress, isComplete: true, date: Now);
+                                 progress: progress, isComplete: isComplete, date: Now);
+
+    // #171: catching up on a work in progress is no finish, so no prompt.
+    [Fact]
+    public void Record_CaughtUpWorkInProgress_IsNotAFinish()
+    {
+        using var context = LibraryStore.OpenInMemory();
+        Assert.False(Record(1.0, context, isComplete: false)); // caught up, not finished
+        var stat = Assert.Single(context.All<ReadingStat>());
+        Assert.False(stat.Snapshot.IsFinished);
+        Assert.Equal(ReadingCompletionKind.CaughtUp, stat.Snapshot.Completion);
+    }
+
+    // Once the work is complete, the old furthest point (against fewer
+    // chapters) no longer counts: the reader has to reach the end again.
+    [Fact]
+    public void Record_WorkCompletedLater_FinishesOnlyAtTheNewEnd()
+    {
+        using var context = LibraryStore.OpenInMemory();
+        Assert.False(Record(1.0, context, isComplete: false));
+        Assert.False(Record(0, context));  // opened after completion, nothing read yet
+        Assert.False(Assert.Single(context.All<ReadingStat>()).WorkIsComplete); // waits for a span with progress
+        Assert.False(Record(0.3, context)); // a quarter of the finished work isn't a finish
+        var stat = Assert.Single(context.All<ReadingStat>());
+        Assert.True(stat.WorkIsComplete);
+        Assert.Equal(0.3, stat.MaxProgress, 3);
+        Assert.True(Record(1.0, context));  // reaching the new end finishes it
+    }
 
     [Fact]
     public void Record_FlagsOnlyTheReadThatFinishesTheStory()

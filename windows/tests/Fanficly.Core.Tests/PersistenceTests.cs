@@ -230,11 +230,58 @@ public sealed class PersistenceTests : IDisposable
     [Fact]
     public void ResultBadge_FinishedFollowsTheLibraryRule()
     {
-        Assert.Equal<ResultBadge?>(ResultBadge.Finished, WorkPersistence.ResultBadgeFor(inLibrary: true, started: true, progress: 0.99, isComplete: false));
-        Assert.Equal<ResultBadge?>(ResultBadge.Finished, WorkPersistence.ResultBadgeFor(inLibrary: false, started: true, progress: 1.4, isComplete: false));
+        Assert.Equal<ResultBadge?>(ResultBadge.Finished, WorkPersistence.ResultBadgeFor(inLibrary: true, started: true, progress: 0.99, isComplete: true));
+        Assert.Equal<ResultBadge?>(ResultBadge.Finished, WorkPersistence.ResultBadgeFor(inLibrary: false, started: true, progress: 1.4, isComplete: true));
         // 95% finishes a complete work but not a work in progress.
         Assert.Equal<ResultBadge?>(ResultBadge.Finished, WorkPersistence.ResultBadgeFor(inLibrary: false, started: true, progress: 0.96, isComplete: true));
         Assert.Equal<ResultBadge?>(ResultBadge.Read(96), WorkPersistence.ResultBadgeFor(inLibrary: false, started: true, progress: 0.96, isComplete: false));
+    }
+
+    // #171: the end of a work in progress is caught up, never finished.
+    [Fact]
+    public void ResultBadge_CaughtUpWorkInProgressIsNotFinished()
+    {
+        Assert.Equal<ResultBadge?>(ResultBadge.CaughtUp, WorkPersistence.ResultBadgeFor(inLibrary: true, started: true, progress: 1.0, isComplete: false));
+        Assert.Equal<ResultBadge?>(ResultBadge.CaughtUp, WorkPersistence.ResultBadgeFor(inLibrary: false, started: true, progress: 0.99, isComplete: false));
+        Assert.Equal<ResultBadge?>(ResultBadge.CaughtUp, WorkPersistence.ResultBadgeFor(inLibrary: true, started: true, progress: 1.0, isComplete: false,
+                                                                                         chapterReached: 10, chaptersPosted: 10));
+        // Two chapters posted since the reader caught up at chapter 10.
+        Assert.Equal<ResultBadge?>(ResultBadge.Read(83), WorkPersistence.ResultBadgeFor(inLibrary: true, started: true, progress: 1.0, isComplete: false,
+                                                                                         chapterReached: 10, chaptersPosted: 12));
+        Assert.Equal("Caught up", ResultBadge.CaughtUp.Text);
+    }
+
+    [Fact]
+    public void ReadingCompletion_FinishedOnlyForCompleteWorks()
+    {
+        Assert.Equal(ReadingCompletionKind.Finished, ReadingCompletion.Of(1.0, isComplete: true));
+        Assert.Equal(ReadingCompletionKind.Finished, ReadingCompletion.Of(0.95, isComplete: true));
+        Assert.Null(ReadingCompletion.Of(0.94, isComplete: true));
+        Assert.Equal(ReadingCompletionKind.CaughtUp, ReadingCompletion.Of(1.0, isComplete: false));
+        Assert.Equal(ReadingCompletionKind.CaughtUp, ReadingCompletion.Of(0.99, isComplete: false));
+        Assert.Null(ReadingCompletion.Of(0.96, isComplete: false));
+        Assert.Null(ReadingCompletion.Of(double.NaN, isComplete: true));
+    }
+
+    [Fact]
+    public void ReadingCompletion_NewChaptersBringProgressDown()
+    {
+        // Within chapter n of N progress never passes n / N, so the cap only
+        // lowers a position saved before new chapters were posted.
+        Assert.Equal(0.25, ReadingCompletion.Progress(1.0, chapterReached: 10, chaptersPosted: 40), 4);
+        Assert.Equal(0.42, ReadingCompletion.Progress(0.42, chapterReached: 5, chaptersPosted: 10), 4);
+        Assert.Equal(1.0, ReadingCompletion.Progress(1.0, chapterReached: 10, chaptersPosted: 10), 4);
+        Assert.Equal(1.0, ReadingCompletion.Progress(1.0, chapterReached: null, chaptersPosted: 40), 4);
+        Assert.Equal(1.0, ReadingCompletion.Progress(1.4, chapterReached: null, chaptersPosted: 0), 4);
+    }
+
+    [Fact]
+    public void ReadingCompletion_CaughtUpText()
+    {
+        Assert.Equal("Caught up (10/40)", ReadingCompletion.CaughtUpText(10, 40));
+        Assert.Equal("Caught up (10/?)", ReadingCompletion.CaughtUpText(10, null));
+        Assert.Equal("Caught up, 10 chapters of 40", ReadingCompletion.CaughtUpAccessibilityLabel(10, 40));
+        Assert.Equal("Caught up, 1 chapter so far", ReadingCompletion.CaughtUpAccessibilityLabel(1, null));
     }
 
     [Fact]
@@ -486,15 +533,20 @@ public sealed class PersistenceTests : IDisposable
             new(id, "", "A", [], [], [], "", words, d, d, 60, new Dictionary<string, double> { [key] = 60 }, progress, complete);
         ReadingStatSnapshot[] snaps =
         [
-            Snap(1, 10_000, 1.0),               // finished → 10k words
+            Snap(1, 10_000, 1.0, complete: true), // finished → 10k words
             Snap(2, 10_000, 0.25),              // a quarter read → 2.5k words, not finished
             Snap(3, 4_000, 0.96, complete: true), // complete work at 96% → finished
+            Snap(4, 2_000, 1.0),                // caught up on a work in progress (#171)
         ];
         var all = ReadingStatsAggregator.Summarize(snaps, null);
-        // Words read tracks progress, not full length: 10000 + 2500 + 3840.
-        Assert.Equal(16_340, all.TotalWords);
-        // Only the two finished works count as stories read.
+        // Words read tracks progress, not full length: 10000 + 2500 + 3840 + 2000.
+        Assert.Equal(18_340, all.TotalWords);
+        // Only the two finished works count as stories read; the caught-up
+        // work in progress doesn't.
         Assert.Equal(2, all.StoriesRead);
+        Assert.True(snaps[0].IsFinished);
+        Assert.False(snaps[3].IsFinished);
+        Assert.Equal(ReadingCompletionKind.CaughtUp, snaps[3].Completion);
     }
 
     // MARK: Yearly reading goal (RM-011)
@@ -564,6 +616,7 @@ public sealed class PersistenceTests : IDisposable
         var work = new Work(11, "Saved Read", "Alice", categories: ["M/M"], fandoms: ["Fandom X"],
                             relationships: ["A/B"], wordCount: 4000)
         {
+            IsComplete = true,
             LastReadAt = read,
             LastReadProgress = 1.0,
         };
@@ -630,7 +683,7 @@ public sealed class PersistenceTests : IDisposable
         Assert.Equal(0, ctx.All<ReadingStat>()[0].MaxProgress);
 
         // The reading progress the user already has: finished this work.
-        ctx.Insert(new Work(11, "T", "Alice", wordCount: 8000) { LastReadAt = read, LastReadProgress = 1.0 });
+        ctx.Insert(new Work(11, "T", "Alice", wordCount: 8000) { IsComplete = true, LastReadAt = read, LastReadProgress = 1.0 });
         ctx.Insert(new ReadingProgress(11, chapterIndex: 1, title: "T", author: "Alice", updatedAt: read));
 
         // Enrichment inserts no new row but fills in the missing progress…
@@ -685,10 +738,10 @@ public sealed class PersistenceTests : IDisposable
         [
             new(1, "", "Alice", ["HP", "Naruto"], ["M/M"], ["A/B"], "Teen", 1000,
                 Day(2026, 6, 15), Day(2026, 6, 15), 600,
-                new Dictionary<string, double> { [Key(Day(2026, 6, 15))] = 600 }, MaxProgress: 1.0),
+                new Dictionary<string, double> { [Key(Day(2026, 6, 15))] = 600 }, MaxProgress: 1.0, WorkIsComplete: true),
             new(2, "", "Alice", ["HP"], ["F/M"], ["C/D"], "Mature", 2000,
                 Day(2025, 3, 2), Day(2025, 3, 2), 1200,
-                new Dictionary<string, double> { [Key(Day(2025, 3, 2))] = 1200 }, MaxProgress: 1.0),
+                new Dictionary<string, double> { [Key(Day(2025, 3, 2))] = 1200 }, MaxProgress: 1.0, WorkIsComplete: true),
         ];
 
         // All-time.

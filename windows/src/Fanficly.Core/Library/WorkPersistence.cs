@@ -396,26 +396,42 @@ public static class WorkPersistence
         // The saved position, as the Library row shows it; a story read
         // without saving only has its stats row's furthest point.
         double? progress = null;
-        if (saved?.LastReadProgress is { } own && own > 0) progress = own;
+        int? chapterReached = null;
+        if (saved?.LastReadProgress is { } own && own > 0)
+        {
+            progress = own;
+            // Only the saved position comes with the chapter it was saved at;
+            // a stats row's furthest point has none.
+            chapterReached = saved.LastReadChapter;
+        }
         else if (store.GetReadingStat(work.Id)?.MaxProgress is { } max && max > 0) progress = max;
         return ResultBadgeFor(
             inLibrary: saved is not null,
             started: store.GetReadingProgress(work.Id) is not null || saved?.LastReadAt is not null,
             progress: progress,
-            isComplete: work.IsComplete);
+            isComplete: work.IsComplete,
+            chapterReached: chapterReached,
+            chaptersPosted: work.ChapterCount);
     }
 
     /// <summary>The pure mapping behind a result row's badge (Swift:
     /// <c>WorkPersistence.resultBadge(inLibrary:started:progress:isComplete:)</c>).
-    /// Reading status wins over "In Library"; "Finished" uses the Library row's
-    /// rule (99%, or 95% of a complete work).</summary>
-    public static ResultBadge? ResultBadgeFor(bool inLibrary, bool started, double? progress, bool isComplete)
+    /// Reading status wins over "In Library"; "Finished" and "Caught up" use the
+    /// Library row's rule (<see cref="ReadingCompletion"/>): 95% of a complete
+    /// work is finished, the end of a work in progress is only caught up (#171).
+    /// Chapters posted after the one reached bring the percent back down.</summary>
+    public static ResultBadge? ResultBadgeFor(bool inLibrary, bool started, double? progress, bool isComplete,
+                                              int? chapterReached = null, int chaptersPosted = 0)
     {
         if (progress is { } raw && double.IsFinite(raw) && raw > 0)
         {
-            var p = Math.Min(raw, 1);
-            if (p >= 0.99 || (isComplete && p >= 0.95)) return ResultBadge.Finished;
-            return ResultBadge.Read(Math.Clamp((int)(p * 100), 1, 99));
+            var p = ReadingCompletion.Progress(raw, chapterReached, chaptersPosted);
+            return ReadingCompletion.Of(p, isComplete) switch
+            {
+                ReadingCompletionKind.Finished => ResultBadge.Finished,
+                ReadingCompletionKind.CaughtUp => ResultBadge.CaughtUp,
+                _ => ResultBadge.Read(Math.Clamp((int)(p * 100), 1, 99)),
+            };
         }
         if (started) return ResultBadge.Started;
         return inLibrary ? ResultBadge.InLibrary : null;
@@ -564,7 +580,7 @@ public static class WorkPersistence
 /// <summary>The saved EPUBs' count and total size (Settings → Storage).</summary>
 public readonly record struct EpubStorage(int Count, long Bytes);
 
-public enum ResultBadgeKind { Finished, Percent, Started, InLibrary }
+public enum ResultBadgeKind { Finished, Percent, Started, InLibrary, CaughtUp }
 
 /// <summary>The small status badge on a search or browse result row (Swift:
 /// <c>ResultBadge</c>): Finished, a percent read, Started (opened, no fraction
@@ -572,6 +588,8 @@ public enum ResultBadgeKind { Finished, Percent, Started, InLibrary }
 public readonly record struct ResultBadge(ResultBadgeKind Kind, int Percent = 0)
 {
     public static ResultBadge Finished => new(ResultBadgeKind.Finished);
+    /// <summary>Read to the latest chapter of a work in progress (#171).</summary>
+    public static ResultBadge CaughtUp => new(ResultBadgeKind.CaughtUp);
     public static ResultBadge Started => new(ResultBadgeKind.Started);
     public static ResultBadge InLibrary => new(ResultBadgeKind.InLibrary);
     public static ResultBadge Read(int percent) => new(ResultBadgeKind.Percent, percent);
@@ -579,6 +597,7 @@ public readonly record struct ResultBadge(ResultBadgeKind Kind, int Percent = 0)
     public string Text => Kind switch
     {
         ResultBadgeKind.Finished => "Finished",
+        ResultBadgeKind.CaughtUp => "Caught up",
         ResultBadgeKind.Percent => $"{Percent}%",
         ResultBadgeKind.Started => "Started",
         _ => "In Library",
@@ -587,6 +606,7 @@ public readonly record struct ResultBadge(ResultBadgeKind Kind, int Percent = 0)
     public string AccessibilityLabel => Kind switch
     {
         ResultBadgeKind.Finished => "Finished reading",
+        ResultBadgeKind.CaughtUp => "Caught up on the latest chapter",
         ResultBadgeKind.Percent => $"{Percent} percent read",
         ResultBadgeKind.Started => "Started reading",
         _ => "In your Library",
@@ -596,6 +616,7 @@ public readonly record struct ResultBadge(ResultBadgeKind Kind, int Percent = 0)
     public string Symbol => Kind switch
     {
         ResultBadgeKind.Finished => "checkmark.circle.fill",
+        ResultBadgeKind.CaughtUp => "checkmark.circle",
         ResultBadgeKind.InLibrary => "books.vertical",
         _ => "book",
     };
