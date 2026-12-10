@@ -8,7 +8,7 @@
   "assets": {
     "directory": ".",
     // /privacy serves privacy.html and /privacy.html redirects to /privacy,
-    // like Vercel's cleanUrls.
+    // like Vercel's cleanUrls (but with a 307 where Vercel sends a 308).
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },

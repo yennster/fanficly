@@ -28,7 +28,7 @@ Until the cutover Vercel keeps serving production and both configs live here:
 
 | Vercel | Cloudflare |
 | --- | --- |
-| `vercel.json` `cleanUrls` | `wrangler.jsonc` `html_handling: "auto-trailing-slash"` |
+| `vercel.json` `cleanUrls` | `wrangler.jsonc` `html_handling: "auto-trailing-slash"` (redirects `/page.html` with a 307, not a 308) |
 | `vercel.json` `rewrites` (`/works/`) | `_redirects` (`200` rewrites) |
 | `vercel.json` `headers` | `_headers` |
 | `vercel.json` `redirects` (www, old host) | a Redirect Rule on the zone (`_redirects` can't match a host) |

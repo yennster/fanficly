@@ -41,6 +41,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check the generated pages
         run: python3 .github/scripts/website-docs.py --check
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - name: Check the Cloudflare config builds
         working-directory: website
         run: npx --yes wrangler@4 deploy --dry-run
