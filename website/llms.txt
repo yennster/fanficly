@@ -1,6 +1,6 @@
 # Fanficly
 
-> Fanficly is a free, ad-free app for reading fanfiction from Archive of Our Own (AO3) on iPhone, iPhone Duo, iPad, Mac and Windows. It has no Fanficly account or server, no analytics and no ads. It is an independent app, not affiliated with AO3 or the Organization for Transformative Works.
+> Fanficly is a free, ad-free app for reading fanfiction from Archive of Our Own (AO3) on iPhone, iPhone Duo, iPad, Mac and Windows. It needs no account and has no analytics and no ads. Fanficly Cloud, a separate and optional online service, adds a web library and an AI assistant connector. It is an independent app, not affiliated with AO3 or the Organization for Transformative Works.
 
 ## Get the app
 
@@ -20,6 +20,13 @@
 - Reading stats (stories finished, time and words read, streak, top fandoms, ships and authors) with a yearly wrap-up card.
 - Optional AO3 sign-in for bookmarks, subscriptions, comments and kudos. The password goes only to AO3; only the AO3 username and AO3's sign-in cookies are kept, encrypted on the device (in the Keychain on Apple devices, with Windows Data Protection on PCs).
 - Widgets for the story you're reading on the iPhone and iPad home and lock screens and on Windows.
+
+## Fanficly Cloud (optional)
+
+- [Fanficly Cloud](https://cloud.fanficly.app/): an optional online service, separate from the app. It keeps a reading log on the web and connects it to AI assistants (Claude, ChatGPT or any assistant that supports MCP connectors) so they can search the library, answer questions about it, and save, tag and file works. Also reading stats, shareable shelves, ratings, reviews and a reading profile, all private until shared. It never fetches or stores story text.
+- Free: the web app, the assistant connector with unlimited questions, 30 assistant edits a month, stats and the last 90 days of history, 3 shelves.
+- [Fanficly Cloud+](https://cloud.fanficly.app/pricing), the paid plan ($2.99 a month or $24.99 a year on the web, 7-day trial): unlimited assistant edits, deeper stats, a yearly recap and shareable reading cards, the whole reading history, smart shelves, recommendations, a weekly digest, notes search and profile-picture extras. It never sells or unlocks stories; every reading feature in the app stays free.
+- [Fanficly Cloud privacy policy](https://cloud.fanficly.app/privacy)
 
 ## Links
 

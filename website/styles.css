@@ -265,7 +265,32 @@ h1 em, h2 em { font-style: italic; font-weight: 400; }
 .privacy-links { margin: 46px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 32px; }
 .privacy-links a { color: var(--gold); text-decoration: none; border-bottom: 1px solid rgba(255, 216, 163, .4); padding-bottom: 2px; font-weight: 500; }
 .privacy-links a:hover { border-color: var(--gold); }
+.privacy-cols .privacy-cloud { grid-column: 1 / -1; padding-top: 26px; border-top: 1px solid rgba(255, 255, 255, .16); }
+.privacy-cloud strong { color: #fff; font-weight: 600; }
 @media (max-width: 760px) { .privacy-cols { grid-template-columns: 1fr; gap: 20px; } }
+
+/* ---------- Fanficly Cloud ---------- */
+.chapter.cloud { padding-bottom: 0; }
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: clamp(60px, 7vw, 90px); }
+.plan { padding: 32px 30px 26px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--rule), 0 24px 50px -30px rgba(29, 23, 68, .35); }
+.plan.plus { background: linear-gradient(180deg, var(--indigo-deep), var(--indigo-night)); color: #fff; box-shadow: 0 34px 60px -30px rgba(29, 23, 68, .6); }
+.plan-k { margin: 0; font: 500 30px/1.1 var(--serif); letter-spacing: -.01em; }
+.plan.plus .plan-k { color: var(--gold); }
+.plan-price { margin: 8px 0 0; font: 500 22px/1.3 var(--serif); }
+.plan-price small { font: 400 16px/1 var(--sans); color: var(--muted); }
+.plan.plus .plan-price small { color: rgba(255, 255, 255, .7); }
+.plan ul { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 10px; font-size: 16px; color: var(--ink-soft); }
+.plan.plus ul { color: rgba(255, 255, 255, .82); }
+.plan li { position: relative; padding-left: 26px; }
+.plan li::before { content: ""; position: absolute; left: 2px; top: .45em; width: 11px; height: 6px; border-left: 1.5px solid var(--gold-ink); border-bottom: 1.5px solid var(--gold-ink); transform: rotate(-45deg); }
+.plan.plus li::before { border-color: var(--gold); }
+.cloud-actions { margin: 40px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.button { display: inline-block; padding: 13px 24px; border-radius: 999px; background: var(--indigo); color: #fff; text-decoration: none; font-weight: 600; font-size: 16px; transition: background .2s; }
+.button:hover { background: var(--indigo-deep); }
+.cloud-link { color: var(--indigo); font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(59, 46, 140, .3); padding-bottom: 2px; }
+.cloud-link:hover { border-color: var(--indigo); }
+.cloud-fine { margin: 22px 0 0; max-width: 720px; font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .plans { grid-template-columns: 1fr; } }
 
 /* ---------- Download ---------- */
 .download { max-width: var(--max); margin: 0 auto; padding: clamp(90px, 12vw, 150px) var(--gutter); text-align: center; }
