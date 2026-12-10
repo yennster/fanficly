@@ -214,6 +214,22 @@ TEMPLATE = """<!doctype html>
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#2C2170">
   <link rel="canonical" href="{site}{url}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fanficly">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="{title}">
+  <meta property="og:description" content="{description}">
+  <meta property="og:url" content="{site}{url}">
+  <meta property="og:image" content="{site}/assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="675">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="Fanficly on Windows showing a story as a two-page spread">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{title}">
+  <meta name="twitter:description" content="{description}">
+  <meta name="twitter:image" content="{site}/assets/og.jpg">
+  <meta name="twitter:image:alt" content="Fanficly on Windows showing a story as a two-page spread">
   <link rel="icon" type="image/png" href="/assets/favicon-64.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
