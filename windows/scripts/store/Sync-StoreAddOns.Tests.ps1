@@ -68,7 +68,7 @@ Test 'a typo fails before anything is sent' {
       @{ productId = 'has spaces' }, @{ listings = @{} }, @{ visibility = 'Everyone' })) {
     $fake = New-FakeApi @{}
     $threw = $false
-    try { & $script -Config (New-Config $bad) -Api $fake.Api -PollSeconds 0 | Out-Null } catch { $threw = $true }
+    try { & $script -Config (New-Config $bad) -Api $fake.Api -PollSeconds 0 | Out-Null } catch { $threw = $_.Exception.Message -match 'addons-.*\.json: ' }
     Assert $threw "rejects $($bad | ConvertTo-Json -Compress)"
     Assert ($fake.Calls.Count -eq 0) 'no call made'
   }
@@ -164,13 +164,58 @@ Test 'a changed price makes a new submission from the published one' {
   Assert ($put.listings.'en-us'.icon.fileName -eq 'icon.png') 'keeps what the file doesn''t set'
 }
 
-Test 'a submission in progress is left alone' {
+$pendingRecord = [ordered]@{ id = '9NADDON'; productId = 'supporter'; productType = 'Durable'; pendingInAppProductSubmission = @{ id = 'draft9' } }
+
+Test 'a submission in certification is left alone' {
   $routes = $listRoutes.Clone()
-  $routes['Get inappproducts/9NADDON'] = [ordered]@{ id = '9NADDON'; productId = 'supporter'; productType = 'Durable'; pendingInAppProductSubmission = @{ id = 'draft9' } }
+  $routes['Get inappproducts/9NADDON'] = $pendingRecord
+  $routes['Get inappproducts/9NADDON/submissions/draft9'] = @{ id = 'draft9'; status = 'Certification' }
   $fake = New-FakeApi $routes
   $result = & $script -Config (New-Config) -Api $fake.Api -Submit -PollSeconds 0
   Assert (-not ($fake.Calls | Where-Object Method -ne 'Get')) 'no writes'
-  Assert ($result.Result -match 'draft9') "result: $($result.Result)"
+  Assert ($result.Result -match 'draft9 is Certification') "result: $($result.Result)"
+}
+
+Test 'a draft left by an earlier run is filled in and committed, not duplicated' {
+  $routes = $listRoutes.Clone()
+  $routes['Get inappproducts/9NADDON'] = $pendingRecord
+  $routes['Get inappproducts/9NADDON/submissions/draft9'] = [ordered]@{ id = 'draft9'; status = 'CommitFailed'; lifetime = 'Forever'; pricing = @{ priceId = 'Free' }; listings = @{} }
+  $routes['Put inappproducts/9NADDON/submissions/draft9'] = { param($b) $b }
+  $routes['Post inappproducts/9NADDON/submissions/draft9/commit'] = @{ status = 'CommitStarted' }
+  $routes['Get inappproducts/9NADDON/submissions/draft9/status'] = @{ status = 'PreProcessing' }
+  $fake = New-FakeApi $routes
+  $result = & $script -Config (New-Config) -Api $fake.Api -Submit -PollSeconds 0
+  Assert (-not ($fake.Calls | Where-Object { $_.Method -eq 'Post' -and $_.Path -eq 'inappproducts/9NADDON/submissions' })) 'no second submission'
+  $put = ($fake.Calls | Where-Object Method -eq 'Put').Body
+  Assert ($put.pricing.priceId -eq 'Tier1040') 'tier filled in'
+  Assert ($result.Result -match 'submitted draft9') "result: $($result.Result)"
+}
+
+Test 'a submission that failed certification fails the run' {
+  $routes = $listRoutes.Clone()
+  $routes['Get inappproducts/9NADDON'] = $pendingRecord
+  $routes['Get inappproducts/9NADDON/submissions/draft9'] = @{ id = 'draft9'; status = 'CertificationFailed' }
+  $fake = New-FakeApi $routes
+  $message = ''
+  try { & $script -Config (New-Config) -Api $fake.Api -Submit -PollSeconds 0 | Out-Null } catch { $message = $_.Exception.Message }
+  Assert ($message -match 'CertificationFailed') "message: $message"
+  Assert (-not ($fake.Calls | Where-Object Method -ne 'Get')) 'no writes'
+}
+
+Test 'add-ons on a second page are found' {
+  $routes = @{
+    'Get applications/TESTAPP/listinappproducts?top=100' = @{ value = @(@{ inAppProductId = 'OTHER' }); '@nextLink' = 'applications/TESTAPP/listinappproducts/?skip=100&top=100' }
+    'Get applications/TESTAPP/listinappproducts/?skip=100&top=100' = @{ value = @(@{ inAppProductId = '9NADDON' }) }
+    'Get inappproducts/OTHER' = @{ id = 'OTHER'; productId = 'something-else'; productType = 'Consumable' }
+    'Get inappproducts/9NADDON' = $existing
+    'Get inappproducts/9NADDON/submissions/live1' = [ordered]@{
+      lifetime = 'Forever'; contentType = 'OnlineDownload'; visibility = 'Public'; pricing = @{ priceId = 'Tier1040' }
+      listings = @{ 'en-us' = @{ title = 'Fanficly Supporter'; description = 'Every color.' } }
+    }
+  }
+  $fake = New-FakeApi $routes
+  $result = & $script -Config (New-Config) -Api $fake.Api -Submit -PollSeconds 0
+  Assert ($result.Result -eq 'unchanged') "result: $($result.Result)"
 }
 
 Test 'a failed commit fails the run with the Store''s errors' {

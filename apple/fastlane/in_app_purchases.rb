@@ -28,8 +28,11 @@ module InAppPurchases
   TYPES = %w[CONSUMABLE NON_CONSUMABLE NON_RENEWING_SUBSCRIPTION].freeze
   # App Store Connect's limits for the fields this file sets.
   LIMITS = { "referenceName" => 64, "name" => 30, "description" => 45, "reviewNote" => 4000 }.freeze
-  # Versions whose metadata can still change.
-  EDITABLE = %w[PREPARE_FOR_SUBMISSION DEVELOPER_ACTION_NEEDED REJECTED].freeze
+  # The one version state whose metadata can still change. A rejected
+  # version can't: the fix goes in a new version.
+  EDITABLE = "PREPARE_FOR_SUBMISSION"
+  # A new version can't start while one of these is with App Review.
+  IN_REVIEW = %w[READY_FOR_REVIEW WAITING_FOR_REVIEW IN_REVIEW].freeze
 
   module_function
 
@@ -147,7 +150,7 @@ module InAppPurchases
   # editable version, one is made only when the text actually changed.
   def sync_localizations(client, iap_id, product, note, dry_run)
     versions = each_page(client, "v2/inAppPurchases/#{iap_id}/versions", { "limit" => 200 })
-    draft = versions.find { |v| EDITABLE.include?(v.dig("attributes", "state")) }
+    draft = versions.select { |v| v.dig("attributes", "state") == EDITABLE }.max_by { |v| v.dig("attributes", "version").to_i }
     latest = versions.max_by { |v| v.dig("attributes", "version").to_i }
     existing = (draft || latest) ? localizations(client, (draft || latest)["id"]) : []
     pending = product["localizations"].reject do |locale, text|
@@ -157,6 +160,10 @@ module InAppPurchases
     return if pending.empty?
 
     if draft.nil?
+      if IN_REVIEW.include?(latest&.dig("attributes", "state"))
+        note.call("wait to change the #{pending.keys.join(', ')} text: version #{latest.dig('attributes', 'version')} is with App Review")
+        return
+      end
       note.call(versions.empty? ? "start its first version" : "start a new version for the changed text")
       return if dry_run
       draft = data(client.post("v1/inAppPurchaseVersions", { data: {
@@ -242,7 +249,12 @@ module InAppPurchases
 
   def sync_availability(client, iap_id, note, dry_run)
     iap = data(client.get("v2/inAppPurchases/#{iap_id}", { "include" => "inAppPurchaseAvailability" }))
-    return unless iap.dig("relationships", "inAppPurchaseAvailability", "data").nil?
+    availability_id = iap.dig("relationships", "inAppPurchaseAvailability", "data", "id")
+    # A placeholder availability with no territories counts as none set.
+    if availability_id
+      sold_in = body(client.get("v1/inAppPurchaseAvailabilities/#{availability_id}/availableTerritories", { "limit" => 1 }))
+      return unless (sold_in["data"] || []).empty?
+    end
 
     note.call("make it available in every territory")
     return if dry_run

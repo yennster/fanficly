@@ -104,7 +104,7 @@ foreach ($addOn in $addOns) {
   $tier = Get-JsonProperty $addOn 'priceTier'
   if ($null -ne $tier -and "$tier" -notmatch '^(Free|Tier\d+)$') { throw "${Config}: $id priceTier must be Free or Tier<number> (Partner Center's price table)" }
   $listings = Get-JsonProperty $addOn 'listings'
-  $languages = @(if ($listings) { $listings.PSObject.Properties.Name })
+  $languages = @(if ($listings) { $listings.PSObject.Properties | ForEach-Object { $_.Name } })
   if ($languages.Count -eq 0) { throw "${Config}: $id needs at least one listing language" }
   foreach ($lang in $languages) {
     $listing = Get-JsonProperty $listings $lang
@@ -220,14 +220,26 @@ foreach ($addOn in $addOns) {
   }
   $storeId = Get-JsonProperty $record 'id'
 
+  # A draft (this script's run without -Submit, or a commit that failed) is
+  # filled in again and reused; one on its way through certification is left
+  # alone; one that failed there has to be deleted in Partner Center first.
+  $draft = $null
   $pending = Get-JsonProperty (Get-JsonProperty $record 'pendingInAppProductSubmission') 'id'
   if ($pending) {
-    Write-Host "${id}: submission $pending is already in progress; finish or delete it in Partner Center, then run this again."
-    $results.Add([pscustomobject]@{ ProductId = $id; Result = "left alone (submission $pending in progress)" })
-    continue
+    $draft = & $Api 'Get' "inappproducts/$storeId/submissions/$pending" $null
+    $state = Get-JsonProperty $draft 'status'
+    if ($state -notin 'PendingCommit', 'CommitFailed') {
+      if ($state -match 'Failed') {
+        $message = "${id}: submission $pending is $state. Delete it in Partner Center (or fix what the certification report says), then run this again."
+        if ($WhatIfPreference) { Write-Warning $message } else { throw $message }
+      }
+      Write-Host "${id}: submission $pending is $state; leaving it to finish."
+      $results.Add([pscustomobject]@{ ProductId = $id; Result = "left alone (submission $pending is $state)" })
+      continue
+    }
   }
   $published = Get-JsonProperty (Get-JsonProperty $record 'lastPublishedInAppProductSubmission') 'id'
-  if ($published) {
+  if ($published -and -not $draft) {
     $live = & $Api 'Get' "inappproducts/$storeId/submissions/$published" $null
     if (Test-SubmissionMatches $live $addOn) {
       Write-Host "${id}: already matches the file"
@@ -236,13 +248,14 @@ foreach ($addOn in $addOns) {
     }
   }
 
-  if (-not $PSCmdlet.ShouldProcess($id, 'Create a submission with the listing, price and lifetime from the file')) {
+  $action = if ($draft) { "Fill in draft submission $pending with the listing, price and lifetime from the file" } else { 'Create a submission with the listing, price and lifetime from the file' }
+  if (-not $PSCmdlet.ShouldProcess($id, $action)) {
     $results.Add([pscustomobject]@{ ProductId = $id; Result = 'would submit' })
     continue
   }
 
   # A new submission starts as a copy of the last published one.
-  $submission = & $Api 'Post' "inappproducts/$storeId/submissions" $null
+  $submission = if ($draft) { $draft } else { & $Api 'Post' "inappproducts/$storeId/submissions" $null }
   $submissionId = Get-JsonProperty $submission 'id'
   foreach ($field in 'lifetime', 'contentType', 'visibility') { Set-JsonProperty $submission $field $addOn.$field }
   Set-JsonProperty $submission 'targetPublishMode' 'Immediate'

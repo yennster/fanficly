@@ -186,7 +186,8 @@ class InAppPurchasesTest < Minitest::Test
       "v1/inAppPurchasePriceSchedules/iap1/manualPrices" => { "data" => [
         { "id" => "p-old", "attributes" => { "startDate" => nil },
           "relationships" => { "inAppPurchasePricePoint" => { "data" => { "id" => "pp-499" } } } }
-      ], "included" => [{ "id" => "pp-499", "attributes" => { "customerPrice" => "4.99" } }] }
+      ], "included" => [{ "id" => "pp-499", "attributes" => { "customerPrice" => "4.99" } }] },
+      "v1/inAppPurchaseAvailabilities/iap1/availableTerritories" => { "data" => [{ "id" => "USA" }] }
     )
     client = FakeClient.new(routes)
     result = IAP.sync(client, "app1", [product], base_dir: __dir__)
@@ -215,6 +216,77 @@ class InAppPurchasesTest < Minitest::Test
     loc = client.write_to("v2/inAppPurchaseLocalizations/loc2")
     assert_equal({ name: "Supporter", description: "Every color." }, loc[2][:data][:attributes])
     assert_nil client.write_to("v2/inAppPurchaseLocalizations"), "the copied locale is edited, not added again"
+  end
+
+  def test_a_rejected_version_isnt_edited_the_fix_goes_in_a_new_one
+    existing = { "id" => "iap1", "attributes" => {
+      "productId" => "io.example.supporter", "name" => "Supporter", "reviewNote" => "Settings > Supporter.", "familySharable" => true
+    } }
+    routes = empty_routes(found: [existing]).merge(
+      "v2/inAppPurchases/iap1/versions" => { "data" => [{ "id" => "ver1", "attributes" => { "version" => 1, "state" => "REJECTED" } }] },
+      "v1/inAppPurchaseVersions/ver1/localizations" => { "data" => [
+        { "id" => "loc1", "attributes" => { "locale" => "en-US", "name" => "Supporter", "description" => "Old." } }
+      ] },
+      "v1/inAppPurchaseVersions/ver-new/localizations" => { "data" => [
+        { "id" => "loc2", "attributes" => { "locale" => "en-US", "name" => "Supporter", "description" => "Old." } }
+      ] }
+    )
+    client = FakeClient.new(routes)
+    IAP.sync(client, "app1", [product], base_dir: __dir__)
+    refute_nil client.write_to("v1/inAppPurchaseVersions")
+    assert_nil client.write_to("v2/inAppPurchaseLocalizations/loc1"), "the rejected version stays as it was"
+    refute_nil client.write_to("v2/inAppPurchaseLocalizations/loc2")
+  end
+
+  def test_changed_text_waits_while_a_version_is_with_app_review
+    existing = { "id" => "iap1", "attributes" => {
+      "productId" => "io.example.supporter", "name" => "Supporter", "reviewNote" => "Settings > Supporter.", "familySharable" => true
+    } }
+    routes = empty_routes(found: [existing]).merge(
+      "v2/inAppPurchases/iap1/versions" => { "data" => [{ "id" => "ver1", "attributes" => { "version" => 1, "state" => "WAITING_FOR_REVIEW" } }] },
+      "v1/inAppPurchaseVersions/ver1/localizations" => { "data" => [
+        { "id" => "loc1", "attributes" => { "locale" => "en-US", "name" => "Supporter", "description" => "Old." } }
+      ] }
+    )
+    client = FakeClient.new(routes)
+    result = IAP.sync(client, "app1", [product], base_dir: __dir__)
+    assert_nil client.write_to("v1/inAppPurchaseVersions")
+    assert(result.first.last.any? { |c| c.include?("with App Review") })
+    refute_nil client.write_to("v1/inAppPurchasePriceSchedules"), "the other steps still run"
+  end
+
+  def test_an_availability_with_no_territories_counts_as_unset
+    routes = empty_routes.merge(
+      "v2/inAppPurchases/iap1" => { "data" => { "id" => "iap1", "relationships" => {
+        "iapPriceSchedule" => { "data" => nil },
+        "inAppPurchaseAvailability" => { "data" => { "id" => "iap1" } },
+        "appStoreReviewScreenshot" => { "data" => nil }
+      } } },
+      "v1/inAppPurchaseAvailabilities/iap1/availableTerritories" => { "data" => [] }
+    )
+    client = FakeClient.new(routes)
+    IAP.sync(client, "app1", [product], base_dir: __dir__)
+    refute_nil client.write_to("v1/inAppPurchaseAvailabilities")
+  end
+
+  def test_asks_for_the_right_product_and_territory_and_follows_pages
+    pages = [
+      { "data" => [{ "id" => "pp-399", "attributes" => { "customerPrice" => "3.99" } }],
+        "links" => { "next" => "https://api.appstoreconnect.apple.com/v2/inAppPurchases/iap1/pricePoints?cursor=2" } },
+      { "data" => [{ "id" => "pp-499", "attributes" => { "customerPrice" => "4.99" } }] }
+    ]
+    routes = empty_routes.merge(
+      "v2/inAppPurchases/iap1/pricePoints" => ->(_) { pages[0] },
+      "https://api.appstoreconnect.apple.com/v2/inAppPurchases/iap1/pricePoints?cursor=2" => ->(_) { pages[1] }
+    )
+    client = FakeClient.new(routes)
+    IAP.sync(client, "app1", [product], base_dir: __dir__)
+    find = client.calls.find { |c| c[1] == "v1/apps/app1/inAppPurchasesV2" }
+    assert_equal "io.example.supporter", find[2]["filter[productId]"]
+    points = client.calls.find { |c| c[1] == "v2/inAppPurchases/iap1/pricePoints" }
+    assert_equal "USA", points[2]["filter[territory]"]
+    price = client.write_to("v1/inAppPurchasePriceSchedules")
+    assert_equal "pp-499", price[2][:included].first[:relationships][:inAppPurchasePricePoint][:data][:id], "found on the second page"
   end
 
   def test_family_sharing_is_never_turned_off
