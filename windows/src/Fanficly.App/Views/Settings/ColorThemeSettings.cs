@@ -2,7 +2,10 @@ using Fanficly.App.Platform;
 using Fanficly.App.Shell;
 using Fanficly.App.UI;
 using Fanficly.Core;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 
 namespace Fanficly.App.Views.Settings;
 
@@ -83,7 +86,18 @@ public static class ColorThemeSettings
     {
         var root = MainWindow.Current?.RootElement;
         if (root is null) return;
+        var xamlRoot = root.XamlRoot;
+        var focused = xamlRoot is null ? null : FocusManager.GetFocusedElement(xamlRoot) as Control;
         root.RequestedTheme = root.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
         AppearanceSettings.Apply();
+        // Re-templating a control in the flip can drop keyboard focus (seen on
+        // an accent button), and with focus nowhere the window's keys, Alt+Left
+        // included, stop working. Put it back where it was, unless it moved on.
+        if (focused is null || xamlRoot is null) return;
+        root.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            if (focused.IsLoaded && FocusManager.GetFocusedElement(xamlRoot) is null)
+                focused.Focus(FocusState.Programmatic);
+        });
     }
 }

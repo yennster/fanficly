@@ -264,8 +264,10 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             Assert.True(HasRed(s.ById("settings.colorTheme.preview"), topOnly: true), "Trying AO3 Red didn't show it.");
             Assert.True(s.ById("settings.colorTheme.offer.use", 2) is null, "A color being tried offered its icon.");
             s.Snap(folder, "6-locked-try");
+            var focused = s.Automation.FocusedElement();
+            var focus = focused is null ? "nothing" : $"{focused.Properties.AutomationId.ValueOrDefault} \"{focused.Properties.Name.ValueOrDefault}\"";
             s.GoBack();
-            Assert.True(s.WaitForHeader("Settings"), $"Alt+Left left \"{s.HeaderTitle}\" up.");
+            Assert.True(s.WaitForHeader("Settings"), $"Alt+Left left \"{s.HeaderTitle}\" up (focus on {focus}).");
             s.Settle(800);
             Assert.DoesNotContain("AO3 Red", s.ById("settings.colorTheme")?.Name ?? "");
             Assert.False(HasRed(s.ById("settings.showReadingProgress")), "A color only tried stayed after leaving the screen.");
