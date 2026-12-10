@@ -1,6 +1,6 @@
 # Fanficly: an AO3 reader app for iPhone, iPhone Duo, iPad, Mac and Windows
 
-Fanficly is a free, ad-free app for reading fanfiction from [Archive of Our Own (AO3)](https://archiveofourown.org) on iPhone, iPhone Duo, iPad, Mac and Windows. Its source code is public. It needs no account and has no ads and no analytics: everything runs on your device and talks directly to AO3. An optional Fanficly Cloud account syncs your library between devices, the web and AI assistants.
+Fanficly is a free, ad-free app for reading fanfiction from [Archive of Our Own (AO3)](https://archiveofourown.org) on iPhone, iPhone Duo, iPad, Mac and Windows. Its source code is public. It needs no account and has no ads and no analytics: everything runs on your device and talks directly to AO3. [Fanficly Cloud](https://cloud.fanficly.app/), a separate and optional online service, adds a web library and a connector for AI assistants, and keeps your library in sync across devices when you sign in from the app.
 
 <a href="https://apps.apple.com/app/id6775897153"><img src="website/assets/badges/app-store.svg" alt="Download on the App Store" height="50"></a> <a href="https://apps.microsoft.com/detail/9PH24K7ZCZTX"><img src="website/assets/badges/microsoft-store.svg" alt="Get it from Microsoft" height="50"></a>
 
@@ -140,11 +140,11 @@ Yes. Page turners and scroll remotes that pair as a Bluetooth keyboard (arrow ke
 
 ### Do I need an AO3 account?
 
-No. Searching, reading, saving works for offline reading, and following works and authors all work without an account. Signing in to AO3 is optional and adds your AO3 bookmarks, subscriptions, comments and kudos. Your password goes only to AO3 and is never stored.
+No. Searching, reading, saving works, keeping them for offline reading, and following works and authors all work without an account. Signing in to AO3 is optional and adds your AO3 bookmarks, subscriptions, comments and kudos. Your password goes only to AO3 and is never stored.
 
 ### Can I read AO3 fanfiction offline?
 
-Yes. Download a work and its chapters are saved on your device. You can also export a work as EPUB, MOBI, AZW3, PDF or HTML, and import EPUB files you already have (AO3 downloads or any other e-book) to read them in Fanficly without AO3. Export All My Data saves a spreadsheet of your library and every downloaded EPUB in one go.
+Yes. Keep a work on your device for offline reading and its chapters are stored there.
 
 ### Will Fanficly tell me when a story updates?
 
@@ -152,7 +152,11 @@ Yes. Follow a work or an author and Fanficly checks in the background, then send
 
 ### Does Fanficly collect my data?
 
-No. Fanficly needs no account, and it has no analytics, no ads and no tracking. Your library, reading progress and settings stay on your devices. On Apple devices, reader profiles, your last-read position and your reading-streak days sync through your own iCloud, and you can turn on a full library backup there too. On Windows, sync is off until you pick a folder, such as OneDrive or any folder you already sync. If you choose to sign in to Fanficly Cloud, an optional account, your library, notes, folders, reading progress and reading time also sync with it, so they match on every device, on the web and in your AI assistant. Chapter text stays on your device.
+No. Fanficly needs no account, and it has no analytics, no ads and no tracking. Your library, reading progress and settings stay on your devices. On Apple devices, reader profiles, your last-read position and your reading-streak days sync through your own iCloud, and you can turn on a full library backup there too. On Windows, sync is off until you pick a folder, such as OneDrive or any folder you already sync. Fanficly Cloud, our optional online service, sees only what you choose to send it, and never the text of a story.
+
+### What is Fanficly Cloud?
+
+Fanficly Cloud is an optional online service at [cloud.fanficly.app](https://cloud.fanficly.app/), separate from the app: you never need it to read. It keeps your reading log on the web and connects it to AI assistants such as Claude and ChatGPT through an MCP connector, so you can ask about your own reading and have the assistant save, tag and organize works. Sign in from the app (Settings → Fanficly Cloud) and your library, notes, folders, reading progress and reading time sync automatically between your devices, the web and your assistant. It also has reading stats, shelves you can share, ratings, reviews and a reading profile, all private until you share them. A free account includes all of that with 30 assistant edits a month. Fanficly Cloud+, its paid plan, costs $2.99 a month or $24.99 a year on the web and adds unlimited assistant edits, deeper stats, a yearly recap, smart shelves, recommendations, a weekly digest and notes search. Fanficly Cloud never fetches or stores story text, and Cloud+ never sells or unlocks stories.
 
 ### How does Fanficly get stories from AO3?
 
