@@ -13,5 +13,7 @@
     "not_found_handling": "none"
   },
   "workers_dev": true,
-  "preview_urls": true
+  "preview_urls": true,
+  // Pull requests get a Preview (npx wrangler preview); nothing differs from production.
+  "previews": {}
 }
