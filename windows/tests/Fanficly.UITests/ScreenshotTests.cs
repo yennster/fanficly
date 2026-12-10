@@ -286,7 +286,7 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         static bool HasRed(FlaUI.Core.AutomationElements.AutomationElement? element, bool topOnly = false)
         {
             Assert.NotNull(element);
-            element!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+            BringIntoView(element!, topOnly ? 120 : int.MaxValue);
             using var bitmap = FlaUI.Core.Capturing.Capture.Element(element).Bitmap;
             var height = topOnly ? Math.Min(bitmap.Height, 60) : bitmap.Height;
             for (var y = 0; y < height; y += 2)
@@ -296,6 +296,35 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
                     if (p.R > 110 && p.G < 50 && p.B < 50) return true;
                 }
             return false;
+        }
+
+        // The capture is of the screen, so the part checked must be on it. The
+        // preview is a plain panel with no ScrollItem pattern, and the Supporter
+        // section above it pushes it below the fold: scroll the page instead
+        // until the element's top `needed` pixels are inside the scroller.
+        static void BringIntoView(FlaUI.Core.AutomationElements.AutomationElement element, int needed)
+        {
+            if (element.Patterns.ScrollItem.PatternOrDefault is { } item)
+            {
+                item.ScrollIntoView();
+                return;
+            }
+            var scroller = element.Parent;
+            while (scroller is not null && scroller.Patterns.Scroll.PatternOrDefault?.VerticallyScrollable.ValueOrDefault != true)
+                scroller = scroller.Parent;
+            if (scroller?.Patterns.Scroll.PatternOrDefault is not { } scroll) return;
+            for (var step = 0; step < 60; step++)
+            {
+                var view = scroller.BoundingRectangle;
+                var rect = element.BoundingRectangle;
+                var bottom = rect.Top + Math.Min(rect.Height, Math.Min(needed, view.Height));
+                if (rect.Top >= view.Top && bottom <= view.Bottom) break;
+                var down = rect.Top >= view.Top;
+                scroll.Scroll(FlaUI.Core.Definitions.ScrollAmount.NoAmount,
+                    down ? FlaUI.Core.Definitions.ScrollAmount.SmallIncrement : FlaUI.Core.Definitions.ScrollAmount.SmallDecrement);
+                Thread.Sleep(60);
+            }
+            Thread.Sleep(300);
         }
     }
 
