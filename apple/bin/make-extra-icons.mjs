@@ -181,7 +181,7 @@ const ICONS = [
     bg: ["#FFEAF1", "#F9C3D6"],
     darkBg: ["#3A2238", "#1F1222"],
     // One branch sweeping across the top, blossoms of different sizes
-    // along it, and petals drifting down past the book.
+    // along it, and petals blown down past the book by a breeze.
     art: () => `
       <g fill="none" stroke="#8B5A4A" stroke-linecap="round">
         <path d="M-20,110 C150,140 260,230 420,250 C560,268 660,250 780,205 C880,168 960,170 1040,150" stroke-width="28"/>
@@ -197,13 +197,14 @@ const ICONS = [
       ${sakura(405, 85, 62, { rot: 5 })}
       ${sakura(745, 110, 58, { rot: -25 })}
       ${sakura(500, 370, 50, { rot: 15 })}
-      ${petal(190, 400, 42, -30, "#FF9EBB")}
-      ${petal(900, 410, 46, 35, "#FF9EBB")}
-      ${petal(70, 660, 40, 50, "#FFB8CC")}
-      ${petal(955, 700, 44, -20, "#FFB8CC")}
-      ${petal(150, 915, 46, 60, "#FF9EBB")}
-      ${petal(520, 960, 38, -15, "#FFB8CC")}
-      ${petal(870, 935, 44, 15, "#FF9EBB")}`,
+      ${petal(575, 435, 30, 20, "#FFB8CC")}
+      ${petal(880, 375, 46, 35, "#FF9EBB")}
+      ${petal(965, 545, 34, -50, "#FFB8CC")}
+      ${petal(905, 700, 52, 15, "#FF9EBB")}
+      ${petal(960, 880, 30, 70, "#FFB8CC")}
+      ${petal(720, 905, 40, -25, "#FF9EBB")}
+      ${petal(300, 960, 28, 40, "#FFB8CC")}
+      ${petal(85, 760, 36, -10, "#FF9EBB")}`,
   },
   {
     name: "Flowers",
