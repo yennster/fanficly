@@ -63,14 +63,15 @@ final class ContentSafetyTests: XCTestCase {
         XCTAssertEqual(kept.count, 2)
     }
 
-    func test_storyImagesOnlyForGeneralAndTeen() {
-        XCTAssertTrue(ContentFilter.allowsStoryImages(rating: "General Audiences"))
-        XCTAssertTrue(ContentFilter.allowsStoryImages(rating: " Teen And Up Audiences "))
-        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: "Mature"))
-        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: "Explicit"))
-        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: "Not Rated"))
-        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: ""))
-        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: nil))
+    func test_storyImagesFollowTheMatureFilter() {
+        for rating in ["General Audiences", " Teen And Up Audiences ", "Not Rated", "", nil] as [String?] {
+            XCTAssertTrue(ContentFilter.allowsStoryImages(rating: rating, filterMature: true), "\(rating ?? "nil")")
+        }
+        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: "Mature", filterMature: true))
+        XCTAssertFalse(ContentFilter.allowsStoryImages(rating: " Explicit", filterMature: true))
+        for rating in ["Mature", "Explicit", "General Audiences", nil] as [String?] {
+            XCTAssertTrue(ContentFilter.allowsStoryImages(rating: rating, filterMature: false), "\(rating ?? "nil")")
+        }
     }
 
     func test_filterDropsHiddenIds() {

@@ -29,17 +29,15 @@ enum ContentFilter {
         }
     }
 
-    /// Ratings whose works may load the images authors embed, with "Show images
-    /// in stories" on (#172). An image embedded in a Mature, Explicit or unrated
-    /// work can be anything, and App Store guideline 1.1.4 (like Microsoft Store
-    /// policy 11.7 on Windows) bars overtly sexual material, so those works and
-    /// works of unknown rating stay text-only. Their text is unaffected.
-    static let imageSafeRatings: Set<String> = ["General Audiences", "Teen And Up Audiences"]
-
-    /// Whether the reader may show embedded images for a work with this rating.
-    static func allowsStoryImages(rating: String?) -> Bool {
-        guard let rating else { return false }
-        return imageSafeRatings.contains(rating.trimmingCharacters(in: .whitespacesAndNewlines))
+    /// Whether the reader may show the images authors embed in a work with this
+    /// rating, with "Show images in stories" on (#172). Images follow the same
+    /// rule as the lists: with "Filter mature & explicit works" on, Mature and
+    /// Explicit works stay text-only (their text is unaffected); with it off,
+    /// every rating shows images. Windows uses the same rule.
+    static func allowsStoryImages(rating: String?, filterMature: Bool) -> Bool {
+        guard filterMature else { return true }
+        let rating = rating?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return !matureRatings.contains(rating)
     }
 }
 

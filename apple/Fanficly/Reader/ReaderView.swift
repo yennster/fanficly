@@ -51,6 +51,7 @@ struct ReaderView: View {
     // this same flag or paragraph indices (anchors, TTS karaoke, progress)
     // drift between modes.
     @AppStorage("reader.showImages") private var showImagesSetting: Bool = false
+    @AppStorage(ContentControl.filterMatureKey) private var filterMature: Bool = true
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoToastHost) private var undoHost
@@ -420,11 +421,11 @@ struct ReaderView: View {
         self.summary = payload.summary
     }
 
-    /// "Show images in stories", and only for works rated General or Teen:
-    /// Mature, Explicit and unrated works stay text-only (#172, see
-    /// `ContentFilter.allowsStoryImages(rating:)`).
+    /// "Show images in stories", limited by the mature filter: with it on,
+    /// Mature and Explicit works stay text-only (#172, see
+    /// `ContentFilter.allowsStoryImages(rating:filterMature:)`).
     private var showImages: Bool {
-        showImagesSetting && ContentFilter.allowsStoryImages(rating: summary?.rating)
+        showImagesSetting && ContentFilter.allowsStoryImages(rating: summary?.rating, filterMature: filterMature)
     }
 
     /// The chapter the reader is actually on: the visible one in continuous
