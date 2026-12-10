@@ -3,6 +3,11 @@
 /.well-known/apple-app-site-association
   Content-Type: application/json
 
+# The apps' OAuth client documents for Fanficly Cloud's sign-in (oauth/README.md).
+/oauth/*
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
+
 # The work-link page has no analytics: no-transform stops Cloudflare from
 # injecting its analytics beacon (README, Deploy).
 /work

@@ -11,6 +11,16 @@
         }
       }
     },
+    "About Fanficly Cloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Fanficly Cloud"
+          }
+        }
+      }
+    },
     "Account" : {
       "localizations" : {
         "en" : {
@@ -111,6 +121,26 @@
         }
       }
     },
+    "Cloud+" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud+"
+          }
+        }
+      }
+    },
+    "Connect Claude or ChatGPT" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Claude or ChatGPT"
+          }
+        }
+      }
+    },
     "Content & Safety" : {
       "localizations" : {
         "en" : {
@@ -151,6 +181,16 @@
         }
       }
     },
+    "Couldn't reach Fanficly Cloud. Check your connection; the app syncs again when it's back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't reach Fanficly Cloud. Check your connection; the app syncs again when it's back."
+          }
+        }
+      }
+    },
     "Export Failed" : {
       "localizations" : {
         "en" : {
@@ -181,12 +221,52 @@
         }
       }
     },
-    "Fanficly has no servers. Everything happens on your device." : {
+    "Fanficly Cloud" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fanficly has no servers. Everything happens on your device."
+            "value" : "Fanficly Cloud"
+          }
+        }
+      }
+    },
+    "Fanficly Cloud had a problem (%lld). The app tries again later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fanficly Cloud had a problem (%lld). The app tries again later."
+          }
+        }
+      }
+    },
+    "Fanficly Cloud is an optional account. Signed in, your library, notes, tags, folders, stars, reading places and reading time sync on their own between this device, your other Fanficly apps on iPhone, iPad, Mac and Windows, and the web, and an AI assistant like Claude or ChatGPT can find and update your library when you ask it to. Chapter text stays on your device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fanficly Cloud is an optional account. Signed in, your library, notes, tags, folders, stars, reading places and reading time sync on their own between this device, your other Fanficly apps on iPhone, iPad, Mac and Windows, and the web, and an AI assistant like Claude or ChatGPT can find and update your library when you ask it to. Chapter text stays on your device."
+          }
+        }
+      }
+    },
+    "Fanficly Cloud sent an answer the app couldn't read." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fanficly Cloud sent an answer the app couldn't read."
+          }
+        }
+      }
+    },
+    "Fanficly Cloud's privacy policy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fanficly Cloud's privacy policy"
           }
         }
       }
@@ -211,12 +291,42 @@
         }
       }
     },
+    "Fanficly works on your device. Besides AO3, the only server it talks to is Fanficly Cloud, and only if you sign in to it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fanficly works on your device. Besides AO3, the only server it talks to is Fanficly Cloud, and only if you sign in to it."
+          }
+        }
+      }
+    },
     "Filter mature & explicit works" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filter mature & explicit works"
+          }
+        }
+      }
+    },
+    "Free" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free"
+          }
+        }
+      }
+    },
+    "Free trial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free trial"
           }
         }
       }
@@ -351,12 +461,12 @@
         }
       }
     },
-    "Log out of AO3 first, clear your iCloud backup in Settings → iCloud Sync if you turned it on, then delete the app. Your device's own iCloud backups can still hold a copy until they're replaced. There's no server to wipe — there's no server." : {
+    "Log out of AO3 first, clear your iCloud backup in Settings → iCloud Sync if you turned it on, then delete the app. Your device's own iCloud backups can still hold a copy until they're replaced. If you signed in to Fanficly Cloud, delete your account on cloud.fanficly.app (Account → Delete account), which erases everything it holds." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Log out of AO3 first, clear your iCloud backup in Settings → iCloud Sync if you turned it on, then delete the app. Your device's own iCloud backups can still hold a copy until they're replaced. There's no server to wipe — there's no server."
+            "value" : "Log out of AO3 first, clear your iCloud backup in Settings → iCloud Sync if you turned it on, then delete the app. Your device's own iCloud backups can still hold a copy until they're replaced. If you signed in to Fanficly Cloud, delete your account on cloud.fanficly.app (Account → Delete account), which erases everything it holds."
           }
         }
       }
@@ -407,6 +517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not Set Up"
+          }
+        }
+      }
+    },
+    "Not yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not yet"
           }
         }
       }
@@ -481,6 +601,16 @@
         }
       }
     },
+    "Open Fanficly Cloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Fanficly Cloud"
+          }
+        }
+      }
+    },
     "Open Notification Settings" : {
       "localizations" : {
         "en" : {
@@ -497,6 +627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "Plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan"
           }
         }
       }
@@ -657,6 +797,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shows a progress bar and percentage on works you've started. Your reading position is always saved — this only hides the display."
+          }
+        }
+      }
+    },
+    "Sign In to Fanficly Cloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In to Fanficly Cloud"
+          }
+        }
+      }
+    },
+    "Sign Out" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign Out"
+          }
+        }
+      }
+    },
+    "Sign out of Fanficly Cloud?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out of Fanficly Cloud?"
+          }
+        }
+      }
+    },
+    "Signed in" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in"
+          }
+        }
+      }
+    },
+    "Signed in as" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in as"
+          }
+        }
+      }
+    },
+    "Signing in sends a 6-digit code to your email; there's no password. A new account starts free. Without signing in, Fanficly never talks to any server but AO3." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing in sends a 6-digit code to your email; there's no password. A new account starts free. Without signing in, Fanficly never talks to any server but AO3."
+          }
+        }
+      }
+    },
+    "Signing in to Fanficly Cloud didn't finish." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing in to Fanficly Cloud didn't finish."
           }
         }
       }
@@ -901,6 +1111,16 @@
         }
       }
     },
+    "You were signed out of Fanficly Cloud. Sign in again to keep syncing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were signed out of Fanficly Cloud. Sign in again to keep syncing."
+          }
+        }
+      }
+    },
     "Your library and settings have been successfully restored from iCloud." : {
       "localizations" : {
         "en" : {
@@ -927,26 +1147,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your library couldn't be written to a file. Please try again."
-          }
-        }
-      }
-    },
-    "• Requests to archiveofourown.org so you can read, search and log in, and so Fanficly can check works, authors and saved searches you follow for new chapters, sometimes in the background.\n• Your reader profiles, last-read progress and reading days, synced automatically through your own iCloud.\n• An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.\n• Images in stories, fetched from the author's image host, only if you turn on Show images in stories.\nNothing is ever sent to us." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "• Requests to archiveofourown.org so you can read, search and log in, and so Fanficly can check works, authors and saved searches you follow for new chapters, sometimes in the background.\n• Your reader profiles, last-read progress and reading days, synced automatically through your own iCloud.\n• An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.\n• Images in stories, fetched from the author's image host, only if you turn on Show images in stories.\nNothing is ever sent to us."
-          }
-        }
-      }
-    },
-    "• Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.\n• Works you've saved offline, your notes and tags on them, and your reading position (in app storage).\n• Your preferences (theme, font size).\n• What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.\n• The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "• Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.\n• Works you've saved offline, your notes and tags on them, and your reading position (in app storage).\n• Your preferences (theme, font size).\n• What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.\n• The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it."
           }
         }
       }
@@ -1591,6 +1791,26 @@
         }
       }
     },
+    "Your library stays on this device and on Fanficly Cloud, but they stop syncing until you sign in again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your library stays on this device and on Fanficly Cloud, but they stop syncing until you sign in again."
+          }
+        }
+      }
+    },
+    "Your library, notes, tags, folders, stars, reading places and reading time sync with Fanficly Cloud and your other devices automatically. Chapter text stays on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your library, notes, tags, folders, stars, reading places and reading time sync with Fanficly Cloud and your other devices automatically. Chapter text stays on this device."
+          }
+        }
+      }
+    },
     "Your subscription is waiting for approval. Fanficly unlocks as soon as it goes through." : {
       "localizations" : {
         "en" : {
@@ -1627,6 +1847,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ a month"
+          }
+        }
+      }
+    },
+    "• Requests to archiveofourown.org so you can read, search and log in, and so Fanficly can check works, authors and saved searches you follow for new chapters, sometimes in the background.\n• Your reader profiles, last-read progress and reading days, synced automatically through your own iCloud.\n• An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.\n• Images in stories, fetched from the author's image host, only if you turn on Show images in stories.\n• Your library's works with their AO3 details, your notes, tags, folders, stars and pins, reading places and reading time, to Fanficly Cloud, only if you sign in to it in Settings → Fanficly Cloud. Chapter text never leaves your device.\nWithout a Fanficly Cloud account, nothing is ever sent to us." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Requests to archiveofourown.org so you can read, search and log in, and so Fanficly can check works, authors and saved searches you follow for new chapters, sometimes in the background.\n• Your reader profiles, last-read progress and reading days, synced automatically through your own iCloud.\n• An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.\n• Images in stories, fetched from the author's image host, only if you turn on Show images in stories.\n• Your library's works with their AO3 details, your notes, tags, folders, stars and pins, reading places and reading time, to Fanficly Cloud, only if you sign in to it in Settings → Fanficly Cloud. Chapter text never leaves your device.\nWithout a Fanficly Cloud account, nothing is ever sent to us."
+          }
+        }
+      }
+    },
+    "• Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.\n• Your Fanficly Cloud sign-in (in the Keychain), if you signed in.\n• Works you've saved offline, your notes and tags on them, and your reading position (in app storage).\n• Your preferences (theme, font size).\n• What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.\n• The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.\n• Your Fanficly Cloud sign-in (in the Keychain), if you signed in.\n• Works you've saved offline, your notes and tags on them, and your reading position (in app storage).\n• Your preferences (theme, font size).\n• What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.\n• The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it."
           }
         }
       }

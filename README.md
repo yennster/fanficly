@@ -152,7 +152,7 @@ Yes. Follow a work or an author and Fanficly checks in the background, then send
 
 ### Does Fanficly collect my data?
 
-No. There is no Fanficly account or server, no analytics, no ads and no tracking. Your library, reading progress and settings stay on your devices. On Apple devices, reader profiles, your last-read position and your reading-streak days sync through your own iCloud, and you can turn on a full library backup there too. On Windows, sync is off until you pick a folder, such as OneDrive or any folder you already sync.
+No. Fanficly needs no account, and it has no analytics, no ads and no tracking. Your library, reading progress and settings stay on your devices. On Apple devices, reader profiles, your last-read position and your reading-streak days sync through your own iCloud, and you can turn on a full library backup there too. On Windows, sync is off until you pick a folder, such as OneDrive or any folder you already sync. If you choose to sign in to Fanficly Cloud, an optional account, your library, notes, folders, reading progress and reading time also sync with it, so they match on every device, on the web and in your AI assistant. Chapter text stays on your device.
 
 ### How does Fanficly get stories from AO3?
 
