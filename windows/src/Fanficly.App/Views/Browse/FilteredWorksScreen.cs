@@ -319,6 +319,7 @@ internal sealed class FilteredWorksScreen : Screen
     private async Task ApplyFiltersAsync(AO3SearchFilters edited)
     {
         _filters = edited;
+        _sortFallbackNotice = null;
         RefreshHeader();
         _isLoading = true;
         _errorMessage = null;
@@ -363,7 +364,12 @@ internal sealed class FilteredWorksScreen : Screen
             _slowNoteVisible = true;
             Render();
         });
-        _sortFallbackNotice = null;
+        // A new load drops an earlier fallback's note from the list header.
+        if (_sortFallbackNotice is not null)
+        {
+            _sortFallbackNotice = null;
+            RefreshHeader();
+        }
         try
         {
             AO3SearchResults result;
@@ -388,6 +394,7 @@ internal sealed class FilteredWorksScreen : Screen
                 RefreshHeader();
             }
             if (token.IsCancellationRequested) return;
+            _hasLoaded = true;
             _works.Clear();
             _works.AddRange(result.Works);
             _currentPage = result.CurrentPage;
@@ -404,7 +411,6 @@ internal sealed class FilteredWorksScreen : Screen
         }
         catch (Exception e)
         {
-            _sortFallbackNotice = null;
             _errorMessage = e is TimeoutException
                 ? "AO3 isn't responding right now. This is on AO3's side; try again in a minute."
                 : e.Message;
