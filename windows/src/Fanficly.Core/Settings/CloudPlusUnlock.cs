@@ -17,7 +17,7 @@ public static class CloudPlusUnlock
     public const string Entitlement = "cloud_plus";
 
     /// <summary>Where Cloud+ is bought and managed.</summary>
-    public const string WebUrl = "https://app.fanficly.app/plus";
+    public const string WebUrl = "https://cloud.fanficly.app/plus";
 
     /// <summary>The last known answer (this PC only), so launch paints the
     /// picked color at once. The pass's answer replaces it.</summary>
