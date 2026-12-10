@@ -1,0 +1,5 @@
+# Shared work links: every /works/ path serves work.html (README, Shared work
+# links). The www and old fanficly.jennyspeelman.dev hosts redirect outside
+# this file: _redirects can't match on host (README, Deploy).
+/works /work 200
+/works/* /work 200
