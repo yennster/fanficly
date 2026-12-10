@@ -3,16 +3,36 @@ import SwiftUI
 /// Settings → App Color & Icon (#271): the app's color theme, a preview of it,
 /// and the app icon. Picking a color offers the matching icon; the two can
 /// also be set apart (a red app with the classic purple icon, say).
+///
+/// Purple is free; the other colors and icons come with Fanficly Supporter,
+/// the optional one-time unlock (`Supporter.swift`), bought or restored in
+/// this screen's first section. Until then a locked color shows in the
+/// preview only, and a locked icon offers the unlock.
 struct AppearanceSettingsView: View {
     @AppStorage(ColorTheme.storageKey) private var themeRaw: String = ColorTheme.defaultTheme.rawValue
+    @AppStorage(Supporter.badgeKey) private var showsSupporterBadge = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.purchase) private var purchase
     @State private var iconTheme: ColorTheme = .defaultTheme
     /// The icon offered after picking a color whose icon isn't showing.
     @State private var offeredIcon: ColorTheme?
     @State private var isChangingIcon = false
     @State private var iconError: String?
+    /// A locked color tapped to try it: shown in the preview only.
+    @State private var previewTheme: ColorTheme?
+    /// A locked icon tapped: offers the unlock.
+    @State private var lockedIcon: ColorTheme?
 
-    private var theme: ColorTheme { ColorTheme.stored(themeRaw) }
+    private let supporter = SupporterStore.shared
+
+    /// The color in use: the stored one, or purple while it's locked.
+    private var theme: ColorTheme {
+        Supporter.effective(ColorTheme.stored(themeRaw), unlocked: supporter.isUnlocked)
+    }
+
+    private func isLocked(_ option: ColorTheme) -> Bool {
+        !supporter.isUnlocked && !Supporter.isFree(option)
+    }
 
     private var columns: [GridItem] {
         [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 120 : 76), spacing: 12)]
@@ -20,6 +40,8 @@ struct AppearanceSettingsView: View {
 
     var body: some View {
         List {
+            supporterSection
+
             Section {
                 LazyVGrid(columns: columns, alignment: .center, spacing: 16) {
                     ForEach(ColorTheme.allCases) { option in
@@ -30,7 +52,11 @@ struct AppearanceSettingsView: View {
             } header: {
                 Text("Color")
             } footer: {
-                Text("Colors buttons, links, switches and badges everywhere in the app. The reader's page themes stay as they are.")
+                if let previewTheme {
+                    Text("Previewing \(String(localized: previewTheme.title)). Unlock Fanficly Supporter to use it.")
+                } else {
+                    Text("Colors buttons, links, switches and badges everywhere in the app. The reader's page themes stay as they are.")
+                }
             }
 
             Section("Preview") {
@@ -60,6 +86,34 @@ struct AppearanceSettingsView: View {
         .navigationTitle("App Color & Icon")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { iconTheme = AppIconChanger.currentIconTheme }
+        .task { await supporter.loadProduct() }
+        .alert(
+            "Part of Fanficly Supporter",
+            isPresented: Binding(get: { lockedIcon != nil }, set: { if !$0 { lockedIcon = nil } }),
+            presenting: lockedIcon
+        ) { option in
+            if let product = supporter.product {
+                Button("Unlock for \(product.displayPrice)") {
+                    Task {
+                        if await supporter.buy(with: purchase) {
+                            try? await Task.sleep(for: .milliseconds(600))
+                            await setIcon(option)
+                        }
+                    }
+                }
+            }
+            Button("Not Now", role: .cancel) {}
+        } message: { option in
+            Text("The \(String(localized: option.title)) icon comes with Fanficly Supporter, a one-time purchase that also unlocks every color.")
+        }
+        .alert(
+            "Fanficly Supporter",
+            isPresented: Binding(get: { supporter.notice != nil }, set: { if !$0 { supporter.notice = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(supporter.notice ?? "")
+        }
         .alert(
             "Change the App Icon Too?",
             isPresented: Binding(get: { offeredIcon != nil }, set: { if !$0 { offeredIcon = nil } }),
@@ -87,10 +141,71 @@ struct AppearanceSettingsView: View {
         }
     }
 
+    // MARK: Supporter
+
+    @ViewBuilder
+    private var supporterSection: some View {
+        Section {
+            if supporter.isUnlocked {
+                Label {
+                    Text("Thank you for supporting Fanficly!")
+                } icon: {
+                    Image(systemName: "heart.fill")
+                        .foregroundStyle(.tint)
+                }
+                Toggle("Supporter Badge on Shared Stats", isOn: $showsSupporterBadge)
+            } else {
+                Text("One optional purchase unlocks every color and app icon, and a supporter badge for the reading card you share from Stats. Everything for reading stays free.")
+                    .font(.subheadline)
+                Button {
+                    Task { await unlock() }
+                } label: {
+                    HStack {
+                        if let product = supporter.product {
+                            Text("Unlock for \(product.displayPrice)")
+                        } else {
+                            Text("Unlock")
+                        }
+                        Spacer()
+                        if supporter.isBusy || (supporter.product == nil && !supporter.productUnavailable) {
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(supporter.product == nil || supporter.isBusy)
+                Button("Restore Purchase") {
+                    Task { await supporter.restore() }
+                }
+                .disabled(supporter.isBusy)
+            }
+        } header: {
+            Text("Fanficly Supporter")
+        } footer: {
+            if supporter.isUnlocked {
+                Text("Shows “Fanficly Supporter” on the reading card you share from Stats.")
+            } else if supporter.productUnavailable {
+                Text("The App Store can't be reached right now. Try again later.")
+            } else {
+                Text("A one-time purchase, not a subscription. Bought it on another device? Tap Restore Purchase.")
+            }
+        }
+    }
+
+    /// Buys the unlock; a color being previewed becomes the app's color.
+    private func unlock() async {
+        guard await supporter.buy(with: purchase) else { return }
+        if let previewTheme {
+            self.previewTheme = nil
+            pickColor(previewTheme)
+        }
+    }
+
     // MARK: Color
 
     private func colorSwatch(_ option: ColorTheme) -> some View {
         let selected = option == theme
+        let locked = isLocked(option)
+        let ringed = selected || option == previewTheme
         return Button {
             pickColor(option)
         } label: {
@@ -107,7 +222,10 @@ struct AppearanceSettingsView: View {
                     }
                     .padding(3)
                     .overlay {
-                        Circle().strokeBorder(selected ? option.color : .clear, lineWidth: 2)
+                        Circle().strokeBorder(ringed ? option.color : .clear, lineWidth: 2)
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        if locked { lockBadge }
                     }
                 Text(option.title)
                     .font(.caption)
@@ -120,11 +238,27 @@ struct AppearanceSettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(option.title))
+        .accessibilityLabel(locked ? Text("\(String(localized: option.title)), locked") : Text(option.title))
+        .accessibilityHint(locked ? Text("Shows it in the preview. Fanficly Supporter unlocks it.") : Text(""))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
+    /// Marks a color or icon that needs Fanficly Supporter.
+    private var lockBadge: some View {
+        Image(systemName: "lock.circle.fill")
+            .font(.body)
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(.white, Color.secondary)
+            .offset(x: 4, y: 4)
+            .accessibilityHidden(true)
+    }
+
     private func pickColor(_ option: ColorTheme) {
+        if isLocked(option) {
+            previewTheme = option
+            return
+        }
+        previewTheme = nil
         guard option != theme else { return }
         themeRaw = option.rawValue
         if AppIconChanger.canChangeIcon && option != iconTheme {
@@ -132,13 +266,21 @@ struct AppearanceSettingsView: View {
         }
     }
 
-    /// The theme on a few of the app's own controls.
+    /// The theme on a few of the app's own controls (a locked color while it's
+    /// being tried).
     private var preview: some View {
+        previewControls(onAccent: (previewTheme ?? theme).onAccentColor)
+            .modifier(PreviewTint(theme: previewTheme))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Preview of \(String(localized: (previewTheme ?? theme).title)) on buttons, links, switches and tags"))
+    }
+
+    private func previewControls(onAccent: Color) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 Text("Read")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(theme.onAccentColor)
+                    .foregroundStyle(onAccent)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 7)
                     .background(.tint, in: Capsule())
@@ -158,16 +300,19 @@ struct AppearanceSettingsView: View {
         }
         .padding(.vertical, 6)
         .allowsHitTesting(false)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Preview of \(String(localized: theme.title)) on buttons, links, switches and tags"))
     }
 
     // MARK: Icon
 
     private func iconChoice(_ option: ColorTheme) -> some View {
         let selected = option == iconTheme
+        let locked = isLocked(option)
         return Button {
-            Task { await setIcon(option) }
+            if locked {
+                lockedIcon = option
+            } else {
+                Task { await setIcon(option) }
+            }
         } label: {
             VStack(spacing: 6) {
                 Image(option.previewImageName)
@@ -181,7 +326,9 @@ struct AppearanceSettingsView: View {
                             .strokeBorder(selected ? Color.primary : .clear, lineWidth: 2)
                     }
                     .overlay(alignment: .bottomTrailing) {
-                        if selected {
+                        if locked && !selected {
+                            lockBadge
+                        } else if selected {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.title3)
                                 .symbolRenderingMode(.palette)
@@ -200,7 +347,9 @@ struct AppearanceSettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(String(localized: option.title)) icon"))
+        .accessibilityLabel(locked && !selected
+                            ? Text("\(String(localized: option.title)) icon, locked")
+                            : Text("\(String(localized: option.title)) icon"))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
@@ -214,6 +363,23 @@ struct AppearanceSettingsView: View {
         } catch {
             iconError = error.localizedDescription
             iconTheme = AppIconChanger.currentIconTheme
+        }
+    }
+}
+
+/// Tints the preview with a color being tried, leaving the app's own tint
+/// (demo mode's blue included) alone otherwise.
+private struct PreviewTint: ViewModifier {
+    let theme: ColorTheme?
+
+    func body(content: Content) -> some View {
+        if let theme {
+            content
+                .tint(theme.color)
+                .environment(\.appAccent, theme.color)
+                .environment(\.appOnAccent, theme.onAccentColor)
+        } else {
+            content
         }
     }
 }

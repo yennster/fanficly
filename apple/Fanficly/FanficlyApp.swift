@@ -83,6 +83,8 @@ struct FanficlyApp: App {
     @AppStorage(ReaderProfile.deviceKey("reader.mode")) private var modeRaw: String = ReadingMode.continuous.rawValue
     @AppStorage("app.zoomScale") private var zoomScale: Double = UIZoom.actualSize
     @AppStorage(ColorTheme.storageKey) private var colorThemeRaw: String = ColorTheme.defaultTheme.rawValue
+    /// Fanficly Supporter (#271): purple until the unlock is owned.
+    @State private var supporter = SupporterStore.shared
     @AppStorage(ReaderProfile.deviceKey("reader.fontSizePt")) private var fontSizePt: Double = ReaderMetrics.systemFontSize
 
     var body: some Scene {
@@ -98,7 +100,8 @@ struct FanficlyApp: App {
                 // force light mode so they're deterministic regardless of the
                 // simulator's appearance. Demo mode only — the shipped app
                 // follows the reader's theme and the system light/dark setting.
-                .colorTheme(Self.isDemoMode ? .defaultTheme : ColorTheme.stored(colorThemeRaw),
+                .colorTheme(Self.isDemoMode ? .defaultTheme
+                                : Supporter.effective(ColorTheme.stored(colorThemeRaw), unlocked: supporter.isUnlocked),
                           controlTint: Self.isDemoMode ? Color.blue : nil)
                 .preferredColorScheme(Self.isDemoMode ? .light : nil)
                 .task {
@@ -108,9 +111,11 @@ struct FanficlyApp: App {
                     // DemoAO3Client serves all of this offline. Never ships.
                     if Self.isDemoMode { auth.username = "demo_reader" }
 
-                    // The Mac's Dock forgets a picked icon when the app quits.
+                    // The Mac's Dock forgets a picked icon when the app quits
+                    // (a theme icon only while Fanficly Supporter is owned).
                     if !Self.isDemoMode && !Self.isTestMode {
-                        AppIconChanger.applySavedDockIcon()
+                        supporter.start()
+                        if supporter.isUnlocked { AppIconChanger.applySavedDockIcon() }
                     }
 
                     // Older builds stored the email address a reader signed

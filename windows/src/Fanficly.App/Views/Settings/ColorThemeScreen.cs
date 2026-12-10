@@ -1,3 +1,4 @@
+using Fanficly.App.Platform;
 using Fanficly.App.Shell;
 using Fanficly.App.UI;
 using Fanficly.Core;
@@ -21,6 +22,13 @@ namespace Fanficly.App.Views.Settings;
 /// icon's offers to switch the icon too; the two stay separate choices. The
 /// offer is an InfoBar under the swatches, not a dialog (Apple's alert), since
 /// the arrow keys move a RadioButtons selection one color at a time.
+///
+/// Purple is free; the other colors and icons come with Fanficly Supporter
+/// (<see cref="SupporterStore"/>), bought in this screen's first section.
+/// Until then a locked color is shown app-wide only while this screen is up
+/// (the preview's controls are the app's own, so it can't be shown on them
+/// alone), with the unlock offered in the InfoBar, and the locked icons are
+/// disabled.
 /// </summary>
 public sealed class ColorThemeScreen : Screen
 {
@@ -29,8 +37,14 @@ public sealed class ColorThemeScreen : Screen
     private RadioButtons? _icons;
     private InfoBar? _offer;
     private Reader.RegionGrid? _preview;
+    private readonly Border _supporter = new();
+    /// <summary>A locked color being tried: shown, not stored.</summary>
+    private ColorTheme? _previewing;
+    private bool _purchasing;
     private bool _updating;
     private bool _appearing;
+
+    private static bool IsLocked(ColorTheme theme) => !SupporterStore.IsUnlocked && !SupporterUnlock.IsFree(theme);
 
     public ColorThemeScreen() => Title = "App color & icon";
 
@@ -57,7 +71,9 @@ public sealed class ColorThemeScreen : Screen
         _preview.Children.Add(PreviewControls());
         UpdatePreviewName();
 
+        _supporter.Child = SupporterSection();
         var page = UI.UI.VStack(18,
+            _supporter,
             UI.UI.VStack(0,
                 UI.UI.Section("Color", [_colors],
                     footer: "The color of buttons, links, switches and tags across the app. Stories keep their own page theme."),
@@ -77,6 +93,7 @@ public sealed class ColorThemeScreen : Screen
         page.Children.Add(UI.UI.Section("App icon", [_icons],
             footer: "Changes Fanficly's window icon: the title bar, Alt+Tab and, where Windows allows, its taskbar button while open. "
                 + "Start, a pinned taskbar icon and the Microsoft Store keep the purple icon: Windows doesn't let apps change those."));
+        UpdateLocks();
 
         return SettingsKit.Page(page, "settings.colorTheme.page");
     }
@@ -86,6 +103,8 @@ public sealed class ColorThemeScreen : Screen
         if (_appearing) return;
         _appearing = true;
         Theme.Changed += UpdateSwatches;
+        SupporterStore.Changed += OnUnlockChanged;
+        if (!SupporterStore.IsUnlocked && SupporterStore.Price is null) _ = LoadPriceAsync();
     }
 
     public override void OnDisappearing()
@@ -93,6 +112,106 @@ public sealed class ColorThemeScreen : Screen
         if (!_appearing) return;
         _appearing = false;
         Theme.Changed -= UpdateSwatches;
+        SupporterStore.Changed -= OnUnlockChanged;
+        // A color tried without the unlock goes when the screen does.
+        if (_previewing is null) return;
+        _previewing = null;
+        ColorThemeSettings.ShowColor(ColorThemeSettings.Color);
+        Select(_colors, ColorThemeSettings.Color);
+        UpdatePreviewName();
+        UpdateOffer();
+    }
+
+    // MARK: Fanficly Supporter
+
+    private FrameworkElement SupporterSection()
+    {
+        if (SupporterStore.IsUnlocked)
+        {
+            return UI.UI.Section("Fanficly Supporter",
+            [
+                SettingsKit.Note("Thank you for supporting Fanficly!", "heart.fill"),
+                SettingsKit.ToggleRow("Supporter badge on shared stats",
+                    SupporterUnlock.ShowsBadge(KeyValueStores.Default, unlocked: true),
+                    on => KeyValueStores.Default.SetBool(SupporterUnlock.BadgeKey, on),
+                    automationId: "settings.supporter.badge"),
+            ], footer: "Shows \u201CFanficly Supporter\u201D on the reading card you share from Stats.");
+        }
+        var unlock = UI.UI.Button(UnlockTitle(), () => _ = UnlockAsync(), kind: UI.UI.ButtonKind.Accent);
+        unlock.IsEnabled = SupporterStore.Price is not null && !_purchasing;
+        unlock.Margin = new Thickness(14, 2, 14, 12);
+        AutomationProperties.SetAutomationId(unlock, "settings.supporter.unlock");
+        return UI.UI.Section("Fanficly Supporter",
+        [
+            SettingsKit.Note("One optional purchase unlocks every color and window icon, and a supporter badge for the reading card "
+                + "you share from Stats. Everything for reading stays free.", "heart"),
+            unlock,
+        ], footer: SupporterStore.ProductUnavailable
+            ? "The Microsoft Store can't be reached right now, or this copy of Fanficly didn't come from the Store."
+            : "A one-time purchase, not a subscription. It stays with your Microsoft account, so your other PCs get it too.");
+    }
+
+    private static string UnlockTitle() =>
+        SupporterStore.Price is { } price ? $"Unlock for {price}" : "Unlock";
+
+    private async Task LoadPriceAsync()
+    {
+        await SupporterStore.LoadProductAsync();
+        _supporter.Child = SupporterSection();
+        UpdateOffer();
+    }
+
+    private async Task UnlockAsync()
+    {
+        if (_purchasing) return;
+        _purchasing = true;
+        _supporter.Child = SupporterSection();
+        var outcome = await SupporterStore.PurchaseAsync();
+        _purchasing = false;
+        if (outcome == SupporterStore.PurchaseOutcome.Failed)
+            MainWindow.Current?.ShowMessage("Couldn't unlock Fanficly Supporter",
+                "The Microsoft Store didn't finish the purchase. Try again in a moment.", InfoBarSeverity.Warning);
+        // A success arrives through SupporterStore.Changed (OnUnlockChanged).
+        _supporter.Child = SupporterSection();
+    }
+
+    private void OnUnlockChanged()
+    {
+        _supporter.Child = SupporterSection();
+        if (SupporterStore.IsUnlocked && _previewing is { } tried)
+        {
+            // The color being tried becomes the app's color.
+            _previewing = null;
+            ColorThemeSettings.SetColor(tried);
+            MainWindow.Current?.Announce($"Fanficly Supporter unlocked. App color: {tried.Title()}");
+        }
+        else if (SupporterStore.IsUnlocked)
+        {
+            MainWindow.Current?.Announce("Fanficly Supporter unlocked");
+        }
+        Select(_colors, _previewing ?? ColorThemeSettings.Color);
+        Select(_icons, ColorThemeSettings.Icon);
+        UpdateLocks();
+        UpdatePreviewName();
+        UpdateOffer();
+    }
+
+    /// <summary>Locked colors say so; locked icons can't be picked.</summary>
+    private void UpdateLocks()
+    {
+        foreach (var (radios, icon) in new[] { (_colors, false), (_icons, true) })
+        {
+            if (radios is null) continue;
+            foreach (var item in radios.Items.OfType<RadioButton>())
+            {
+                if (item.Tag is not string raw) continue;
+                var theme = ColorThemes.FromRaw(raw);
+                var locked = IsLocked(theme);
+                var name = icon ? $"{theme.Title()} icon" : theme.Title();
+                AutomationProperties.SetName(item, locked ? $"{name}, locked" : name);
+                if (icon) item.IsEnabled = !locked;
+            }
+        }
     }
 
     /// <summary>Each swatch in the accent it would give on the current background.</summary>
@@ -150,17 +269,53 @@ public sealed class ColorThemeScreen : Screen
 
     private void OnColorPicked(ColorTheme theme)
     {
-        if (theme == ColorThemeSettings.Color) return;
-        ColorThemeSettings.SetColor(theme);
+        if (IsLocked(theme))
+        {
+            // Tried, not kept: shown until the screen goes, with the unlock offered.
+            _previewing = theme;
+            ColorThemeSettings.ShowColor(theme);
+            UpdatePreviewName();
+            MainWindow.Current?.Announce($"Previewing {theme.Title()}. Fanficly Supporter unlocks it.");
+            UpdateOffer();
+            return;
+        }
+        if (_previewing is not null)
+        {
+            _previewing = null;
+            ColorThemeSettings.ShowColor(ColorThemeSettings.Color);
+        }
+        if (theme != ColorThemeSettings.Color)
+        {
+            ColorThemeSettings.SetColor(theme);
+            MainWindow.Current?.Announce($"App color: {theme.Title()}");
+        }
         UpdatePreviewName();
-        MainWindow.Current?.Announce($"App color: {theme.Title()}");
         UpdateOffer();
     }
 
-    /// <summary>"Change the app icon too?" while the color and the icon differ.</summary>
+    /// <summary>The unlock while a locked color is tried; otherwise "Change
+    /// the app icon too?" while the color and the icon differ.</summary>
     private void UpdateOffer()
     {
         if (_offer is null) return;
+        if (_previewing is { } tried)
+        {
+            _offer.Title = "Part of Fanficly Supporter";
+            _offer.Message = $"You're trying {tried.Title()}. Fanficly Supporter, a one-time purchase, keeps it and unlocks every color and icon.";
+            if (SupporterStore.Price is not null)
+            {
+                var unlock = new Button { Content = UnlockTitle(), IsEnabled = !_purchasing };
+                AutomationProperties.SetAutomationId(unlock, "settings.colorTheme.offer.unlock");
+                unlock.Click += (_, _) => _ = UnlockAsync();
+                _offer.ActionButton = unlock;
+            }
+            else
+            {
+                _offer.ActionButton = null;
+            }
+            _offer.IsOpen = true;
+            return;
+        }
         var color = ColorThemeSettings.Color;
         if (color == ColorThemeSettings.Icon)
         {
@@ -187,12 +342,12 @@ public sealed class ColorThemeScreen : Screen
     {
         if (_preview is null) return;
         AutomationProperties.SetName(_preview,
-            $"Preview of {ColorThemeSettings.Color.Title()} on a button, a link, a switch, a progress bar and tags");
+            $"Preview of {(_previewing ?? ColorThemeSettings.Color).Title()} on a button, a link, a switch, a progress bar and tags");
     }
 
     private void OnIconPicked(ColorTheme theme)
     {
-        if (theme == ColorThemeSettings.Icon) return;
+        if (theme == ColorThemeSettings.Icon || IsLocked(theme)) return;
         ColorThemeSettings.SetIcon(theme);
         MainWindow.Current?.Announce($"App icon: {theme.Title()}");
         UpdateOffer();

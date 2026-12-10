@@ -1,3 +1,4 @@
+using Fanficly.App.Platform;
 using Fanficly.App.Shell;
 using Fanficly.App.UI;
 using Fanficly.Core;
@@ -11,23 +12,47 @@ namespace Fanficly.App.Views.Settings;
 /// the default for both. The color is the app-wide accent and never touches
 /// the reader's page themes; the icon is the window's own (title bar, Alt+Tab,
 /// the taskbar button while open, where Windows allows). Demo mode keeps its in-memory store, so
-/// screenshots always start purple.
+/// screenshots always start purple. Every color and icon but purple comes
+/// with Fanficly Supporter (<see cref="SupporterStore"/>): while it's locked
+/// the app shows purple and keeps the stored choice for when it unlocks.
 /// </summary>
 public static class ColorThemeSettings
 {
-    /// <summary>The stored color (purple when unset or unknown).</summary>
-    public static ColorTheme Color => ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.StorageKey));
+    /// <summary>The color in use: the stored one (purple when unset or
+    /// unknown), or purple while Fanficly Supporter is locked.</summary>
+    public static ColorTheme Color => SupporterUnlock.Effective(
+        ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.StorageKey)), SupporterStore.IsUnlocked);
 
-    /// <summary>The stored window icon (purple when unset or unknown).</summary>
-    public static ColorTheme Icon => ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.IconStorageKey));
+    /// <summary>The window icon in use, by the same rule as <see cref="Color"/>.</summary>
+    public static ColorTheme Icon => SupporterUnlock.Effective(
+        ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.IconStorageKey)), SupporterStore.IsUnlocked);
 
     /// <summary>Installs the stored color's accent before the window exists, so
     /// every control is built with it (App.OnLaunched, after AppHost.Initialize).</summary>
     public static void ApplyAtLaunch(ResourceDictionary resources)
     {
+        SupporterStore.Initialize();
+        SupporterStore.Changed += ApplyUnlockChange;
         var color = Color;
         // The window's first Theme.Apply colours the brushes.
         if (color != Theme.ColorTheme) Theme.SetColorTheme(color, resources, applyBrushes: false);
+    }
+
+    /// <summary>The unlock came or went (a purchase, the launch license
+    /// check, a refund): show the stored color and icon, or purple.</summary>
+    private static void ApplyUnlockChange()
+    {
+        ShowColor(Color);
+        MainWindow.Current?.SetAppIcon(Icon);
+    }
+
+    /// <summary>Shows a color app-wide without storing it: a locked color
+    /// being tried in Settings, or the one in use again afterwards.</summary>
+    public static void ShowColor(ColorTheme theme)
+    {
+        if (theme == Theme.ColorTheme) return;
+        Theme.SetColorTheme(theme, Application.Current.Resources);
+        RefreshControlResources();
     }
 
     /// <summary>Stores and applies a color at once.</summary>

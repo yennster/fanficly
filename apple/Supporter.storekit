@@ -1,0 +1,38 @@
+{
+  "identifier" : "6F4C3A1B",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : true,
+      "internalID" : "6758000001",
+      "localizations" : [
+        {
+          "description" : "Every app color and icon, and a supporter badge for shared stats.",
+          "displayName" : "Fanficly Supporter",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "io.github.yennster.fanficly.supporter",
+      "referenceName" : "Fanficly Supporter",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

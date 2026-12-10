@@ -1,6 +1,6 @@
 # Privacy Policy: Fanficly for Windows
 
-Effective: 2026-11-16
+Effective: 2026-12-10
 
 This policy covers Fanficly for Windows, the app in the Microsoft Store. The iPhone, iPad and Mac app has [its own policy](../PRIVACY.md).
 
@@ -70,6 +70,7 @@ Notifications about new chapters and new fics are created on your PC and shown b
 ## Microsoft and Windows
 
 - **The Store.** Fanficly is distributed through the Microsoft Store. The Store handles installs, updates and ratings under Microsoft's own privacy statement. When you choose to rate Fanficly, the rating dialog belongs to the Store.
+- **Fanficly Supporter.** Fanficly is free. Fanficly Supporter is an optional, one-time purchase (a Microsoft Store add-on) that unlocks the app's other colors and window icons and a supporter badge for the reading card you share from Stats. Microsoft handles the purchase, the payment and any refund under its own privacy statement; we never see your name, Microsoft account or payment details. The app asks the Store on your PC whether the add-on is owned and remembers the answer in its settings. Nothing about it is sent to us. As the publisher, Microsoft shows us only the totals it shows every publisher (how many add-ons were bought, and where).
 - **Crash reports.** Like any Windows app, Windows' own error reporting may send crash data to Microsoft, depending on your Windows diagnostic data settings. Microsoft can share aggregated crash reports with app publishers. Fanficly adds nothing to those reports and has no crash reporter of its own.
 - **Voices.** Listen uses the voices installed in Windows, and speech is generated on your PC.
 - **Clipboard and drag and drop.** Fanficly reads the clipboard only when you press Ctrl+V outside a text box, and reads a dropped item only when you drop it on its window, in both cases just to find an AO3 work link to open. Nothing else is kept.

@@ -252,6 +252,25 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             s.Settle(1000);
             s.Snap(folder, "5-teal-dark");
         }
+        // Without Fanficly Supporter: the unlock is offered, locked icons can't
+        // be picked, and a locked color is only tried, gone again on leaving.
+        using (var s = AppSession.Launch(FormFactor.Named(size), "-set", "app.supporterUnlocked=false"))
+        {
+            OpenColorThemes(s);
+            Assert.True(s.ById("settings.supporter.unlock", 8) is not null, "Locked, the screen didn't offer Fanficly Supporter.");
+            Assert.True(s.ById("settings.iconTheme.ao3Red")?.IsEnabled == false, "A locked icon can be picked.");
+            Assert.True(s.Tap(4, "settings.colorTheme.ao3Red"), "No AO3 Red swatch.");
+            s.Settle(1000);
+            Assert.True(HasRed(s.ById("settings.colorTheme.preview"), topOnly: true), "Trying AO3 Red didn't show it.");
+            Assert.True(s.ById("settings.colorTheme.offer.use", 2) is null, "A color being tried offered its icon.");
+            s.Snap(folder, "6-locked-try");
+            s.GoBack();
+            Assert.True(s.WaitForHeader("Settings"), $"Alt+Left left \"{s.HeaderTitle}\" up.");
+            s.Settle(800);
+            Assert.DoesNotContain("AO3 Red", s.ById("settings.colorTheme")?.Name ?? "");
+            Assert.False(HasRed(s.ById("settings.showReadingProgress")), "A color only tried stayed after leaving the screen.");
+            s.Snap(folder, "7-locked-back");
+        }
 
         static void OpenColorThemes(AppSession s)
         {

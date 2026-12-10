@@ -148,6 +148,13 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 - **Done when:** `ColorThemeTests` cover the default, unknown values, the stored round trip, the ramps, contrast and the icon files; `ScreenshotTests.CaptureColorThemes` finds a picked color's pixels on built-in switches at once, on screen and on the Settings page behind, and pictures it in light and dark.
 - **Parity exception:** only the window's own icon changes (title bar and Alt+Tab through `AppWindow.SetIcon`, and the taskbar button while open through `SetTaskbarIcon` where Windows honors it; check on a PC). Start, a pinned taskbar icon, the Microsoft Store and File Explorer show the package's icon, which Windows gives apps no way to change at run time. The Mac app has the same limit for Finder and Launchpad (Apple RM-036).
 
+### RM-133 — Fanficly Supporter: an optional one-time unlock
+- **Status:** done · **Size:** M · **Validation:** unit + windows
+- **Why:** #271 with the Apple app's RM-037: the app stays free, and the optional extras (RM-132's colors and window icons, and a supporter badge on the shared Stats card) come with one tip-jar style purchase, $4.99 in the US.
+- **Scope:** a Microsoft Store durable add-on whose Product ID is `supporter` (Core's `SupporterUnlock`: the rules, keys and license check; the app's `Platform/SupporterStore`: `StoreContext`, initialized with the window). Launch reads the cached answer (`app.supporterUnlocked`) before the window and the Store's license (`GetAppLicenseAsync`, `OfflineLicensesChanged`) replaces it; no Restore button, since the license follows the Microsoft account. App color & icon gains a Fanficly Supporter section (Unlock for the Store's local price, `RequestPurchaseAsync`; once owned, a thank-you and the Supporter badge on shared stats switch, `stats.supporterBadge`). Locked, a color can be tried app-wide while the screen is up, with the unlock in the InfoBar, and the icons are disabled; the app shows purple, keeping the stored choice. Demo mode is unlocked unless `-set app.supporterUnlocked=false`. An unpackaged run has no Store and stays as cached.
+- **Done when:** `SupporterUnlockTests`; `ScreenshotTests.CaptureColorThemes`' locked run (the unlock offered, icons disabled, a tried color gone after Back). A person checks the purchase on a PC with the Store build (a Partner Center test flight or the Store's own test accounts).
+- **Store setup (the maintainer's):** the add-on in Partner Center, submitted with or before the app version that has it.
+
 ### RM-124 — Volume buttons turn pages
 - **Status:** claimed · **Size:** S · **Validation:** windows
 - **Why:** Ports the Apple app's RM-026 (#304). Many cheap page turners and rings only send volume keys in their camera/volume mode.

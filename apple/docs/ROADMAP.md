@@ -293,6 +293,15 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line the t
 - **Parity exception (Mac icon):** macOS has no way for an app to change its icon in Finder or Launchpad, and Mac Catalyst's `setAlternateIconName` fails as unsupported. The Mac sets the Dock icon while Fanficly runs (`NSApplication.applicationIconImage`, through the Objective-C runtime, drawn into the macOS icon shape) and again at each launch; Finder and Launchpad keep the purple icon. Settings says so under the icon picker.
 - **Windows counterpart:** RM-132 in `windows/ROADMAP.md`, built in the same PR.
 
+### RM-037 — Fanficly Supporter: an optional one-time unlock (iPhone, iPad, Mac)
+- **Status:** done · **Size:** M · **Validation:** unit + device
+- **Why:** #271, and the maintainer's call (2026-12-10): the app stays free, and the optional extras (RM-036's colors and icons, and a supporter badge on the shared Stats card) come with one tip-jar style purchase, $4.99 in the US.
+- **Scope:** an App Store non-consumable, `io.github.yennster.fanficly.supporter` (`Settings/Supporter.swift`: `Supporter` holds the pure rules, `SupporterStore` the StoreKit 2 calls). Launch reads the cached answer (`app.supporterUnlocked`), then `Transaction.currentEntitlements` (a refunded transaction doesn't count) and listens to `Transaction.updates` (another device, Family Sharing, Ask to Buy, refunds). App Color & Icon gains a Fanficly Supporter section: Unlock for the App Store's local price (SwiftUI's `purchase` action), Restore Purchase (`AppStore.sync`), and once owned a thank-you and the Supporter Badge on Shared Stats switch (`stats.supporterBadge`, default on). Locked, a color can be tried in the preview only and an icon offers the unlock; the app shows purple, keeping the stored choice for when it unlocks (`Supporter.effective`). Demo mode is unlocked (`-supporterLocked` for the locked screen). `Supporter.storekit` sells it when Xcode runs the app.
+- **Done when:** `SupporterTests`: the product id and keys, only purple free, locked shows purple, a refunded or other product doesn't unlock, the cached answer at launch, demo mode, and the StoreKit test file. A person checks with Xcode's StoreKit testing and then TestFlight: buy, restore on a second device, a refund (Xcode's transaction manager) going back to purple, and the badge on a shared card.
+- **Touches:** `Settings/Supporter.swift`, `Settings/AppearanceSettingsView.swift`, `Settings/SettingsView.swift`, `Library/StatsView.swift`, `FanficlyApp.swift`, `Supporter.storekit`, `project.yml`, `Localizable.xcstrings`, `../PRIVACY.md`.
+- **Store setup (the maintainer's):** the in-app purchase in App Store Connect, submitted with the first version that has it.
+- **Windows counterpart:** RM-133 in `windows/ROADMAP.md`, built in the same PR.
+
 ## Engineering health (any release)
 
 Not features, but worth doing; add as items when started.

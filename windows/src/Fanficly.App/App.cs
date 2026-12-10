@@ -32,7 +32,8 @@ public sealed partial class App : Application, IXamlMetadataProvider
         Theme.InstallAccent(Resources);
 
         AppHost.Initialize();
-        // The stored app color (#271), installed before any control exists.
+        // The stored app color (#271), installed before any control exists
+        // (purple unless Fanficly Supporter is unlocked).
         Views.Settings.ColorThemeSettings.ApplyAtLaunch(Resources);
 
         Window = new MainWindow { RootFactory = Views.Tabs.Root };

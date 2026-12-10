@@ -1380,6 +1380,196 @@
           }
         }
       }
+    },
+    "Previewing %@. Unlock Fanficly Supporter to use it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previewing %@. Unlock Fanficly Supporter to use it."
+          }
+        }
+      }
+    },
+    "Part of Fanficly Supporter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part of Fanficly Supporter"
+          }
+        }
+      }
+    },
+    "Unlock for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock for %@"
+          }
+        }
+      }
+    },
+    "The %@ icon comes with Fanficly Supporter, a one-time purchase that also unlocks every color." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %@ icon comes with Fanficly Supporter, a one-time purchase that also unlocks every color."
+          }
+        }
+      }
+    },
+    "Fanficly Supporter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fanficly Supporter"
+          }
+        }
+      }
+    },
+    "Thank you for supporting Fanficly!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thank you for supporting Fanficly!"
+          }
+        }
+      }
+    },
+    "Supporter Badge on Shared Stats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supporter Badge on Shared Stats"
+          }
+        }
+      }
+    },
+    "One optional purchase unlocks every color and app icon, and a supporter badge for the reading card you share from Stats. Everything for reading stays free." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One optional purchase unlocks every color and app icon, and a supporter badge for the reading card you share from Stats. Everything for reading stays free."
+          }
+        }
+      }
+    },
+    "Unlock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock"
+          }
+        }
+      }
+    },
+    "Restore Purchase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Purchase"
+          }
+        }
+      }
+    },
+    "Shows “Fanficly Supporter” on the reading card you share from Stats." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows “Fanficly Supporter” on the reading card you share from Stats."
+          }
+        }
+      }
+    },
+    "The App Store can't be reached right now. Try again later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The App Store can't be reached right now. Try again later."
+          }
+        }
+      }
+    },
+    "A one-time purchase, not a subscription. Bought it on another device? Tap Restore Purchase." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A one-time purchase, not a subscription. Bought it on another device? Tap Restore Purchase."
+          }
+        }
+      }
+    },
+    "%@, locked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, locked"
+          }
+        }
+      }
+    },
+    "Shows it in the preview. Fanficly Supporter unlocks it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows it in the preview. Fanficly Supporter unlocks it."
+          }
+        }
+      }
+    },
+    "%@ icon, locked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ icon, locked"
+          }
+        }
+      }
+    },
+    "The App Store couldn't confirm the purchase. Try Restore Purchase in a moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The App Store couldn't confirm the purchase. Try Restore Purchase in a moment."
+          }
+        }
+      }
+    },
+    "Your purchase is waiting for approval. Fanficly unlocks as soon as it goes through." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your purchase is waiting for approval. Fanficly unlocks as soon as it goes through."
+          }
+        }
+      }
+    },
+    "No Fanficly Supporter purchase was found for this Apple Account." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Fanficly Supporter purchase was found for this Apple Account."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

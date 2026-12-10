@@ -300,6 +300,9 @@ schemes:
       gatherCoverageData: true
     run:
       config: Debug
+      # Fanficly Supporter (#271) without App Store Connect: Xcode's local
+      # StoreKit testing sells the unlock from this file when you Run.
+      storeKitConfiguration: Supporter.storekit
     archive:
       config: Release
   # The App Clip alone (#292), for ci.yml's build-and-size job.

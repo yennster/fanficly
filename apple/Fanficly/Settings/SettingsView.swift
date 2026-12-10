@@ -63,7 +63,8 @@ struct SettingsView: View {
             Section("Appearance") {
                 NavigationLink(value: SettingsRoute.appearance) {
                     LabeledContent("App Color & Icon") {
-                        Text(ColorTheme.stored(colorThemeRaw).title)
+                        Text(Supporter.effective(ColorTheme.stored(colorThemeRaw),
+                                                 unlocked: SupporterStore.shared.isUnlocked).title)
                     }
                 }
             }
