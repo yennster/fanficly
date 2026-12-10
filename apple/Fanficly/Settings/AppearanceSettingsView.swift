@@ -170,7 +170,7 @@ struct AppearanceSettingsView: View {
         Section {
             if cloudPlus.isUnlocked {
                 Label {
-                    Text("Fanficly Cloud+ is on. Thank you for supporting Fanficly!")
+                    Text("Fanficly Cloud+ is on.")
                 } icon: {
                     Image(systemName: "heart.fill")
                         .foregroundStyle(.tint)

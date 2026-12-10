@@ -1591,12 +1591,12 @@
         }
       }
     },
-    "Fanficly Cloud+ is on. Thank you for supporting Fanficly!" : {
+    "Fanficly Cloud+ is on." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fanficly Cloud+ is on. Thank you for supporting Fanficly!"
+            "value" : "Fanficly Cloud+ is on."
           }
         }
       }

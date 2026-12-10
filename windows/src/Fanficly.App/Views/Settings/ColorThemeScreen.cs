@@ -152,7 +152,7 @@ public sealed class ColorThemeScreen : Screen
         {
             return UI.UI.Section("Fanficly Cloud+",
             [
-                SettingsKit.Note("Fanficly Cloud+ is on. Thank you for supporting Fanficly!", "heart.fill"),
+                SettingsKit.Note("Fanficly Cloud+ is on.", "heart.fill"),
                 SettingsKit.ToggleRow("Cloud+ badge on shared stats",
                     CloudPlusUnlock.ShowsBadge(KeyValueStores.Default, unlocked: true),
                     on => KeyValueStores.Default.SetBool(CloudPlusUnlock.BadgeKey, on),
