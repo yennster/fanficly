@@ -779,6 +779,19 @@ public static class ReadingCompletion
         return Math.Min(p, (double)chapter / chaptersPosted);
     }
 
+    /// <summary>Two devices' furthest points for one work, merged in sync. When
+    /// only one side knows the work is complete, its progress (restarted when
+    /// the work was completed) wins over the other side's, which was measured
+    /// against fewer chapters; otherwise the furthest point. Null (an older
+    /// backup without the flag) is unknown, so it falls back to the furthest
+    /// point.</summary>
+    public static double MergedProgress(double a, bool? aComplete, double b, bool? bComplete)
+    {
+        if (aComplete == true && bComplete == false) return a;
+        if (bComplete == true && aComplete == false) return b;
+        return Math.Max(a, b);
+    }
+
     /// <summary>"Caught up (10/40)", or "(10/?)" while the total isn't known.</summary>
     public static string CaughtUpText(int chaptersPosted, int? totalChapters) =>
         $"Caught up ({chaptersPosted}/{(totalChapters is { } total ? total.ToString(System.Globalization.CultureInfo.InvariantCulture) : "?")})";

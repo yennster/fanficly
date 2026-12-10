@@ -397,6 +397,7 @@ public static class WorkPersistence
         // without saving only has its stats row's furthest point.
         double? progress = null;
         int? chapterReached = null;
+        var isComplete = work.IsComplete;
         if (saved?.LastReadProgress is { } own && own > 0)
         {
             progress = own;
@@ -404,12 +405,19 @@ public static class WorkPersistence
             // a stats row's furthest point has none.
             chapterReached = saved.LastReadChapter;
         }
-        else if (store.GetReadingStat(work.Id)?.MaxProgress is { } max && max > 0) progress = max;
+        else if (store.GetReadingStat(work.Id) is { MaxProgress: > 0 } stat)
+        {
+            progress = stat.MaxProgress;
+            // A furthest point from before the work was completed was measured
+            // against fewer chapters: it's only finished once the row itself
+            // knows the work is complete.
+            isComplete = work.IsComplete && stat.WorkIsComplete;
+        }
         return ResultBadgeFor(
             inLibrary: saved is not null,
             started: store.GetReadingProgress(work.Id) is not null || saved?.LastReadAt is not null,
             progress: progress,
-            isComplete: work.IsComplete,
+            isComplete: isComplete,
             chapterReached: chapterReached,
             chaptersPosted: work.ChapterCount);
     }

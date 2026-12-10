@@ -13,7 +13,7 @@ namespace Fanficly.App.Views.Library;
 /// One saved story in the Library or a folder (LibraryRow): title with
 /// pinned / starred / downloaded badges, author, first fandom, metadata pills
 /// (rating, words, chapters, folders) and — for any started work — a
-/// reading-progress bar with "% read · Ch n" or "Finished" and when it was
+/// reading-progress bar with "% read · Ch n", "Finished" or "Caught up (10/40)" and when it was
 /// last read. Narrator reads the row as one element.
 /// </summary>
 public static class LibraryRow

@@ -275,6 +275,31 @@ public sealed class PersistenceTests : IDisposable
         Assert.Equal(1.0, ReadingCompletion.Progress(1.4, chapterReached: null, chaptersPosted: 0), 4);
     }
 
+    // A device that saw the work completed (and restarted its furthest point)
+    // wins the sync merge over one that only saw it in progress.
+    [Fact]
+    public void ReadingCompletion_MergedProgressPrefersTheCompleteSide()
+    {
+        Assert.Equal(0.3, ReadingCompletion.MergedProgress(1.0, false, 0.3, true), 4);
+        Assert.Equal(0.3, ReadingCompletion.MergedProgress(0.3, true, 1.0, false), 4);
+        Assert.Equal(0.9, ReadingCompletion.MergedProgress(0.4, true, 0.9, true), 4);
+        Assert.Equal(0.9, ReadingCompletion.MergedProgress(0.4, false, 0.9, false), 4);
+        // An older backup without the flag: the furthest point.
+        Assert.Equal(1.0, ReadingCompletion.MergedProgress(0.3, true, 1.0, null), 4);
+    }
+
+    // An unsaved work caught up while in progress and completed since: its
+    // stats row's furthest point isn't a finish.
+    [Fact]
+    public void ResultBadge_StaleStatOfACompletedWorkIsNotFinished()
+    {
+        using var ctx = MakeContext();
+        ctx.Insert(new ReadingStat(5, maxProgress: 1, workIsComplete: false));
+        var completed = Payload(5, 1).Summary;
+        Assert.True(completed.IsComplete);
+        Assert.Equal<ResultBadge?>(ResultBadge.CaughtUp, WorkPersistence.ResultBadgeFor(completed, ctx));
+    }
+
     [Fact]
     public void ReadingCompletion_CaughtUpText()
     {
