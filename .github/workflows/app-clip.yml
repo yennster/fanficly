@@ -8,7 +8,7 @@ name: App Clip
 #
 #   website-association  writes website/.well-known/apple-app-site-association
 #                        with the team ID and pushes it to an app-clip/aasa-run-N
-#                        branch to merge with a PR (Vercel then serves it)
+#                        branch to merge with a PR (Cloudflare then serves it)
 #   identifiers          the bundle IDs' capabilities (Associated Domains,
 #                        App Groups)
 #   experiences          the clip's default and advanced App Clip experiences,
