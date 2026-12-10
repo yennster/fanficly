@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective: 2026-12-08
+Effective: 2026-12-10
 
 This policy covers Fanficly for iPhone, iPad and Mac. Fanficly for Windows has [its own policy](windows/PRIVACY.md).
 
@@ -84,7 +84,7 @@ AO3 itself requires users to be 13 or older. Fanficly's App Store age rating is 
 
 ## The fanficly.app website
 
-This section is about the website, not the app. The fanficly.app website is hosted on Vercel and uses Vercel Web Analytics to count page views. It sets no cookies and does not identify you or follow you to other sites. For each page view Vercel records the time, the page's address (with query parameters filtered), the referring site, an approximate location (country, region and city), and your browser, operating system and device type; it groups visits with a hash of the request that is discarded after 24 hours. The app never loads the website's analytics; a link in the app that opens a fanficly.app page in your browser, such as this policy, counts as a page view like any other visit.
+This section is about the website, not the app. The fanficly.app website is hosted on Cloudflare and uses Cloudflare Web Analytics to count page views. It sets no cookies, stores nothing in your browser, and does not identify you, fingerprint you or follow you to other sites. For each page view Cloudflare records the time, the page's address, the referring site, your country (worked out from your IP address, which Cloudflare discards rather than stores), your browser, operating system and device type, and how quickly the page loaded. The app never loads the website's analytics; a link in the app that opens a fanficly.app page in your browser, such as this policy, counts as a page view like any other visit.
 
 ## Changes
 

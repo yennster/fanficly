@@ -16,7 +16,7 @@ apple/        the Apple app: project.yml, Fanficly*/, bin/ (its scripts), docs/R
               docs/screenshots/{iphone,ipad,mac,duo-*}, screenshots/ (store art), appstore/
 windows/      the Windows app: Fanficly.Windows.slnx, src/, tests/, store/, ROADMAP.md,
               docs/screenshots/ (README pictures, written by windows-screenshots.yml)
-website/      fanficly.app; Vercel builds it from main and skips unchanged builds. Its
+website/      fanficly.app; Cloudflare Workers Builds deploys it from main when website/ changes. Its
               privacy, accessibility and support pages are generated (rule below)
 changelog/    whats-new.json: every release's What's New, bundled into both apps (the pop-up
               after an update, Settings → About → What's New) and the source of the store

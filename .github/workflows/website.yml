@@ -4,7 +4,7 @@ name: Website
 # the repository's Markdown (.github/scripts/website-docs.py), because the
 # store listings and the apps link the website's copies. This fails a pull
 # request that changes the Markdown without regenerating the pages, or edits
-# a generated page by hand. Vercel deploys the site itself (website/README.md).
+# a generated page by hand. Cloudflare Workers Builds deploys the site itself (website/README.md).
 on:
   push:
     branches: [main]

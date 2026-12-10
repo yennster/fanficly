@@ -1,7 +1,7 @@
 # Fanficly website
 
 The marketing site at <https://fanficly.app>: one static page
-(`index.html` + `styles.css`) with no build step, hosted on Vercel.
+(`index.html` + `styles.css`) with no build step, hosted on Cloudflare Workers.
 
 ## Preview locally
 
@@ -11,47 +11,40 @@ npx serve website
 
 ## Deploy
 
-The Vercel project `fanficly` is connected to this GitHub repo with its Root
-Directory set to `website`. Merging into `main` publishes to
-https://fanficly.app; every other branch gets a preview URL. `vercel.json`'s
-`ignoreCommand` skips the build when a commit doesn't touch this folder, so app
-commits don't redeploy the site.
+The site is a Cloudflare Worker, `fanficly-website`, with static assets and no
+script (`wrangler.jsonc`). Workers Builds deploys it: it's connected to this
+repository with root directory `website`, no build command and deploy command
+`npx wrangler deploy`. Merging into `main` publishes to https://fanficly.app;
+other branches get preview URLs. The build watch path `website/*` skips
+commits that don't touch this folder, so app commits don't redeploy the site.
+Preview locally with `npx wrangler dev` in this folder; the **Website** workflow
+dry-runs the deploy.
 
-`www.fanficly.app` and the old `fanficly.jennyspeelman.dev` redirect to
-`fanficly.app` (also in `vercel.json`).
+- `wrangler.jsonc`: `html_handling: "auto-trailing-slash"` serves `/privacy`
+  from `privacy.html` and redirects `/privacy.html` there (a 307).
+- `_redirects`: the `/works/` rewrite below (`200` rewrites).
+- `_headers`: response headers (cache, security, the association file's type).
+- `.assetsignore`: files here that must not be served (README, configs).
 
-### Moving to Cloudflare
+`www.fanficly.app` redirects to `fanficly.app` with a Redirect Rule on the
+Cloudflare zone (`_redirects` can't match a host). The old
+`fanficly.jennyspeelman.dev` redirects from the Vercel project.
 
-The site is moving from Vercel to Cloudflare Workers (static assets, no
-script), so the Fanficly Cloud services can share the `fanficly.app` zone.
-Until the cutover Vercel keeps serving production and both configs live here:
-
-| Vercel | Cloudflare |
-| --- | --- |
-| `vercel.json` `cleanUrls` | `wrangler.jsonc` `html_handling: "auto-trailing-slash"` (redirects `/page.html` with a 307, not a 308) |
-| `vercel.json` `rewrites` (`/works/`) | `_redirects` (`200` rewrites) |
-| `vercel.json` `headers` | `_headers` |
-| `vercel.json` `redirects` (www, old host) | a Redirect Rule on the zone (`_redirects` can't match a host) |
-| `ignoreCommand` | Workers Builds build watch path `website/**` |
-| `.vercelignore` keeps Cloudflare's files off Vercel | `.assetsignore` keeps the config files off the site |
-
-The Worker `fanficly-website` is connected with Workers Builds: root directory
-`website`, no build command, deploy command `npx wrangler deploy`, production
-branch `main`; other branches get preview URLs. Preview it locally with
-`npx wrangler dev` in this folder. Keep a change to one host's config in step
-with the other until `vercel.json` is removed after the cutover.
+`vercel.json` and `.vercelignore` are left from the Vercel hosting and go once
+the Vercel project no longer serves `fanficly.app`; until then keep a header or
+rewrite change in step in both files.
 
 ## Shared work links and the App Clip
 
 `https://fanficly.app/works/<id>` (optionally `?chapter=n`) is the link the
 Apple app's App Clip opens (#292; `apple/Fanficly/WorkLink.swift`). On an
 iPhone or iPad iOS opens the installed app or the App Clip; anywhere else
-`vercel.json` rewrites every `/works/` path to `work.html`, which links to the
+`_redirects` rewrites every `/works/` path to `work.html`, which links to the
 work on AO3 and carries Safari's App Clip banner. It makes no requests of its
 own and isn't indexed.
 
 `/.well-known/apple-app-site-association` lists the app's universal links and
-the App Clip, served as `application/json` (`vercel.json`). It holds the Apple
+the App Clip, served as `application/json` (`_headers`). It holds the Apple
 team ID, so the **App Clip** workflow writes it (task `website-association`,
 `apple/bin/app-clip.py`) and pushes it to a branch to merge; Apple's CDN
 fetches it from here, so it must stay on `fanficly.app`, not behind a redirect.

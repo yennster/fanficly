@@ -217,7 +217,7 @@ TEMPLATE = """<!doctype html>
   <link rel="icon" type="image/png" href="/assets/favicon-64.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
-  <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d7999f36b36e4fd280a8aeff9b68cb84"}}'></script>
 </head>
 <body class="doc-page">
 

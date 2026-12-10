@@ -109,7 +109,7 @@ The two apps share behavior, not code: the Windows app is a port of the Swift ap
 ```text
 apple/        the iPhone, iPhone Duo, iPad and Mac app (Xcode project from project.yml)
 windows/      the Windows app (Fanficly.Windows.slnx)
-website/      fanficly.app (static site, deployed by Vercel)
+website/      fanficly.app (static site on Cloudflare Workers)
 CITATION.cff  machine-readable summary of the app (GitHub's "Cite this repository")
 .github/      CI: ci.yml for apple/, windows-*.yml for windows/; release.yml and
               store-assets.yml release the Apple app (apple/docs/RELEASING.md);
