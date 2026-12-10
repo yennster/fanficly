@@ -1,4 +1,4 @@
-Fanficly is a calm, private, and unofficial home for the Archive of Our Own (AO3) fanfiction you love. Free to read on iPhone, iPad, and Mac, with no ads and automatic iCloud sync.
+Fanficly is a calm, private, and unofficial home for the Archive of Our Own (AO3) fanfiction you love. Free to read on iPhone, iPad, and Mac: no ads, no account needed, and automatic iCloud sync.
 
 READ WITHOUT BORDERS
 Fanficly is completely private. You can use the app to browse, search, and read without ever logging in. Your library, reading history, and bookmarks are stored locally on your device and synced securely via iCloud. No tracking, no ads, and no analytical servers.
@@ -7,25 +7,25 @@ SEARCH THAT FINDS IT
 Type what you're after — a fandom, ship, trope, title, or author. As you type, tap suggestions straight from AO3's tag list to filter by the exact tag, then narrow by rating, length, or completion. Recent and saved searches are one tap away.
 
 SEAMLESS IMPORT & DRAG-AND-DROP
-Queue and import AO3 links directly from Safari using the system share sheet, or drag and drop EPUB files directly into the app. Export your library or individual works back to EPUB, PDF, or HTML anytime.
+Queue and import AO3 links from Safari using the system share sheet, or drag and drop EPUB files directly into the app. Export your library or individual works back to EPUB, PDF, or HTML anytime.
 
 A READER CUSTOMIZED FOR EVERY DEVICE
 Adjust fonts, font size, line spacing, paragraph spacing, character spacing, bold text, and margins. Fanficly remembers your settings per device, so your iPhone opens your compact layout while your MacBook uses your wide desktop preset. Read in continuous scroll, swipe by chapter, or horizontal page-by-page. Your place is saved down to the exact paragraph — and the Home Screen widget shows your last-read story with its progress, so you can jump straight back in on any device.
 
 LISTEN ON THE GO
-Tap the headphones icon to have any chapter read aloud. Fanficly uses your device's own voices, so you can listen in the background, from the lock screen, or using your own cloned Personal Voice. Zero data usage, 100% free.
+Tap the headphones icon to have any chapter read aloud. Fanficly uses your device's own voices, so you can listen in the background, from the lock screen, or using your own cloned Personal Voice.
 
 ACCESSIBLE BY DESIGN
 Built to be read with VoiceOver as comfortably as with your eyes: labeled controls everywhere, page turns and chapter jumps as VoiceOver actions, and a fully accessible narration player and widgets.
 
 YOUR LIBRARY, YOUR WAY
-Create custom folders, pin important stories, and star your favorites. Follow works to be notified when new chapters drop — tap the alert to jump straight in — no account needed. A progress bar on every started story shows exactly how far you've read.
+Create custom folders, pin important stories, and star your favorites. Follow works to be notified when new chapters drop — tap the alert to jump straight in — no account needed. A progress bar on every started story shows how far you've read.
 
 DISCOVER & CONNECT
-See what's trending in the Popular tab — the most-loved fandoms, ships, and characters. Follow your favorite authors and be notified when they post something new, no account required. Log in to open your AO3 bookmarks in their own tab, and read or post chapter comments in the app.
+See what's trending in the Popular tab — the most-loved fandoms, ships, and characters. Follow your favorite authors and be notified when they post something new, no account required. Log in to open your AO3 bookmarks and read or post chapter comments in the app.
 
 MAKE IT YOURS
-Every reading feature is free. Fanficly Cloud+, Fanficly Cloud's paid plan, adds unlimited AI assistant edits, deeper stats, a yearly recap and app colors. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Every reading feature is free, with no ads. Fanficly Cloud+, an optional auto-renewing subscription, adds app colors and icons, unlimited AI assistant edits, deeper stats and a yearly recap. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 FEATURES
 • Unofficial reader for Archive of Our Own (AO3) — native on iPhone, iPad, and Mac

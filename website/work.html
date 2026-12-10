@@ -33,7 +33,7 @@
   <main class="shared">
     <img src="/assets/icon.png" alt="" width="88" height="88">
     <h1>A story shared from <em>Fanficly</em></h1>
-    <p id="about">Read it on Archive of Our Own, or in Fanficly, the free, ad-free AO3 reader for iPhone, iPad, Mac and Windows.</p>
+    <p id="about">Read it on Archive of Our Own, or in Fanficly, the ad-free AO3 reader for iPhone, iPad, Mac and Windows.</p>
     <div class="links">
       <a class="primary" id="ao3" href="https://archiveofourown.org/">Read on AO3</a>
       <a href="/">Get Fanficly</a>
@@ -45,7 +45,7 @@
       var match = location.pathname.match(/^\/works\/0*([1-9]\d*)\/?$/i);
       if (!match) {
         document.getElementById("about").textContent =
-          "This link doesn't point to a story. Fanficly is a free, ad-free AO3 reader for iPhone, iPad, Mac and Windows.";
+          "This link doesn't point to a story. Fanficly is an ad-free AO3 reader for iPhone, iPad, Mac and Windows.";
         return;
       }
       document.getElementById("ao3").href = "https://archiveofourown.org/works/" + match[1];
