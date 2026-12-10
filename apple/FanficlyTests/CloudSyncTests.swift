@@ -317,6 +317,11 @@ final class CloudSyncTests: XCTestCase {
     private func makeSync(_ server: FakeServer) -> CloudSync {
         let url = FileManager.default.temporaryDirectory.appending(path: "cloud-\(UUID().uuidString)/state.json")
         addTeardownBlock { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        // A deletion taken from the server (or made here) records a marker in the
+        // real defaults; put them back so later backup tests don't drop that work.
+        let key = iCloudSyncManager.deletionsKey
+        let markers = UserDefaults.standard.object(forKey: key)
+        addTeardownBlock { UserDefaults.standard.set(markers, forKey: key) }
         return CloudSync(enabled: true, service: server, tokenStore: MemoryTokens(), stateURL: url)
     }
 
