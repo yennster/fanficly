@@ -267,7 +267,9 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             var focused = s.Automation.FocusedElement();
             var focus = focused is null ? "nothing" : $"{focused.Properties.AutomationId.ValueOrDefault} \"{focused.Properties.Name.ValueOrDefault}\"";
             s.GoBack();
-            Assert.True(s.WaitForHeader("Settings"), $"Alt+Left left \"{s.HeaderTitle}\" up (focus on {focus}).");
+            var back = s.WaitForHeader("Settings");
+            if (!back) s.Snap(folder, "7-locked-back-failed");
+            Assert.True(back, $"Alt+Left left \"{s.HeaderTitle}\" up (focus on {focus}).");
             s.Settle(800);
             Assert.DoesNotContain(", Red", s.ById("settings.colorTheme")?.Name ?? "");
             Assert.False(HasRed(s.ById("settings.showReadingProgress")), "A color only tried stayed after leaving the screen.");
