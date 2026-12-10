@@ -26,6 +26,12 @@ dry-runs the deploy.
 - `_headers`: response headers (cache, security, the association file's type).
 - `.assetsignore`: files here that must not be served (README, configs).
 
+Analytics is the Cloudflare Web Analytics beacon in each page's `<head>`
+(a manual snippet; the generated pages get it from `website-docs.py`). Keep
+the zone's automatic RUM injection off, and `work.html` free of analytics:
+`_headers` sends it with `no-transform`, which stops any injection. Keep Bot
+Fight Mode off too: it sets cookies, and the privacy policy says the site sets none.
+
 `www.fanficly.app` redirects to `fanficly.app` with a Redirect Rule on the
 Cloudflare zone (`_redirects` can't match a host). The old
 `fanficly.jennyspeelman.dev` redirects from the Vercel project.

@@ -84,7 +84,7 @@ AO3 itself requires users to be 13 or older. Fanficly's App Store age rating is 
 
 ## The fanficly.app website
 
-This section is about the website, not the app. The fanficly.app website is hosted on Cloudflare and uses Cloudflare Web Analytics to count page views. It sets no cookies, stores nothing in your browser, and does not identify you, fingerprint you or follow you to other sites. For each page view Cloudflare records the time, the page's address, the referring site, your country (worked out from your IP address, which Cloudflare discards rather than stores), your browser, operating system and device type, and how quickly the page loaded. The app never loads the website's analytics; a link in the app that opens a fanficly.app page in your browser, such as this policy, counts as a page view like any other visit.
+This section is about the website, not the app. The fanficly.app website is hosted on Cloudflare, which, like any web host, receives your IP address and browser details with each request in order to serve the page. The site uses Cloudflare Web Analytics to count page views. It sets no cookies, stores nothing in your browser, and does not identify you, fingerprint you or follow you to other sites. For each page view Cloudflare records the time, the page's address, the referring page, your country (worked out from your IP address, which Cloudflare discards rather than stores), your browser, operating system and device type, and how the page performed (load timings, Core Web Vitals and the browser's memory use). The app never loads the website's analytics; a link in the app that opens a fanficly.app page in your browser, such as this policy, counts as a page view like any other visit.
 
 ## Changes
 

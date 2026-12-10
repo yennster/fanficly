@@ -18,10 +18,10 @@ name: CI
 on:
   push:
     branches: [main]
-    paths: ['apple/**', 'changelog/**', '.github/workflows/ci.yml', 'website/vercel.json', 'website/.well-known/**']
+    paths: ['apple/**', 'changelog/**', '.github/workflows/ci.yml', 'website/vercel.json', 'website/_headers', 'website/.well-known/**']
   pull_request:
     branches: [main]
-    paths: ['apple/**', 'changelog/**', '.github/workflows/ci.yml', 'website/vercel.json', 'website/.well-known/**']
+    paths: ['apple/**', 'changelog/**', '.github/workflows/ci.yml', 'website/vercel.json', 'website/_headers', 'website/.well-known/**']
   workflow_dispatch:
 
 permissions:
