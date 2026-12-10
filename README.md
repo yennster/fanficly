@@ -1,6 +1,6 @@
 # Fanficly: an AO3 reader app for iPhone, iPhone Duo, iPad, Mac and Windows
 
-Fanficly is an ad-free app for reading fanfiction from [Archive of Our Own (AO3)](https://archiveofourown.org) on iPhone, iPhone Duo, iPad, Mac and Windows. It's free to download and read, with an optional paid plan, Fanficly Cloud+, for extras. Its source code is public. There are no Fanficly servers or accounts, no ads and no analytics: everything runs on your device and talks directly to AO3.
+Fanficly is an ad-free app for reading fanfiction from [Archive of Our Own (AO3)](https://archiveofourown.org) on iPhone, iPhone Duo, iPad, Mac and Windows. It's free to download and read, with an optional paid plan, Fanficly Cloud+, for extras. Its source code is public. It needs no account, and it has no ads and no analytics: reading runs on your device and talks directly to AO3.
 
 <a href="https://apps.apple.com/app/id6775897153"><img src="website/assets/badges/app-store.svg" alt="Download on the App Store" height="50"></a> <a href="https://apps.microsoft.com/detail/9PH24K7ZCZTX"><img src="website/assets/badges/microsoft-store.svg" alt="Get it from Microsoft" height="50"></a>
 
