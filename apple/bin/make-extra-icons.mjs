@@ -180,27 +180,30 @@ const ICONS = [
     name: "CherryBlossom",
     bg: ["#FFEAF1", "#F9C3D6"],
     darkBg: ["#3A2238", "#1F1222"],
-    // One branch reaching across the top from the right, its blossoms
-    // spaced along it, and loose petals drifting down past the book.
+    // One branch sweeping across the top, blossoms of different sizes
+    // along it, and petals drifting down past the book.
     art: () => `
       <g fill="none" stroke="#8B5A4A" stroke-linecap="round">
-        <path d="M1040,120 C880,110 760,170 620,200 C470,232 330,200 150,250" stroke-width="28"/>
-        <path d="M820,140 C800,90 780,60 750,30" stroke-width="14"/>
-        <path d="M520,215 C500,170 470,130 430,100" stroke-width="12"/>
-        <path d="M330,215 C320,270 300,300 290,330" stroke-width="12"/>
+        <path d="M-20,110 C150,140 260,230 420,250 C560,268 660,250 780,205 C880,168 960,170 1040,150" stroke-width="28"/>
+        <path d="M300,200 C320,150 360,110 400,80" stroke-width="13"/>
+        <path d="M640,252 C660,200 700,150 740,120" stroke-width="12"/>
+        <path d="M520,262 C530,300 520,330 505,360" stroke-width="11"/>
       </g>
-      ${book({ cy: 640, scale: 0.98, line: "#E5799F" })}
-      ${sakura(880, 230, 120, { rot: -8 })}
-      ${sakura(620, 195, 112, { rot: 24 })}
-      ${sakura(380, 200, 100, { rot: -16 })}
-      ${sakura(160, 255, 86, { rot: 10 })}
-      ${sakura(750, 60, 64, { rot: 40 })}
-      ${sakura(440, 85, 56, { rot: 5 })}
-      ${petal(80, 470, 44, -40, "#FFD6E3")}
-      ${petal(950, 470, 46, 35)}
-      ${petal(130, 900, 48, 60)}
-      ${petal(512, 945, 40, -15, "#FFD6E3")}
-      ${petal(900, 920, 46, 15)}`,
+      ${book({ cy: 650, scale: 0.98, line: "#E5799F" })}
+      ${sakura(120, 150, 118, { rot: 10 })}
+      ${sakura(380, 235, 132, { rot: -14 })}
+      ${sakura(870, 185, 122, { rot: 22 })}
+      ${sakura(640, 255, 92, { rot: 36 })}
+      ${sakura(405, 85, 62, { rot: 5 })}
+      ${sakura(745, 110, 58, { rot: -25 })}
+      ${sakura(500, 370, 50, { rot: 15 })}
+      ${petal(190, 400, 42, -30, "#FF9EBB")}
+      ${petal(900, 410, 46, 35, "#FF9EBB")}
+      ${petal(70, 660, 40, 50, "#FFB8CC")}
+      ${petal(955, 700, 44, -20, "#FFB8CC")}
+      ${petal(150, 915, 46, 60, "#FF9EBB")}
+      ${petal(520, 960, 38, -15, "#FFB8CC")}
+      ${petal(870, 935, 44, 15, "#FF9EBB")}`,
   },
   {
     name: "Flowers",
