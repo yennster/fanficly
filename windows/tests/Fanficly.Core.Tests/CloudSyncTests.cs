@@ -76,6 +76,22 @@ public sealed class CloudSyncTests : IDisposable
     }
 
     [Fact]
+    public async Task Loopback_WaitsPastAnotherSignInsCallback_AndSaysWhenItFailed()
+    {
+        using var loopback = new CloudLoopback();
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var wait = loopback.WaitForCallbackAsync("mine", cts.Token);
+        using var http = new HttpClient();
+        var stray = await http.GetAsync($"{loopback.RedirectUri}?code=xyz&state=other", cts.Token);
+        Assert.Equal(400, (int)stray.StatusCode);
+        Assert.False(wait.IsCompleted);
+        var denied = await http.GetAsync($"{loopback.RedirectUri}?error=access_denied&state=mine", cts.Token);
+        Assert.Contains("not signed in", await denied.Content.ReadAsStringAsync(cts.Token));
+        var callback = await wait;
+        Assert.Equal("?error=access_denied&state=mine", callback.Query);
+    }
+
+    [Fact]
     public void Tokens_RoundTrip()
     {
         var tokens = new CloudTokens("a", "r", At(1_900_000_000));
@@ -208,6 +224,13 @@ public sealed class CloudSyncTests : IDisposable
     }
 
     [Fact]
+    public void Response_DropsIdsThisAppCantHold()
+    {
+        var r = CloudJson.Response("""{"cursor":"c","more":false,"works":[],"deleted":[{"ao3Id":1099511627776,"deletedAt":"2026-01-01T00:00:00Z"},{"ao3Id":7,"deletedAt":"2026-01-01T00:00:00Z"}],"positions":[],"stats":[]}"""u8);
+        Assert.Equal(7, Assert.Single(r.Deleted).Ao3Id);
+    }
+
+    [Fact]
     public void Comparable_IgnoresStampsAndTidiesSummaries()
     {
         var a = Wire(1);
@@ -244,35 +267,14 @@ public sealed class CloudSyncTests : IDisposable
         server.Folders = [];
         server.Note = "from the web";
 
-        var taken = CloudMerge.Work(local, server, known: true, CloudChanged.None);
+        var taken = CloudMerge.Work(local, server, CloudChanged.None);
         Assert.False(taken.Starred);
         Assert.Empty(taken.Folders);
         Assert.Equal("from the web", taken.Note);
 
-        var kept = CloudMerge.Work(local, server, known: true, CloudChanged.Star);
+        var kept = CloudMerge.Work(local, server, CloudChanged.Star);
         Assert.True(kept.Starred);
         Assert.Empty(kept.Folders);
-    }
-
-    [Fact]
-    public void Merge_FirstTime_JoinsBothCopies()
-    {
-        var local = Wire(1);
-        local.Starred = true;
-        local.Folders = ["A"];
-        local.Note = "mine";
-        local.NotesAt = At(2_000);
-        var server = Wire(1);
-        server.Pinned = true;
-        server.Folders = ["B"];
-        server.Note = "older";
-        server.NotesAt = At(1_000);
-
-        var m = CloudMerge.Work(local, server, known: false, CloudChanged.All);
-        Assert.True(m.Starred);
-        Assert.True(m.Pinned);
-        Assert.Equal(["A", "B"], m.Folders);
-        Assert.Equal("mine", m.Note);
     }
 
     [Fact]
@@ -290,14 +292,14 @@ public sealed class CloudSyncTests : IDisposable
         server.Summary = "Same  text";
         server.SavedAt = At(1_600_000_000);
 
-        var m = CloudMerge.Work(local, server, known: true, CloudChanged.None);
+        var m = CloudMerge.Work(local, server, CloudChanged.None);
         Assert.Equal("New title", m.Title);
         Assert.Equal(4, m.ChaptersWritten);
         Assert.Equal("Same text", m.Summary);
         Assert.Equal(4, m.LastReadChapter);
         Assert.Equal(local.SavedAt, m.SavedAt);
 
-        var back = CloudMerge.Work(m, local, known: true, CloudChanged.None);
+        var back = CloudMerge.Work(m, local, CloudChanged.None);
         Assert.Equal("New title", back.Title);
     }
 
@@ -509,26 +511,84 @@ public sealed class CloudSyncTests : IDisposable
     }
 
     [Fact]
-    public async Task Sync_FirstTimeJoinsAndSendsBackWhatTheServerLacked()
+    public async Task Sync_FirstTime_TakesTheServersJoin_KeepingRemovalsMadeElsewhere()
     {
+        // An assistant un-starred work 1 and took it out of a folder after this
+        // PC last saw it; the PC, signing in for the first time, still has both.
         using var store = LibraryStore.OpenInMemory();
         var local = Saved(store, 1);
         local.IsStarred = true;
+        var folder = new CustomFolder("Old");
+        store.Insert(folder);
+        local.Folders.Add(folder);
         store.Save();
         var server = new FakeServer();
         var sync = MakeSync(store, server);
         server.Answer = req =>
         {
-            if (req.Works.FirstOrDefault() is { StarredAt: not null }) return new CloudSyncResponse { Cursor = "c" };
-            var copy = Wire(1);
-            copy.StarredAt = At(1_700_000_000);
-            return new CloudSyncResponse { Cursor = "c", Works = [copy] };
+            var joined = Wire(1);
+            (joined.Rating, joined.Language) = ("Not Rated", "en"); // as this PC holds them
+            joined.Starred = false;
+            joined.StarredAt = At(1_750_000_000);
+            joined.FoldersAt = At(1_750_000_000);
+            return new CloudSyncResponse { Cursor = "c", Works = [joined] };
         };
         await sync.SyncNowAsync();
-        Assert.True(local.IsStarred);
+        Assert.Null(server.Requests[0].Works[0].StarredAt);
+        Assert.False(local.IsStarred);
+        Assert.Empty(local.Folders);
+        // Agreed: nothing goes back, so the removal stays everywhere.
+        server.Answer = _ => new CloudSyncResponse { Cursor = "d" };
+        await sync.SyncNowAsync();
+        Assert.Empty(server.Requests[^1].Works);
+    }
+
+    [Fact]
+    public async Task Sync_DeletionFromElsewhere_IsMarkedForTheSyncFolderToo()
+    {
+        using var store = LibraryStore.OpenInMemory();
+        Saved(store, 4);
+        store.Save();
+        var server = new FakeServer();
+        var sync = MakeSync(store, server);
+        await sync.SyncNowAsync();
+        server.Answer = _ => new CloudSyncResponse { Cursor = "d", Deleted = [new CloudDeletion(4, At(1_750_000_000))] };
+        await sync.SyncNowAsync();
+        Assert.Empty(store.Works);
+        Assert.Contains(SyncDeletions.Local(KeyValueStores.Default), d => d.Key == "4" && d.DeletedAt == At(1_750_000_000));
+    }
+
+    [Fact]
+    public async Task Sync_AfterSigningOutAndBackIn_RunsForTheNewAccount()
+    {
+        using var store = LibraryStore.OpenInMemory();
+        Saved(store, 1);
+        store.Save();
+        var gate = new TaskCompletionSource();
+        var server = new FakeServer();
+        var sync = MakeSync(store, server);
+        server.Answer = _ =>
+        {
+            gate.Task.Wait(TimeSpan.FromSeconds(10));
+            return new CloudSyncResponse { Cursor = "c", Works = [Wire(1)], HasPass = true, PassToken = "old" };
+        };
+        string? pass = "unset";
+        sync.PassReceived = t => pass = t;
+        var first = sync.SyncNowAsync();
+        while (server.Requests.Count == 0) await Task.Delay(10);
+        sync.SignOut();
+        gate.SetResult();
+        await first;
+        // The old account's answer never lands after the sign-out.
+        Assert.Null(pass);
+        Assert.Null(sync.PassToken);
+        Assert.False(File.Exists(Path.Combine(_dir, "state.json")));
+
+        server.Answer = _ => new CloudSyncResponse { Cursor = "n" };
+        await sync.SignInAsync(_ => Task.FromResult<(CloudSignInRequest, Uri)?>((new CloudSignInRequest("http://127.0.0.1:1/oauth/callback", state: "s"), new Uri("http://127.0.0.1:1/oauth/callback?code=c&state=s"))));
+        Assert.True(sync.IsSignedIn);
         Assert.Equal(2, server.Requests.Count);
-        Assert.True(server.Requests[1].Works[0].Starred);
-        Assert.NotNull(server.Requests[1].Works[0].StarredAt);
+        Assert.Null(sync.LastError);
     }
 
     [Fact]

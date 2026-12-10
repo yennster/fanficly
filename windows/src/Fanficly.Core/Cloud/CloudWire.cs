@@ -387,16 +387,17 @@ public static class CloudMerge
 
     /// <summary>The PC's work after taking the server's copy in (Swift:
     /// <c>CloudMerge.work</c>).
-    /// <para><paramref name="known"/>: the PC had synced this work before.
-    /// Then each stamped part (notes, star, pin and follow, folders) is the
-    /// server's, which already holds this PC's last edit, unless the PC
-    /// changed it while the request was out (<paramref name="changed"/>). The
-    /// first time, the two copies are joined the way the sync folder's backup
-    /// joins two devices (newest note, star and flags OR'd, folders unioned),
-    /// and whatever the server lacks goes back to it on the next request.</para>
+    /// <para>The server's copy already holds this PC's last edit, or, for a
+    /// work it hadn't seen, the server's own join of the two copies (its
+    /// stamped parts win, unstamped ones are combined). So each stamped part
+    /// (notes, star, pin and follow, folders) is the server's, unless the PC
+    /// changed it while the request was out (<paramref name="changed"/>): that
+    /// edit is kept for the next request. Joining here instead, like the sync
+    /// folder's backup, would send the join back stamped as a new edit and
+    /// undo a removal made elsewhere.</para>
     /// <para>AO3 details come from the fresher copy, the reading place from
-    /// the one read last, and the saved date is the later one, either way.</para></summary>
-    public static CloudWork Work(CloudWork local, CloudWork server, bool known, CloudChanged changed)
+    /// the one read last, and the saved date is the later one.</para></summary>
+    public static CloudWork Work(CloudWork local, CloudWork server, CloudChanged changed)
     {
         var s = server.Sanitized();
         var o = local.Clone();
@@ -435,24 +436,10 @@ public static class CloudMerge
             o.Progress = s.Progress;
         }
 
-        if (known)
-        {
-            if (!changed.HasFlag(CloudChanged.Notes)) (o.Note, o.PersonalTags, o.NotesAt) = (s.Note, s.PersonalTags, s.NotesAt);
-            if (!changed.HasFlag(CloudChanged.Star)) o.Starred = s.Starred;
-            if (!changed.HasFlag(CloudChanged.Flags)) (o.Pinned, o.Following) = (s.Pinned, s.Following);
-            if (!changed.HasFlag(CloudChanged.Folders)) o.Folders = s.Folders;
-        }
-        else
-        {
-            var notes = LibrarySyncManager.MergedNotes(
-                new WorkNotes(local.Note, local.PersonalTags, local.NotesAt),
-                new WorkNotes(s.Note, s.PersonalTags, s.NotesAt));
-            (o.Note, o.PersonalTags, o.NotesAt) = (notes.Note, [.. notes.PersonalTags], notes.UpdatedAt);
-            o.Starred = local.Starred || s.Starred;
-            o.Pinned = local.Pinned || s.Pinned;
-            o.Following = local.Following || s.Following;
-            o.Folders = [.. local.Folders, .. s.Folders.Where(f => !local.Folders.Contains(f))];
-        }
+        if (!changed.HasFlag(CloudChanged.Notes)) (o.Note, o.PersonalTags, o.NotesAt) = (s.Note, s.PersonalTags, s.NotesAt);
+        if (!changed.HasFlag(CloudChanged.Star)) o.Starred = s.Starred;
+        if (!changed.HasFlag(CloudChanged.Flags)) (o.Pinned, o.Following) = (s.Pinned, s.Following);
+        if (!changed.HasFlag(CloudChanged.Folders)) o.Folders = s.Folders;
         return o;
     }
 
@@ -666,7 +653,7 @@ public static class CloudJson
             };
             foreach (var e in Array(root, "works")) if (ReadWork(e) is { } w) r.Works.Add(w);
             foreach (var e in Array(root, "deleted"))
-                if (GetInt(e, "ao3Id") is { } id && ParseDate(GetString(e, "deletedAt")) is { } at)
+                if (GetId(e) is { } id && ParseDate(GetString(e, "deletedAt")) is { } at)
                     r.Deleted.Add(new CloudDeletion(id, at));
             foreach (var e in Array(root, "positions")) if (ReadPosition(e) is { } p) r.Positions.Add(p);
             foreach (var e in Array(root, "stats")) if (ReadStat(e) is { } s) r.Stats.Add(s);
@@ -701,6 +688,11 @@ public static class CloudJson
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d)
             && double.IsFinite(d) ? (int)Math.Clamp(Math.Floor(d), int.MinValue, int.MaxValue) : null;
 
+    /// <summary>A work id: a whole number from 1 that fits this app's ids;
+    /// anything else drops the record rather than pointing it at another work.</summary>
+    private static int? GetId(JsonElement e) =>
+        e.TryGetProperty("ao3Id", out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var id) && id > 0 ? id : null;
+
     private static double? GetDouble(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d) && double.IsFinite(d) ? d : null;
 
@@ -711,7 +703,7 @@ public static class CloudJson
 
     private static CloudWork? ReadWork(JsonElement e)
     {
-        if (GetInt(e, "ao3Id") is not { } id || ParseDate(GetString(e, "savedAt")) is not { } savedAt) return null;
+        if (GetId(e) is not { } id || ParseDate(GetString(e, "savedAt")) is not { } savedAt) return null;
         return new CloudWork
         {
             Ao3Id = id,
@@ -759,14 +751,14 @@ public static class CloudJson
 
     private static CloudPosition? ReadPosition(JsonElement e)
     {
-        if (GetInt(e, "ao3Id") is not { } id || ParseDate(GetString(e, "updatedAt")) is not { } at) return null;
+        if (GetId(e) is not { } id || ParseDate(GetString(e, "updatedAt")) is not { } at) return null;
         return new CloudPosition(id, GetInt(e, "chapterIndex") ?? 0, GetInt(e, "paragraphIndex") ?? 0,
             GetString(e, "title") ?? "", GetString(e, "author") ?? "", at);
     }
 
     private static CloudStat? ReadStat(JsonElement e)
     {
-        if (GetInt(e, "ao3Id") is not { } id
+        if (GetId(e) is not { } id
             || ParseDate(GetString(e, "firstReadAt")) is not { } first
             || ParseDate(GetString(e, "lastReadAt")) is not { } last)
             return null;

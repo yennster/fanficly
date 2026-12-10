@@ -246,6 +246,8 @@ public sealed class CloudSync
     private CancellationTokenSource? _queued;
     private CancellationTokenSource? _signIn;
     private Task? _running;
+    /// <summary>The lifetime token the running loop was started with.</summary>
+    private CancellationToken _runningToken;
     private bool _runAgain;
     private bool _isApplying;
     private Timer? _periodic;
@@ -317,7 +319,14 @@ public sealed class CloudSync
 
     private void SaveState()
     {
-        if (_statePath is null) return;
+        lock (_gate) SaveStateLocked();
+    }
+
+    /// <summary>Writes the state file; call with the gate held, so a sign-out
+    /// that deletes it can't run in between and leave it behind.</summary>
+    private void SaveStateLocked()
+    {
+        if (_statePath is null || _tokens is null) return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_statePath)!);
@@ -409,13 +418,14 @@ public sealed class CloudSync
         {
             _tokens = null;
             _state = new CloudSyncState();
+            if (_statePath is not null)
+            {
+                try { File.Delete(_statePath); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            // Under the gate too: a sync's pass can't land after this one.
+            PassReceived?.Invoke(null);
         }
-        if (_statePath is not null)
-        {
-            try { File.Delete(_statePath); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        }
-        PassReceived?.Invoke(null);
     }
 
     /// <summary>A token that works now, refreshed when it's about to run out.</summary>
@@ -492,18 +502,20 @@ public sealed class CloudSync
     }
 
     /// <summary>Syncs now (Settings → Sync Now, and every trigger above). A
-    /// sync asked for while one runs runs once more after it.</summary>
+    /// sync asked for while one runs runs once more after it. A loop that a
+    /// sign-out cancelled doesn't count: the next account gets its own.</summary>
     public Task SyncNowAsync()
     {
         if (!_enabled || !IsSignedIn) return Task.CompletedTask;
         lock (_gate)
         {
-            if (_running is { } running)
+            if (_running is { } running && !_runningToken.IsCancellationRequested)
             {
                 _runAgain = true;
                 return running;
             }
-            var ct = _lifetime.Token;
+            var ct = _runningToken = _lifetime.Token;
+            _runAgain = false;
             return _running = Task.Run(() => LoopAsync(ct));
         }
     }
@@ -517,14 +529,16 @@ public sealed class CloudSync
             while (true)
             {
                 _lastAttempt = Now();
+                var stop = false;
                 try
                 {
                     await SyncAsync(ct).ConfigureAwait(false);
                     LastError = null;
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                catch (Exception) when (ct.IsCancellationRequested)
                 {
-                    return;
+                    // Signed out meanwhile: nothing to report.
+                    stop = true;
                 }
                 catch (CloudException e) when (e.Kind == CloudErrorKind.SignedOut)
                 {
@@ -532,35 +546,47 @@ public sealed class CloudSync
                     StopPeriodic();
                     ForgetAccount();
                     LastError = e.Message;
-                    return;
+                    stop = true;
                 }
                 catch (CloudException e)
                 {
                     Log?.Invoke("Fanficly Cloud sync failed");
                     LastError = e.Message;
-                    return;
+                    stop = true;
                 }
                 catch (Exception e)
                 {
                     Log?.Invoke($"Fanficly Cloud sync failed: {e}");
                     LastError = "Syncing with Fanficly Cloud didn't finish. The app tries again later.";
-                    return;
+                    stop = true;
                 }
                 lock (_gate)
                 {
-                    if (!_runAgain || !IsSignedIn) return;
+                    // Ending and clearing _running happen together, so a sync
+                    // asked for after this check starts a loop of its own.
+                    if (stop || !_runAgain || !IsSignedIn || ct.IsCancellationRequested)
+                    {
+                        if (_running is not null && _runningToken == ct)
+                        {
+                            _running = null;
+                            _runAgain = false;
+                        }
+                        return;
+                    }
                     _runAgain = false;
                 }
             }
         }
         finally
         {
+            bool idle;
             lock (_gate)
             {
-                _running = null;
-                _runAgain = false;
+                if (_running is not null && _runningToken == ct && _running.IsCompleted)
+                    _running = null;
+                idle = _running is null || _runningToken == ct;
             }
-            IsSyncing = false;
+            if (idle) IsSyncing = false;
             RaiseChanged();
         }
     }
@@ -571,6 +597,7 @@ public sealed class CloudSync
     /// and once more for anything the server's answer left to send back.</summary>
     private async Task SyncAsync(CancellationToken ct)
     {
+        var state = _state;
         for (var round = 0; round < 3; round++)
         {
             var snapshot = await RecordsThread.RunAsync(Records, TakeSnapshot).ConfigureAwait(false);
@@ -589,20 +616,25 @@ public sealed class CloudSync
                 var response = await WithTokenAsync(t => _service.SyncAsync(body, t, ct), ct).ConfigureAwait(false);
                 ct.ThrowIfCancellationRequested();
                 if (!IsSignedIn) return;
-                await RecordsThread.RunAsync(Records, () => Apply(response, body, hashes, known)).ConfigureAwait(false);
-                _state.Cursor = response.Cursor;
-                if (response.Account is { } account)
+                await RecordsThread.RunAsync(Records, () => Apply(response, body, hashes, known, state, ct)).ConfigureAwait(false);
+                lock (_gate)
                 {
-                    _state.Email = account.Email;
-                    _state.Plan = account.Plan;
+                    // Signed out while the answer was applied: it belongs to no one now.
+                    if (!ReferenceEquals(state, _state) || ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+                    state.Cursor = response.Cursor;
+                    if (response.Account is { } account)
+                    {
+                        state.Email = account.Email;
+                        state.Plan = account.Plan;
+                    }
+                    if (response.HasPass)
+                    {
+                        state.PassToken = response.PassToken;
+                        PassReceived?.Invoke(response.PassToken);
+                    }
+                    state.LastSyncedAt = Now();
+                    SaveStateLocked();
                 }
-                if (response.HasPass)
-                {
-                    _state.PassToken = response.PassToken;
-                    PassReceived?.Invoke(response.PassToken);
-                }
-                _state.LastSyncedAt = Now();
-                SaveState();
                 RaiseChanged();
                 more = response.More;
                 pages++;
@@ -781,8 +813,11 @@ public sealed class CloudSync
     // MARK: Taking the server's answer in
 
     private void Apply(CloudSyncResponse response, CloudSyncRequest sent, CloudSnapshot.Digests snapshot,
-                       Dictionary<int, CloudWorkHashes> known)
+                       Dictionary<int, CloudWorkHashes> known, CloudSyncState state, CancellationToken ct)
     {
+        // On the records thread, like SignOut: either this runs for the account
+        // that asked, or not at all.
+        if (!ReferenceEquals(state, _state) || ct.IsCancellationRequested) return;
         _isApplying = true;
         try
         {
@@ -804,6 +839,7 @@ public sealed class CloudSync
         var deletions = WorkDeletions();
         var changedWorks = new List<Work>();
         var returned = response.Works.Select(w => w.Ao3Id).ToHashSet();
+        var sentIds = sent.Works.Select(w => w.Ao3Id).ToHashSet();
         var removed = response.Deleted.Select(d => d.Ao3Id).ToHashSet();
         var dirty = false;
 
@@ -813,10 +849,16 @@ public sealed class CloudSync
             var id = server.Ao3Id;
             if (works.TryGetValue(id, out var work))
             {
+                // Never synced and not in this request: it goes out unstamped
+                // later in this sync, the server joins the two copies and its
+                // answer is taken in then. Joining here would stamp the join as
+                // this PC's edit and undo a removal made elsewhere.
+                var joined = known.ContainsKey(id) || sentIds.Contains(id);
+                if (!joined) continue;
                 var device = Wire(work);
                 var changed = snapshot.Works.TryGetValue(id, out var before)
                     ? CloudMerge.Changed(before, CloudHash.Work(device)) : CloudChanged.All;
-                var merged = CloudMerge.Work(device, server, known.ContainsKey(id), changed);
+                var merged = CloudMerge.Work(device, server, changed);
                 if (!merged.SameAs(device))
                 {
                     Write(merged, work, folders);
@@ -851,6 +893,9 @@ public sealed class CloudSync
             // Saved again here since: it stays, and goes back to the server.
             if (CloudLimits.Second(work.SavedAt) <= CloudLimits.Second(deletion.DeletedAt))
             {
+                // Marked like a delete made here, so the sync folder's backup
+                // carries it too instead of bringing the work back.
+                SyncDeletions.Record(_settings, DeletionKind.Work, id, deletion.DeletedAt);
                 WorkPersistence.RemoveWork(work, _store);
                 works.Remove(id);
                 changedWorks.Remove(work);

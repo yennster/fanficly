@@ -231,6 +231,11 @@ struct CloudHTTP: Sendable {
             return (data, http)
         } catch let error as CloudError {
             throw error
+        } catch let error as URLError where error.code == .cancelled {
+            // Signed out (or the app gave up) while it was out: not a connection problem.
+            throw CancellationError()
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             throw CloudError.server(String(localized: "Couldn't reach Fanficly Cloud. Check your connection; the app syncs again when it's back."))
         }

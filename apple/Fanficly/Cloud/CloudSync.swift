@@ -200,6 +200,8 @@ final class CloudSync {
     @ObservationIgnored private var periodic: Task<Void, Never>?
     @ObservationIgnored private var running: Task<Void, Never>?
     @ObservationIgnored private var runAgain = false
+    /// Which loop `running` is, so a loop a sign-out cancelled leaves the next one alone.
+    @ObservationIgnored private var runningID = 0
     /// True while the sync writes the server's changes into the library, so
     /// the backup those changes queue doesn't start another sync.
     @ObservationIgnored private var isApplying = false
@@ -281,6 +283,7 @@ final class CloudSync {
             lastError = (error as? CloudError)?.errorDescription ?? error.localizedDescription
             return
         }
+        startPeriodic(context: context)
         await syncNow(context: context)
     }
 
@@ -346,6 +349,11 @@ final class CloudSync {
     func becameActive(context: ModelContext) {
         guard enabled, isSignedIn else { return }
         Task { await syncNow(context: context) }
+        startPeriodic(context: context)
+    }
+
+    /// Every ten minutes while the app is in front.
+    private func startPeriodic(context: ModelContext) {
         guard periodic == nil else { return }
         periodic = Task { [weak self] in
             while !Task.isCancelled {
@@ -368,28 +376,41 @@ final class CloudSync {
     }
 
     /// Syncs now (Settings → Sync Now, and every trigger above). A sync
-    /// asked for while one runs runs once more after it.
+    /// asked for while one runs runs once more after it. A loop that a
+    /// sign-out cancelled doesn't count: the next account gets its own.
     func syncNow(context: ModelContext) async {
         guard enabled, isSignedIn else { return }
-        if let running {
+        if let running, !running.isCancelled {
             runAgain = true
             await running.value
             return
         }
-        let task = Task { await self.loop(context: context) }
+        runningID += 1
+        let id = runningID
+        runAgain = false
+        let task = Task { await self.loop(context: context, id: id) }
         running = task
         await task.value
-        running = nil
     }
 
-    private func loop(context: ModelContext) async {
+    private func loop(context: ModelContext, id: Int) async {
         isSyncing = true
-        defer { isSyncing = false }
+        // Clears `running` in the same main-actor turn as the last `runAgain`
+        // check, so a sync asked for after it starts a loop of its own.
+        defer {
+            if runningID == id {
+                running = nil
+                isSyncing = false
+            }
+        }
         repeat {
             runAgain = false
             do {
                 try await sync(context: context)
                 lastError = nil
+            } catch where Task.isCancelled || !isSignedIn {
+                // Signed out meanwhile: nothing to report.
+                return
             } catch is CancellationError {
                 return
             } catch CloudError.signedOut {
@@ -402,7 +423,7 @@ final class CloudSync {
                 lastError = (error as? CloudError)?.errorDescription ?? error.localizedDescription
                 return
             }
-        } while runAgain && isSignedIn
+        } while runAgain && isSignedIn && !Task.isCancelled
     }
 
     /// After an App Store purchase: tells Fanficly Cloud the subscription is
@@ -601,14 +622,20 @@ final class CloudSync {
         var changedWorks: [Work] = []
         let returned = Set(response.works.map(\.ao3Id))
         let removed = Set(response.deleted.map(\.ao3Id))
+        let sentIDs = Set(sent.works.map(\.ao3Id))
 
         for server in response.works where Self.syncs(server.ao3Id) {
             let id = server.ao3Id
             if let work = works[id] {
+                // Never synced and not in this request: it goes out unstamped
+                // later in this sync, the server joins the two copies and its
+                // answer is taken in then. Joining here would stamp the join as
+                // this device's edit and undo a removal made elsewhere.
+                guard known[id] != nil || sentIDs.contains(id) else { continue }
                 let device = wire(work)
                 let before = snapshot.works[id]
                 let changed = before.map { CloudMerge.Changed(from: $0, to: CloudHash.work(device)) } ?? .all
-                let merged = CloudMerge.work(local: device, server: server, known: known[id] != nil, changed: changed)
+                let merged = CloudMerge.work(local: device, server: server, changed: changed)
                 if merged != device {
                     write(merged, to: work, folders: &folders, context: context)
                     changedWorks.append(work)
@@ -635,6 +662,9 @@ final class CloudSync {
             guard let work = works[id] else { continue }
             // Saved again here since: it stays, and goes back to the server.
             if CloudLimits.second(work.savedAt) <= CloudLimits.second(deletion.deletedAt) {
+                // Marked like a delete made here, so the iCloud backup carries
+                // it too instead of bringing the work back.
+                iCloudSyncManager.recordDeletion(.work, key: String(id), at: deletion.deletedAt)
                 WorkPersistence.delete(work, in: context)
                 works[id] = nil
                 changedWorks.removeAll { $0.ao3Id == id }

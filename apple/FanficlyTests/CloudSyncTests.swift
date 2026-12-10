@@ -194,34 +194,15 @@ final class CloudSyncTests: XCTestCase {
         server.folders = []
         server.note = "from the web"
 
-        let taken = CloudMerge.work(local: local, server: server, known: true, changed: [])
+        let taken = CloudMerge.work(local: local, server: server, changed: [])
         XCTAssertFalse(taken.starred)
         XCTAssertEqual(taken.folders, [])
         XCTAssertEqual(taken.note, "from the web")
 
         // Starred here again while the request was out: kept for the next sync.
-        let kept = CloudMerge.work(local: local, server: server, known: true, changed: [.star])
+        let kept = CloudMerge.work(local: local, server: server, changed: [.star])
         XCTAssertTrue(kept.starred)
         XCTAssertEqual(kept.folders, [])
-    }
-
-    func test_merge_firstTime_joinsBothCopies() {
-        var local = work(1)
-        local.starred = true
-        local.folders = ["A"]
-        local.note = "mine"
-        local.notesAt = Date(timeIntervalSince1970: 2_000)
-        var server = work(1)
-        server.pinned = true
-        server.folders = ["B"]
-        server.note = "older"
-        server.notesAt = Date(timeIntervalSince1970: 1_000)
-
-        let m = CloudMerge.work(local: local, server: server, known: false, changed: .all)
-        XCTAssertTrue(m.starred)
-        XCTAssertTrue(m.pinned)
-        XCTAssertEqual(m.folders, ["A", "B"])
-        XCTAssertEqual(m.note, "mine", "the newer note")
     }
 
     func test_merge_detailsFromTheFresherCopy_placeFromTheLaterRead() {
@@ -237,7 +218,7 @@ final class CloudSyncTests: XCTestCase {
         server.summary = "Same  text"
         server.savedAt = Date(timeIntervalSince1970: 1_600_000_000)
 
-        let m = CloudMerge.work(local: local, server: server, known: true, changed: [])
+        let m = CloudMerge.work(local: local, server: server, changed: [])
         XCTAssertEqual(m.title, "New title")
         XCTAssertEqual(m.chaptersWritten, 4)
         XCTAssertEqual(m.summary, "Same text", "the same summary keeps the app's own copy")
@@ -245,7 +226,7 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(m.savedAt, local.savedAt, "the later saved date")
 
         // Fresher here: the server's older details don't come back.
-        let back = CloudMerge.work(local: m, server: local, known: true, changed: [])
+        let back = CloudMerge.work(local: m, server: local, changed: [])
         XCTAssertEqual(back.title, "New title")
     }
 
@@ -430,30 +411,35 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertTrue(server.requests.last?.deleted.isEmpty == true, "agreed once the server took it")
     }
 
-    func test_sync_firstTimeJoinsAndSendsBackWhatTheServerLacked() async throws {
+    func test_sync_firstTime_takesTheServersJoin_keepingRemovalsMadeElsewhere() async throws {
+        // An assistant un-starred work 1 and took it out of a folder after this
+        // device last saw it; the device, signing in for the first time, still has both.
         let context = try makeContext()
         let local = savedWork(1, in: context)
         local.isStarred = true
+        let folder = CustomFolder(name: "Old")
+        context.insert(folder)
+        local.folders.append(folder)
         try context.save()
         let server = FakeServer()
         let sync = makeSync(server)
-        // The server already had it, un-starred with a stamp (a spreadsheet import), so its copy wins there.
-        server.answer = { [unowned self] req in
-            var copy = self.work(1, title: "Work 1")
-            copy.author = "someone"
-            copy.starredAt = Date(timeIntervalSince1970: 1_700_000_000)
-            if let sent = req.works.first, sent.starredAt != nil {
-                copy.starred = true
-                copy.starredAt = sent.starredAt
-                return CloudSyncResponse(cursor: "c", more: false, works: [], deleted: [], positions: [], stats: [])
-            }
+        let joined = sync.wire(local)
+        server.answer = { _ in
+            var copy = joined
+            copy.starred = false
+            copy.starredAt = Date(timeIntervalSince1970: 1_750_000_000)
+            copy.folders = []
+            copy.foldersAt = Date(timeIntervalSince1970: 1_750_000_000)
             return CloudSyncResponse(cursor: "c", more: false, works: [copy], deleted: [], positions: [], stats: [])
         }
         await sync.syncNow(context: context)
-        XCTAssertTrue(local.isStarred, "joined, not replaced")
-        XCTAssertEqual(server.requests.count, 2, "the star went back with a stamp in the same sync")
-        XCTAssertEqual(server.requests[1].works.first?.starred, true)
-        XCTAssertNotNil(server.requests[1].works.first?.starredAt)
+        XCTAssertNil(server.requests[0].works.first?.starredAt, "a first send carries no stamps")
+        XCTAssertFalse(local.isStarred, "the server's stamped un-star wins")
+        XCTAssertTrue(local.folders.isEmpty)
+        // Agreed: nothing goes back, so the removal stays everywhere.
+        server.answer = { _ in CloudSyncResponse(cursor: "d", more: false, works: [], deleted: [], positions: [], stats: []) }
+        await sync.syncNow(context: context)
+        XCTAssertTrue(server.requests.last?.works.isEmpty == true)
     }
 
     func test_sync_positionsAndStats() async throws {

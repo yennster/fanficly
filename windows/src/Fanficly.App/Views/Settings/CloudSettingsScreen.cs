@@ -178,7 +178,7 @@ public sealed class CloudSettingsScreen : Screen
             timeout.CancelAfter(BrowserTimeout);
             try
             {
-                var callback = await loopback.WaitForCallbackAsync(timeout.Token);
+                var callback = await loopback.WaitForCallbackAsync(request.State, timeout.Token);
                 // Back from the browser: bring Fanficly forward again.
                 ui?.TryEnqueue(() => MainWindow.Current?.Activate());
                 return (request, callback);

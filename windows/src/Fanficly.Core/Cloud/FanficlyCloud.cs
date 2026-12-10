@@ -177,9 +177,17 @@ public sealed class CloudLoopback : IDisposable
         "<style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5}</style>" +
         "</head><body><h1>You're signed in</h1><p>Go back to Fanficly; you can close this tab.</p></body></html>";
 
+    /// <summary>The page the browser shows when the sign-in didn't finish.</summary>
+    internal const string FailedPage =
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Fanficly</title>" +
+        "<style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5}</style>" +
+        "</head><body><h1>You're not signed in</h1><p>Go back to Fanficly to try again; you can close this tab.</p></body></html>";
+
     /// <summary>Waits for the browser's callback and returns its full URL.
-    /// Other requests (a favicon, say) get a 404 and the wait goes on.</summary>
-    public async Task<Uri> WaitForCallbackAsync(CancellationToken ct)
+    /// Other requests (a favicon, say), and a callback for another sign-in
+    /// (one whose <c>state</c> isn't <paramref name="state"/>), get an error
+    /// page and the wait goes on.</summary>
+    public async Task<Uri> WaitForCallbackAsync(string? state, CancellationToken ct)
     {
         while (true)
         {
@@ -193,7 +201,14 @@ public sealed class CloudLoopback : IDisposable
             if (target is not null && target.StartsWith(FanficlyCloud.CallbackPath, StringComparison.Ordinal)
                 && (target.Length == FanficlyCloud.CallbackPath.Length || target[FanficlyCloud.CallbackPath.Length] == '?'))
             {
-                await RespondAsync(stream, "200 OK", DonePage, ct).ConfigureAwait(false);
+                var query = CloudSignInRequest.ParseQuery(target[FanficlyCloud.CallbackPath.Length..]);
+                if (state is not null && query.GetValueOrDefault("state") != state)
+                {
+                    await RespondAsync(stream, "400 Bad Request", FailedPage, ct).ConfigureAwait(false);
+                    continue;
+                }
+                var signedIn = !query.ContainsKey("error") && query.GetValueOrDefault("code") is { Length: > 0 };
+                await RespondAsync(stream, signedIn ? "200 OK" : "400 Bad Request", signedIn ? DonePage : FailedPage, ct).ConfigureAwait(false);
                 return new Uri($"http://127.0.0.1:{Port}{target}");
             }
             await RespondAsync(stream, "404 Not Found", "", ct).ConfigureAwait(false);
@@ -229,6 +244,8 @@ public sealed class CloudLoopback : IDisposable
         }
         catch (IOException) { }
     }
+
+    public Task<Uri> WaitForCallbackAsync(CancellationToken ct) => WaitForCallbackAsync(null, ct);
 
     public void Dispose() => _listener.Stop();
 }

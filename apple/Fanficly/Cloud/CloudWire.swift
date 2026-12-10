@@ -390,16 +390,17 @@ enum CloudMerge {
 
     /// The device's work after taking the server's copy in.
     ///
-    /// - `known`: the device had synced this work before. Then each stamped
-    ///   part (notes, star, pin and follow, folders) is the server's, which
-    ///   already holds this device's last edit, unless the device changed it
-    ///   while the request was out (`changed`). The first time, the device's
-    ///   and the server's copies are joined the way the iCloud backup joins
-    ///   two devices (newest note, star and flags OR'd, folders unioned), and
-    ///   whatever the server lacks goes back to it on the next request.
-    /// - AO3 details come from the fresher copy, the reading place from the
-    ///   one read last, and the saved date is the later one, either way.
-    static func work(local: CloudWork, server: CloudWork, known: Bool, changed: Changed) -> CloudWork {
+    /// The server's copy already holds this device's last edit, or, for a
+    /// work it hadn't seen, the server's own join of the two copies (its
+    /// stamped parts win, unstamped ones are combined). So each stamped part
+    /// (notes, star, pin and follow, folders) is the server's, unless the
+    /// device changed it while the request was out (`changed`): that edit is
+    /// kept for the next request. Joining here instead, like the iCloud
+    /// backup, would send the join back stamped as a new edit and undo a
+    /// removal made elsewhere.
+    /// AO3 details come from the fresher copy, the reading place from the one
+    /// read last, and the saved date is the later one.
+    static func work(local: CloudWork, server: CloudWork, changed: Changed) -> CloudWork {
         let s = server.sanitized()
         var out = local
         if !fresherDetails(local, than: s) {
@@ -434,22 +435,10 @@ enum CloudMerge {
             out.progress = s.progress
         }
 
-        if known {
-            if !changed.contains(.notes) { (out.note, out.personalTags, out.notesAt) = (s.note, s.personalTags, s.notesAt) }
-            if !changed.contains(.star) { out.starred = s.starred }
-            if !changed.contains(.flags) { (out.pinned, out.following) = (s.pinned, s.following) }
-            if !changed.contains(.folders) { out.folders = s.folders }
-        } else {
-            let notes = iCloudSyncManager.mergedNotes(
-                local: WorkNotes(note: local.note, personalTags: local.personalTags, updatedAt: local.notesAt),
-                other: WorkNotes(note: s.note, personalTags: s.personalTags, updatedAt: s.notesAt)
-            )
-            (out.note, out.personalTags, out.notesAt) = (notes.note, notes.personalTags, notes.updatedAt)
-            out.starred = local.starred || s.starred
-            out.pinned = local.pinned || s.pinned
-            out.following = local.following || s.following
-            out.folders = local.folders + s.folders.filter { !local.folders.contains($0) }
-        }
+        if !changed.contains(.notes) { (out.note, out.personalTags, out.notesAt) = (s.note, s.personalTags, s.notesAt) }
+        if !changed.contains(.star) { out.starred = s.starred }
+        if !changed.contains(.flags) { (out.pinned, out.following) = (s.pinned, s.following) }
+        if !changed.contains(.folders) { out.folders = s.folders }
         return out
     }
 
