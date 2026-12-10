@@ -46,6 +46,11 @@ internal sealed class FilteredWorksScreen : Screen
     /// <summary>The tag this screen is about (a fandom, ship, character or
     /// tag); the title says it, so it has no removable chip.</summary>
     private readonly string? _subject;
+    /// <summary>A first page has loaded, so a failure is a re-filter's.</summary>
+    private bool _hasLoaded;
+    /// <summary>Set when AO3 was too slow to sort the first page by kudos and the
+    /// screen loaded it by date updated instead (#247).</summary>
+    private string? _sortFallbackNotice;
 
     public FilteredWorksScreen(AO3SearchFilters filters, string title, string? subject = null)
     {
@@ -292,7 +297,12 @@ internal sealed class FilteredWorksScreen : Screen
         foreach (var chip in BrowseModels.FilterChips(_filters, _subject))
             flow.Children.Add(Search.SearchChips.RemovableChip(chip, hasSearched: true, () => RemoveChip(chip), "filtered.chip"));
         flow.Margin = new Thickness(0, 8, 0, 8);
-        return flow;
+        if (_sortFallbackNotice is null) return flow;
+        var notice = UI.UI.Secondary(_sortFallbackNotice, Theme.Style.Footnote);
+        notice.TextWrapping = TextWrapping.Wrap;
+        notice.Margin = new Thickness(0, 0, 0, 8);
+        AutomationProperties.SetAutomationId(notice, "filtered.sortFallback");
+        return UI.UI.VStack(0, flow, notice);
     }
 
     private void RemoveChip(ActiveChip chip)
@@ -353,11 +363,30 @@ internal sealed class FilteredWorksScreen : Screen
             _slowNoteVisible = true;
             Render();
         });
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(FirstPageDeadline);
+        _sortFallbackNotice = null;
         try
         {
-            var result = await AppHost.Client.SearchAsync(_filters, 1, deadline.Token);
+            AO3SearchResults result;
+            try
+            {
+                result = await FirstPageAsync(_filters, token);
+            }
+            catch (Exception e) when (!token.IsCancellationRequested && !_hasLoaded
+                                      && SlowSortFallback.Filters(_filters, e) is { } fallback)
+            {
+                // AO3 times out sorting a huge tag (Harry Potter, the MCU) by
+                // kudos, while the same works by date updated load (#247). On the
+                // first load only, so a sort the reader picked in Filters is never
+                // swapped behind their back. The fallback gets its own deadline.
+                AppHost.Log($"Browse: works for {Title} by kudos failed ({e.Message}); trying by date updated");
+                result = await FirstPageAsync(fallback, token);
+                // The chips switch only once it loads, so Try Again after a
+                // failed fallback still asks for kudos first.
+                if (token.IsCancellationRequested) return;
+                _filters = fallback;
+                _sortFallbackNotice = SlowSortFallback.Notice;
+                RefreshHeader();
+            }
             if (token.IsCancellationRequested) return;
             _works.Clear();
             _works.AddRange(result.Works);
@@ -375,7 +404,8 @@ internal sealed class FilteredWorksScreen : Screen
         }
         catch (Exception e)
         {
-            _errorMessage = deadline.IsCancellationRequested
+            _sortFallbackNotice = null;
+            _errorMessage = e is TimeoutException
                 ? "AO3 isn't responding right now. This is on AO3's side; try again in a minute."
                 : e.Message;
             AppHost.Log($"Browse: works for {Title} failed: {e.Message}");
@@ -390,6 +420,22 @@ internal sealed class FilteredWorksScreen : Screen
         if (_errorMessage is null && !token.IsCancellationRequested && _works.Count > 0
             && _list.Items.Count == 0 && _currentPage < _totalPages)
             await LoadMoreAsync();
+    }
+
+    /// <summary>Page 1 of <paramref name="filters"/>, within <see cref="FirstPageDeadline"/>;
+    /// running past it throws <see cref="TimeoutException"/>.</summary>
+    private static async Task<AO3SearchResults> FirstPageAsync(AO3SearchFilters filters, CancellationToken token)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(FirstPageDeadline);
+        try
+        {
+            return await AppHost.Client.SearchAsync(filters, 1, deadline.Token);
+        }
+        catch (OperationCanceledException e) when (!token.IsCancellationRequested && deadline.IsCancellationRequested)
+        {
+            throw new TimeoutException("AO3 didn't answer in time.", e);
+        }
     }
 
     /// <summary>The next page, appended. Pages whose every work is hidden are

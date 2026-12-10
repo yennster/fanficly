@@ -113,3 +113,36 @@ public static class BrowseModels
             ? "AO3 didn't recognise that category. Showing popular fandoms only."
             : $"Couldn't load full list ({error.Message}). Showing popular fandoms only.";
 }
+
+/// <summary>
+/// AO3 can't always sort a very large tag by kudos in time: it answers with its
+/// 503 "Page Responding Too Slowly" page (or the request times out), while the
+/// same works sorted by date updated, as Browse lists them, load. So a first page
+/// sorted by kudos that fails like that loads again by date updated, and the
+/// screen says so (Swift's <c>SlowSortFallback</c>, #247).
+/// </summary>
+public static class SlowSortFallback
+{
+    public const string Notice = "AO3 was too slow to sort these by kudos, so they're sorted by date updated.";
+
+    /// <summary>The filters to try instead, or null when the failure or the sort
+    /// isn't one a date sort would get past.</summary>
+    public static AO3SearchFilters? Filters(AO3SearchFilters filters, Exception error)
+    {
+        if (filters.SortColumn != SortColumn.KudosCount || !IsSlowAnswer(error)) return null;
+        var fallback = filters.Clone();
+        fallback.SortColumn = SortColumn.RevisedAt;
+        fallback.SortDirection = SortDirection.Desc;
+        return fallback;
+    }
+
+    /// <summary>AO3 or Cloudflare gave up on the request (a 5xx), or it timed out.
+    /// Not a rate limit, a sign-in or a block: another request can't help.</summary>
+    public static bool IsSlowAnswer(Exception error) => error switch
+    {
+        AO3Exception { Kind: AO3ErrorKind.Http, Status: >= 500 and <= 599 } => true,
+        AO3Exception { Kind: AO3ErrorKind.Network } => true,
+        TimeoutException => true,
+        _ => false,
+    };
+}
