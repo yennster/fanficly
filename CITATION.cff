@@ -9,9 +9,11 @@ abstract: >-
   offline, remembers your place to the paragraph, reads stories aloud with
   on-device voices, and turns pages from a keyboard or a Bluetooth page
   turner. It needs no account and has no ads and no analytics. An
-  optional Fanficly Cloud account syncs the library across devices, the
-  web and AI assistants, and an optional subscription unlocks extra app
-  colors and icons. It is not affiliated with AO3 or the Organization for
+  optional Fanficly Cloud account syncs the library, notes, reading
+  progress and reading time across devices, the web and AI assistants.
+  Fanficly Cloud+, the optional paid plan of Fanficly Cloud, adds
+  unlimited AI assistant edits, deeper stats, a yearly recap and every
+  app color and icon. It is not affiliated with AO3 or the Organization for
   Transformative Works.
 authors:
   - given-names: Jenny

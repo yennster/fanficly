@@ -134,7 +134,7 @@ public sealed class ColorThemeScreen : Screen
         {
             return UI.UI.Section("Fanficly Cloud+",
             [
-                SettingsKit.Note("Fanficly Cloud+ is on. Thank you for supporting Fanficly!", "heart.fill"),
+                SettingsKit.Note("Fanficly Cloud+ is on.", "checkmark.circle.fill"),
                 SettingsKit.ToggleRow("Cloud+ badge on shared stats",
                     CloudPlusUnlock.ShowsBadge(KeyValueStores.Default, unlocked: true),
                     on => KeyValueStores.Default.SetBool(CloudPlusUnlock.BadgeKey, on),
@@ -151,7 +151,7 @@ public sealed class ColorThemeScreen : Screen
                 + "you share from Stats. It also upgrades Fanficly Cloud, which connects your library to AI assistants like "
                 + "Claude and ChatGPT: ask what to read next, paste an AO3 link to save a fic, and update, organize and review "
                 + "your library just by asking. Cloud+ makes those edits unlimited and adds deeper reading stats and a yearly "
-                + "recap on the web. Everything for reading stays free.", "heart"),
+                + "recap on the web. Everything for reading stays free.", "sparkles"),
             get,
         ], footer: "Cloud+ is a subscription on the Fanficly website. Signed in to Fanficly Cloud, the app unlocks the colors.");
     }

@@ -571,17 +571,20 @@ struct BookmarksView: View {
     @Query private var hiddenWorks: [HiddenWork]
     @AppStorage(ContentControl.filterMatureKey) private var filterMature: Bool = true
 
-    @State private var works: [AO3WorkSummary] = []
+    /// The list lives in the window's `TabState`, so switching tabs keeps it
+    /// (#170); `ownList` serves previews.
+    @Environment(TabState.self) private var tabs: TabState?
+    @State private var ownList = AccountListState()
+    private var store: AccountListState { tabs?.bookmarks ?? ownList }
     @State private var badges: [Int: ResultBadge] = [:]
-    @State private var currentPage = 1
-    @State private var totalPages = 1
-    @State private var isLoading = false
-    @State private var isLoadingMore = false
-    @State private var errorMessage: String?
-    /// A failed next page: shown under the works, which stay (#154).
-    @State private var paging = LoadMoreState()
-    /// The last load failed because the AO3 session expired (#131).
-    @State private var sessionExpired = false
+    private var works: [AO3WorkSummary] { get { store.works } nonmutating set { store.works = newValue } }
+    private var currentPage: Int { store.currentPage }
+    private var totalPages: Int { store.totalPages }
+    private var isLoading: Bool { store.isLoading }
+    private var isLoadingMore: Bool { store.isLoadingMore }
+    private var errorMessage: String? { store.errorMessage }
+    private var paging: LoadMoreState { store.paging }
+    private var sessionExpired: Bool { store.sessionExpired }
     /// The bookmark whose note is being written (Add Note / Edit Note).
     @State private var editingNote: AO3WorkSummary?
 
@@ -662,14 +665,8 @@ struct BookmarksView: View {
         .sheet(item: $editingNote) { work in
             AO3BookmarkSheet(workId: work.id, workTitle: work.title)
         }
-        // A bookmark saved here or from a work's page: show its note now,
-        // without refetching the list.
-        .onReceive(NotificationCenter.default.publisher(for: .ao3BookmarkSaved)) { note in
-            guard let saved = note.object as? AO3BookmarkSaved,
-                  let index = works.firstIndex(where: { $0.id == saved.workId }) else { return }
-            works[index].bookmarkNotes = saved.notes
-            works[index].isPrivateBookmark = saved.isPrivate
-        }
+        // A bookmark saved here or from a work's page shows its note now,
+        // without refetching: `TabState` passes it to the kept list.
         .toolbar {
             if auth.username != nil {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -689,7 +686,13 @@ struct BookmarksView: View {
         .menuAction(\.refreshList, enabled: auth.username != nil && !isLoading) {
             Task { await refresh() }
         }
-        .task { await loadFirst() }
+        // Not `.task`: leaving the tab would cancel a load the list is
+        // waiting for. A change of account while the tab was off screen
+        // drops the old account's list here (#159, #170).
+        .onAppear {
+            if store.isStale(for: auth.username) { forgetList() }
+            Task { await loadFirst() }
+        }
         // Another account (or none): the list on screen isn't theirs (#159).
         .onChange(of: auth.username) { _, name in
             forgetList()
@@ -701,88 +704,34 @@ struct BookmarksView: View {
         }
     }
 
+    private var source: AccountListSource {
+        let client = client
+        return AccountListSource(
+            fetch: { try await client.fetchBookmarks(username: $0, page: $1) },
+            checksGuestPage: true,
+            message: { $0.localizedDescription },
+            moreMessage: { "Couldn't load more bookmarks: \($0.localizedDescription)" })
+    }
+
     private func loadFirst() async {
-        guard let username = auth.username, works.isEmpty, !isLoading else { return }
-        isLoading = true
-        errorMessage = nil
-        sessionExpired = false
-        // A next page of the list being replaced must not land in this one.
-        paging.restart()
-        defer {
-            isLoading = false
-            // Someone else signed in while this loaded; their list loads now.
-            if let name = auth.username, name != username { Task { await loadFirst() } }
-        }
-        do {
-            let page = try await client.fetchBookmarks(username: username, page: 1)
-            // Signed out or in as someone else meanwhile (#159).
-            guard auth.username == username else { return }
-            let result = try auth.check(page)
-            works = result.works
-            currentPage = result.currentPage
-            totalPages = result.totalPages
-        } catch {
-            // A cancelled request is benign: this view's task was torn down
-            // mid-flight (the split view settling its detail column, widened by
-            // the 1 req/sec throttle), not a load failure. Don't surface it —
-            // `.task` re-runs when the view re-appears. Only real errors show.
-            guard !Task.isCancelled, auth.username == username else { return }
-            sessionExpired = auth.explains(error)
-            errorMessage = sessionExpired ? AuthState.message(for: error) : error.localizedDescription
-        }
+        await store.loadFirst(auth: auth, source: source)
     }
 
     private func refresh() async {
-        works = []
-        currentPage = 1
-        totalPages = 1
-        await loadFirst()
+        await store.refresh(auth: auth, source: source)
     }
 
     /// Drops the list on screen, and any next page still on its way to it.
     private func forgetList() {
-        works = []
+        store.forget()
         badges = [:]
-        currentPage = 1
-        totalPages = 1
-        errorMessage = nil
-        sessionExpired = false
-        paging.restart()
     }
 
-    /// Loads the next page, and the ones after it while the content filter
-    /// hides them entirely, since those add no row to scroll to (#155).
     private func loadMore() async {
-        guard !isLoadingMore else { return }
-        paging.resume()
-        while await loadNextPage(), !Task.isCancelled {}
-    }
-
-    /// Returns true when the page landed fully hidden and the next one should load.
-    private func loadNextPage() async -> Bool {
-        guard let username = auth.username, !isLoadingMore, !isLoading, currentPage < totalPages else { return false }
-        let generation = paging.begin()
-        isLoadingMore = true
-        defer { isLoadingMore = false }
-        do {
-            let page = try await client.fetchBookmarks(username: username, page: currentPage + 1)
-            guard paging.isCurrent(generation) else { return false }  // refreshed or signed out meanwhile
-            let result = try auth.check(page)
-            let shown = visibleWorks.count
-            let existing = Set(works.map(\.id))
-            works.append(contentsOf: result.works.filter { !existing.contains($0.id) })
-            currentPage = result.currentPage
-            totalPages = result.totalPages
-            return paging.landed(newRows: visibleWorks.count - shown, hasMore: currentPage < totalPages)
-        } catch {
-            // Benign cancellation — see loadFirst.
-            guard !Task.isCancelled, paging.isCurrent(generation) else { return false }
-            // The bookmarks so far stay; the footer says why and offers Try Again (#154).
-            sessionExpired = auth.explains(error)
-            let message = sessionExpired ? AuthState.message(for: error) : "Couldn't load more bookmarks: \(error.localizedDescription)"
-            paging.fail(message, generation: generation)
-            UIAccessibility.post(notification: .announcement, argument: message)
-            return false
+        let hiddenIds = HiddenWorkStore.ids(hiddenWorks)
+        let filterMature = filterMature
+        await store.loadMore(auth: auth, source: source) {
+            ContentFilter.apply($0, hiddenIds: hiddenIds, filterMature: filterMature).count
         }
     }
 }
@@ -913,17 +862,20 @@ struct ReadingListView: View {
     @Query private var hiddenWorks: [HiddenWork]
     @AppStorage(ContentControl.filterMatureKey) private var filterMature: Bool = true
 
-    @State private var works: [AO3WorkSummary] = []
+    /// The list lives in the window's `TabState`, so switching tabs keeps it
+    /// (#170); `ownList` serves previews.
+    @Environment(TabState.self) private var tabs: TabState?
+    @State private var ownList = AccountListState()
+    private var store: AccountListState { tabs?.list(list) ?? ownList }
     @State private var badges: [Int: ResultBadge] = [:]
-    @State private var currentPage = 1
-    @State private var totalPages = 1
-    @State private var isLoading = false
-    @State private var isLoadingMore = false
-    @State private var errorMessage: String?
-    /// A failed next page: shown under the works, which stay (#154).
-    @State private var paging = LoadMoreState()
-    /// The last load failed because the AO3 session expired (#131).
-    @State private var sessionExpired = false
+    private var works: [AO3WorkSummary] { get { store.works } nonmutating set { store.works = newValue } }
+    private var currentPage: Int { store.currentPage }
+    private var totalPages: Int { store.totalPages }
+    private var isLoading: Bool { store.isLoading }
+    private var isLoadingMore: Bool { store.isLoadingMore }
+    private var errorMessage: String? { store.errorMessage }
+    private var paging: LoadMoreState { store.paging }
+    private var sessionExpired: Bool { store.sessionExpired }
 
     private var visibleWorks: [AO3WorkSummary] {
         ContentFilter.apply(works, hiddenIds: HiddenWorkStore.ids(hiddenWorks), filterMature: filterMature)
@@ -1002,7 +954,13 @@ struct ReadingListView: View {
         .menuAction(\.refreshList, enabled: auth.username != nil && !isLoading) {
             Task { await refresh() }
         }
-        .task { await loadFirst() }
+        // Not `.task`: leaving the tab would cancel a load the list is
+        // waiting for. A change of account while the tab was off screen
+        // drops the old account's list here (#159, #170).
+        .onAppear {
+            if store.isStale(for: auth.username) { forgetList() }
+            Task { await loadFirst() }
+        }
         // Another account (or none): the list on screen isn't theirs (#159).
         .onChange(of: auth.username) { _, name in
             forgetList()
@@ -1014,81 +972,35 @@ struct ReadingListView: View {
         }
     }
 
+    private var source: AccountListSource {
+        let client = client
+        let list = list
+        return AccountListSource(
+            fetch: { try await list.fetch(client, username: $0, page: $1) },
+            checksGuestPage: false,
+            message: { Self.message(for: $0) },
+            moreMessage: { "Couldn't load more: \(Self.message(for: $0))" })
+    }
+
     private func loadFirst() async {
-        guard let username = auth.username, works.isEmpty, !isLoading else { return }
-        isLoading = true
-        errorMessage = nil
-        sessionExpired = false
-        // A next page of the list being replaced must not land in this one.
-        paging.restart()
-        defer {
-            isLoading = false
-            // Someone else signed in while this loaded; their list loads now.
-            if let name = auth.username, name != username { Task { await loadFirst() } }
-        }
-        do {
-            let result = try await list.fetch(client, username: username, page: 1)
-            // Signed out or in as someone else meanwhile (#159).
-            guard auth.username == username else { return }
-            works = result.works
-            currentPage = result.currentPage
-            totalPages = result.totalPages
-        } catch {
-            guard !Task.isCancelled, auth.username == username else { return }   // benign cancellation — see BookmarksView
-            sessionExpired = auth.explains(error)
-            errorMessage = sessionExpired ? AuthState.message(for: error) : Self.message(for: error)
-        }
+        await store.loadFirst(auth: auth, source: source)
     }
 
     private func refresh() async {
-        works = []
-        currentPage = 1
-        totalPages = 1
-        await loadFirst()
+        await store.refresh(auth: auth, source: source)
     }
 
     /// Drops the list on screen, and any next page still on its way to it.
     private func forgetList() {
-        works = []
+        store.forget()
         badges = [:]
-        currentPage = 1
-        totalPages = 1
-        errorMessage = nil
-        sessionExpired = false
-        paging.restart()
     }
 
-    /// Loads the next page, and the ones after it while the content filter
-    /// hides them entirely, since those add no row to scroll to (#155).
     private func loadMore() async {
-        guard !isLoadingMore else { return }
-        paging.resume()
-        while await loadNextPage(), !Task.isCancelled {}
-    }
-
-    /// Returns true when the page landed fully hidden and the next one should load.
-    private func loadNextPage() async -> Bool {
-        guard let username = auth.username, !isLoadingMore, !isLoading, currentPage < totalPages else { return false }
-        let generation = paging.begin()
-        isLoadingMore = true
-        defer { isLoadingMore = false }
-        do {
-            let result = try await list.fetch(client, username: username, page: currentPage + 1)
-            guard paging.isCurrent(generation) else { return false }  // refreshed meanwhile
-            let shown = visibleWorks.count
-            let existing = Set(works.map(\.id))
-            works.append(contentsOf: result.works.filter { !existing.contains($0.id) })
-            currentPage = result.currentPage
-            totalPages = result.totalPages
-            return paging.landed(newRows: visibleWorks.count - shown, hasMore: currentPage < totalPages)
-        } catch {
-            guard !Task.isCancelled, paging.isCurrent(generation) else { return false }
-            // The works so far stay; the footer says why and offers Try Again (#154).
-            sessionExpired = auth.explains(error)
-            let message = sessionExpired ? AuthState.message(for: error) : "Couldn't load more: \(Self.message(for: error))"
-            paging.fail(message, generation: generation)
-            UIAccessibility.post(notification: .announcement, argument: message)
-            return false
+        let hiddenIds = HiddenWorkStore.ids(hiddenWorks)
+        let filterMature = filterMature
+        await store.loadMore(auth: auth, source: source) {
+            ContentFilter.apply($0, hiddenIds: hiddenIds, filterMature: filterMature).count
         }
     }
 
