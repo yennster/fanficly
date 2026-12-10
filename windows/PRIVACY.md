@@ -105,7 +105,7 @@ AO3 requires its users to be at least 13. Fanficly is rated for ages 17 and up, 
 
 ## Fanficly Cloud+
 
-Settings → App color & icon has a "Get Fanficly Cloud+" button. It opens app.fanficly.app/plus in your web browser, where Fanficly Cloud+, a subscription to Fanficly's separate web service, is sold under that service's own terms and privacy policy. Opening the page sends nothing from the app. The app itself sells nothing and keeps only whether Cloud+ is unlocked, in its settings file.
+Settings → App color & icon has a "Get Fanficly Cloud+" button. It opens cloud.fanficly.app/plus in your web browser, where Fanficly Cloud+, a subscription to Fanficly's separate web service, is sold under that service's own terms and privacy policy. Opening the page sends nothing from the app. The app itself sells nothing and keeps only whether Cloud+ is unlocked, in its settings file.
 
 ## The fanficly.app website
 
