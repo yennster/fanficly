@@ -170,7 +170,7 @@ struct AppearanceSettingsView: View {
                 Toggle("Cloud+ Badge on Shared Stats", isOn: $showsCloudPlusBadge)
                 Link("Manage Subscription", destination: CloudPlus.manageURL)
             } else {
-                Text("Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. It also covers Fanficly Cloud on the web: unlimited edits from your AI assistant, deeper reading stats and a yearly reading recap. Everything for reading stays free.")
+                Text("Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. It also upgrades Fanficly Cloud, which connects your library to AI assistants like Claude and ChatGPT: ask what to read next, paste an AO3 link to save a fic, and update, organize and review your library just by asking. Cloud+ makes those edits unlimited and adds deeper reading stats and a yearly recap on the web. Everything for reading stays free.")
                     .font(.subheadline)
                     .id(Self.plansID)
                 ForEach(cloudPlus.products, id: \.id) { product in
