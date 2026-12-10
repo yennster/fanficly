@@ -34,7 +34,7 @@ This data lives in your private iCloud account and is covered by Apple's iCloud 
 
 The App Clip isn't released yet. When it is, this is how it handles data.
 
-Opening a shared fanficly.app work link on an iPhone or iPad without Fanficly installed can open the **Fanficly App Clip**, which reads that one work. It handles data the same way as the app: it fetches the work directly from AO3, keeps your reading position and reading time on the device, and has no login, analytics or Fanficly server. It also keeps the work's id and your place in the app-group container described above, so that if you install the full app, it opens the same work where you left off. iOS removes the App Clip and its data after a period of not using it. On a device where the App Clip or the app opens the link, iOS reads the work's id from it and the link goes nowhere else. Opened in a browser instead, it loads a page from the fanficly.app website (hosted on Vercel, which, like any web host, receives the request); that page has no analytics or tracking and links to the work on AO3.
+Opening a shared fanficly.app work link on an iPhone or iPad without Fanficly installed can open the **Fanficly App Clip**, which reads that one work. It handles data the same way as the app: it fetches the work directly from AO3, keeps your reading position and reading time on the device, and has no login, analytics or Fanficly server. It also keeps the work's id and your place in the app-group container described above, so that if you install the full app, it opens the same work where you left off. iOS removes the App Clip and its data after a period of not using it. On a device where the App Clip or the app opens the link, iOS reads the work's id from it and the link goes nowhere else.
 
 ## What your device sends to AO3
 
@@ -86,9 +86,13 @@ A copy can still exist in your device's own iCloud or computer backups until tho
 
 AO3 itself requires users to be 13 or older. Fanficly's App Store age rating is 17+ because explicit-rated works are reachable through search.
 
+## The fanficly.app website
+
+This section is about the website, not the app. The fanficly.app website is hosted on Vercel and uses Vercel Web Analytics to count page views. It sets no cookies and does not identify you or follow you to other sites. For each page view Vercel records the time, the page's address (with query parameters filtered), the referring site, an approximate location (country, region and city), and your browser, operating system and device type; it groups visits with a hash of the request that is discarded after 24 hours. The app never loads the website's analytics; a link in the app that opens a fanficly.app page in your browser, such as this policy, counts as a page view like any other visit.
+
 ## Changes
 
-If we ever begin collecting data (we don't intend to), we will publish a new version of this policy on this page, increment the version in the app, and surface the changes in the Settings screen before continuing.
+If the app ever begins collecting data (we don't intend to), we will publish a new version of this policy on this page, increment the version in the app, and surface the changes in the Settings screen before continuing.
 
 ## Contact
 
