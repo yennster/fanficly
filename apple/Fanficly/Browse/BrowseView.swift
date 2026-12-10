@@ -650,9 +650,11 @@ struct FandomWorksView: View {
                 // Filters is never swapped behind their back.
                 guard loadedFilters == nil, !Task.isCancelled,
                       let fallback = SlowSortFallback.filters(for: requested, after: error) else { throw error }
+                // The chips switch only once it loads, so Try Again after a
+                // failed fallback still asks for kudos first.
+                result = try await client.search(filters: fallback, page: 1)
                 requested = fallback
                 filters = fallback
-                result = try await client.search(filters: requested, page: 1)
                 sortFallbackNotice = SlowSortFallback.notice
             }
             // A next page of the old list still in flight must not land in
