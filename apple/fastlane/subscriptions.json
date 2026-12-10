@@ -13,7 +13,7 @@
       "groupLevel": 1,
       "familySharable": false,
       "price": { "territory": "USA", "customerPrice": "34.99" },
-      "reviewNote": "Optional auto-renewable subscription: Settings > App Color & Icon > Fanficly Cloud+. In the app it unlocks the app colors other than purple, the matching app icons and a badge on shared reading stats. Restore Purchases is on the same screen. Every reading feature stays free.",
+      "reviewNote": "Optional auto-renewable subscription, the paid plan of Fanficly Cloud (unlimited AI assistant edits, deeper stats and a yearly recap on the web): Settings > App Color & Icon > Fanficly Cloud+. In the app it also unlocks the app colors other than purple, the matching app icons and a badge on shared reading stats. Restore Purchases is on the same screen. Every reading feature stays free.",
       "reviewScreenshot": "subscriptions/cloud-plus-review.png",
       "localizations": {
         "en-US": {
@@ -29,7 +29,7 @@
       "groupLevel": 2,
       "familySharable": false,
       "price": { "territory": "USA", "customerPrice": "3.99" },
-      "reviewNote": "Optional auto-renewable subscription: Settings > App Color & Icon > Fanficly Cloud+. In the app it unlocks the app colors other than purple, the matching app icons and a badge on shared reading stats. Restore Purchases is on the same screen. Every reading feature stays free.",
+      "reviewNote": "Optional auto-renewable subscription, the paid plan of Fanficly Cloud (unlimited AI assistant edits, deeper stats and a yearly recap on the web): Settings > App Color & Icon > Fanficly Cloud+. In the app it also unlocks the app colors other than purple, the matching app icons and a badge on shared reading stats. Restore Purchases is on the same screen. Every reading feature stays free.",
       "reviewScreenshot": "subscriptions/cloud-plus-review.png",
       "localizations": {
         "en-US": {
