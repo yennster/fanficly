@@ -33,6 +33,9 @@ jobs:
         with: { global-json-file: windows/global.json }
       - name: Unit tests
         run: dotnet test tests/Fanficly.Core.Tests -c Release --logger "trx;LogFileName=core.trx" --results-directory ../artifacts/test-results
+      - name: Store add-on script tests
+        shell: pwsh
+        run: ./scripts/store/Sync-StoreAddOns.Tests.ps1
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: core-test-results, path: artifacts/test-results }

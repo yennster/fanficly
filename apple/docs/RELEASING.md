@@ -151,6 +151,44 @@ for review stays in App Store Connect.
 gh workflow run release.yml -f lane=attach_build -f platform=mac -f build=220 -f art_run=<run id> -f notes="$(cat notes.txt)"
 ```
 
+## In-app purchases (Fanficly Supporter)
+
+The app's one in-app purchase, Fanficly Supporter (RM-037), is described in
+`fastlane/in_app_purchases.json`: the product ID the app looks for
+(`io.github.yennster.fanficly.supporter`), the reference name, the type
+(non-consumable), Family Sharing, the price in the base territory, the App
+Review note, each locale's display name and description, and the App Review
+screenshot's path. The `in_app_purchases` lane makes App Store Connect match
+it through the App Store Connect API (fastlane has no action for in-app
+purchases, so `fastlane/in_app_purchases.rb` makes the calls, and CI runs its
+tests, which also check the file against `Supporter.storekit`):
+
+```bash
+gh workflow run release.yml -f lane=in_app_purchases_check   # lists what would change
+gh workflow run release.yml -f lane=in_app_purchases         # makes the changes
+```
+
+With `platform` left at `all`, the same run also creates the Windows add-on
+(`windows/MICROSOFT_STORE.md`, Add-ons); `apple` does only App Store Connect.
+Locally, `bundle exec fastlane in_app_purchases dry_run:true`.
+
+Each run creates the purchase if it's missing, keeps its name, review note and
+Family Sharing in step (Family Sharing can't be turned off once it's on),
+writes the display names and descriptions into the purchase's draft version
+(starting a new version only when the text changed), sets the price when it
+differs (one base-territory price; Apple fills in the other territories),
+makes it available everywhere when no availability is set yet (a later choice
+in App Store Connect is left alone), and uploads the review screenshot when
+the file names one that exists and differs from the one there. Until a
+screenshot is there, App Store Connect lists the purchase as Missing Metadata.
+
+It never submits. Apple reviews an app's **first** in-app purchase only
+together with an app version, chosen on the website: open the version, and
+under **In-App Purchases and Subscriptions** select Fanficly Supporter before
+submitting the version. Before any of this works, the Account Holder must
+accept the Paid Apps Agreement (Business, in App Store Connect) and fill in tax
+and banking.
+
 ## Accessibility declarations
 
 The App Store product page lists the accessibility features the app supports

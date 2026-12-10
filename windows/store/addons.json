@@ -1,0 +1,19 @@
+{
+  "addOns": [
+    {
+      "productId": "supporter",
+      "productType": "Durable",
+      "lifetime": "Forever",
+      "contentType": "OnlineDownload",
+      "visibility": "Public",
+      "price": "4.99 USD",
+      "priceTier": null,
+      "listings": {
+        "en-us": {
+          "title": "Fanficly Supporter",
+          "description": "An optional one-time purchase that unlocks every app color, the matching window icons and a Fanficly Supporter badge on shared reading stats. Reading stays free."
+        }
+      }
+    }
+  ]
+}

@@ -37,6 +37,8 @@ on:
           - tag_only        # tag vX.Y.Z on `sha` + GitHub release, no build or store step
           - attach_build    # an App Store version for a build already uploaded (`build`, `notes`, `art_run`), no archive
           - accessibility   # publish the App Store accessibility declarations (apple/fastlane/accessibility.json), no build
+          - in_app_purchases        # create/update Fanficly Supporter in App Store Connect (apple/fastlane/in_app_purchases.json) and the Microsoft Store (windows/store/addons.json), no build
+          - in_app_purchases_check  # the same as a dry run: lists what would change, changes nothing
       platform:
         description: Platform (all = iPhone, iPad, Mac and Windows)
         type: choice
@@ -286,6 +288,7 @@ jobs:
           done
           lane="${{ inputs.lane }}"
           [ "$lane" = attach_build ] && lane=release
+          if [ "$lane" = in_app_purchases_check ]; then lane=in_app_purchases; extra+=(dry_run:true); fi
           bundle exec fastlane ios "$lane" platform:"$p" "${extra[@]}"
 
       - name: Report the build number
@@ -457,6 +460,38 @@ jobs:
           gh workflow run windows-store.yml --ref "$ref" "${args[@]}"
           echo "Started the Windows Store release from \`$ref\`: approve **microsoft-store** under Actions > Windows Store release." >> "$GITHUB_STEP_SUMMARY"
 
+
+  windows_addons:
+    name: Microsoft Store add-ons
+    if: >-
+      github.repository == 'yennster/fanficly' && github.actor == 'yennster' &&
+      (inputs.lane == 'in_app_purchases' || inputs.lane == 'in_app_purchases_check') &&
+      (inputs.platform == 'all' || inputs.platform == 'windows')
+    runs-on: ubuntu-latest
+    # The Partner Center credentials live in this environment, as for the Store release.
+    environment: microsoft-store
+    defaults:
+      run:
+        working-directory: windows
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sync the add-ons (windows/store/addons.json)
+        env:
+          STORE_PRODUCT_ID: ${{ secrets.STORE_PRODUCT_ID }}
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          CHECK_ONLY: ${{ inputs.lane == 'in_app_purchases_check' }}
+        run: |
+          if ($env:CHECK_ONLY -eq 'true') {
+            ./scripts/store/Sync-StoreAddOns.ps1 -WhatIf | Format-Table -AutoSize | Out-String | Write-Host
+          } else {
+            # Commits each new submission: the add-on goes to certification and
+            # then live. The current Windows app doesn't offer it, so it can go
+            # live before the update that does.
+            ./scripts/store/Sync-StoreAddOns.ps1 -Submit | Format-Table -AutoSize | Out-String | Write-Host
+          }
   tag:
     name: Tag and GitHub release
     needs: [notes, apple]
