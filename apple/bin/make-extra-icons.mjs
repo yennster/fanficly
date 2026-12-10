@@ -184,21 +184,19 @@ const ICONS = [
     // along it, and petals blown down past the book by a breeze.
     art: () => `
       <g fill="none" stroke="#8B5A4A" stroke-linecap="round">
-        <path d="M-20,110 C150,140 260,230 420,250 C560,268 660,250 780,205 C880,168 960,170 1040,150" stroke-width="28"/>
-        <path d="M300,200 C320,150 360,110 400,80" stroke-width="13"/>
-        <path d="M640,252 C660,200 700,150 740,120" stroke-width="12"/>
-        <path d="M520,262 C530,300 520,330 505,360" stroke-width="11"/>
+        <path d="M-20,90 C300,120 700,190 1040,270" stroke-width="28"/>
+        <path d="M330,140 C350,105 375,80 405,60" stroke-width="13"/>
+        <path d="M650,185 C670,145 700,115 735,95" stroke-width="12"/>
       </g>
       ${book({ cy: 650, scale: 0.98, line: "#E5799F" })}
-      ${sakura(120, 150, 118, { rot: 10 })}
-      ${sakura(380, 235, 132, { rot: -14 })}
-      ${sakura(870, 185, 122, { rot: 22 })}
-      ${sakura(640, 255, 92, { rot: 36 })}
-      ${sakura(405, 85, 62, { rot: 5 })}
-      ${sakura(745, 110, 58, { rot: -25 })}
-      ${sakura(500, 370, 50, { rot: 15 })}
+      ${sakura(150, 140, 104, { rot: 10 })}
+      ${sakura(370, 175, 130, { rot: -14 })}
+      ${sakura(880, 245, 122, { rot: 22 })}
+      ${sakura(620, 215, 94, { rot: 36 })}
+      ${sakura(425, 78, 50, { rot: 5 })}
+      ${sakura(740, 105, 52, { rot: -25 })}
       ${petal(575, 435, 30, 20, "#FFB8CC")}
-      ${petal(880, 375, 46, 35, "#FF9EBB")}
+      ${petal(895, 420, 46, 35, "#FF9EBB")}
       ${petal(965, 545, 34, -50, "#FFB8CC")}
       ${petal(905, 700, 52, 15, "#FF9EBB")}
       ${petal(960, 880, 30, 70, "#FFB8CC")}
