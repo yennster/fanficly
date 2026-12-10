@@ -8,11 +8,10 @@ abstract: >-
   live tag suggestions and every AO3 filter, keeps a library that works
   offline, remembers your place to the paragraph, reads stories aloud with
   on-device voices, and turns pages from a keyboard or a Bluetooth page
-  turner. Fanficly Cloud+, the optional paid plan of Fanficly Cloud,
-  adds unlimited AI assistant edits, deeper stats, a yearly recap and
-  every app color and icon. It has no Fanficly servers or accounts, no ads and no
-  analytics. It is not affiliated with AO3 or the Organization for
-  Transformative Works.
+  turner. It needs no account and has no ads and no analytics. Fanficly
+  Cloud, a separate and optional online service, adds a web library and
+  an AI assistant connector; Fanficly Cloud+ is its paid plan. It is not
+  affiliated with AO3 or the Organization for Transformative Works.
 authors:
   - given-names: Jenny
     family-names: Speelman

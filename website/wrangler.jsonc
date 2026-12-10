@@ -1,12 +1,19 @@
-// Cloudflare Workers config for fanficly.app: a Worker with static assets and
-// no script, serving this folder as it is (no build step). Workers Builds
+// Cloudflare Workers config for fanficly.app: a Worker with static assets,
+// serving this folder as it is (no build step). Its one small script,
+// worker.js, runs only for the pages in run_worker_first, to hand agents that
+// ask for Markdown the page's .md copy (README, Search and answer engines). Workers Builds
 // deploys it from main (website/README.md, Deploy). _headers and _redirects
 // carry what vercel.json does; .assetsignore keeps these config files off the site.
 {
   "name": "fanficly-website",
+  "main": "worker.js",
   "compatibility_date": "2026-12-10",
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
+    // Only these paths reach worker.js (keep in step with its MARKDOWN map);
+    // every other request is a plain static file, as before.
+    "run_worker_first": ["/", "/privacy", "/privacy/windows", "/accessibility", "/accessibility/windows", "/support"],
     // /privacy serves privacy.html and /privacy.html redirects to /privacy,
     // like Vercel's cleanUrls (but with a 307 where Vercel sends a 308).
     "html_handling": "auto-trailing-slash",
