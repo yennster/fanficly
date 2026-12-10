@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Settings → App Color & Icon (#271): the app's color theme, a preview of it,
 /// and the app icon. Picking a color offers the matching icon; the two can
@@ -87,6 +88,13 @@ struct AppearanceSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { iconTheme = AppIconChanger.currentIconTheme }
         .task { await supporter.loadProduct() }
+        .onChange(of: supporter.isUnlocked) { _, unlocked in
+            // However it arrived (Unlock, the icon alert, Restore, another
+            // device), the color being tried becomes the app's color.
+            guard unlocked, let tried = previewTheme else { return }
+            previewTheme = nil
+            pickColor(tried)
+        }
         .alert(
             "Part of Fanficly Supporter",
             isPresented: Binding(get: { lockedIcon != nil }, set: { if !$0 { lockedIcon = nil } }),
@@ -191,13 +199,10 @@ struct AppearanceSettingsView: View {
         }
     }
 
-    /// Buys the unlock; a color being previewed becomes the app's color.
+    /// Buys the unlock; a color being tried becomes the app's color
+    /// (`onChange(of: supporter.isUnlocked)`).
     private func unlock() async {
-        guard await supporter.buy(with: purchase) else { return }
-        if let previewTheme {
-            self.previewTheme = nil
-            pickColor(previewTheme)
-        }
+        _ = await supporter.buy(with: purchase)
     }
 
     // MARK: Color
@@ -256,10 +261,14 @@ struct AppearanceSettingsView: View {
     private func pickColor(_ option: ColorTheme) {
         if isLocked(option) {
             previewTheme = option
+            let message = String(localized: "Previewing \(String(localized: option.title)). Fanficly Supporter unlocks it.")
+            UIAccessibility.post(notification: .announcement, argument: message)
             return
         }
         previewTheme = nil
-        guard option != theme else { return }
+        // Against the stored choice, so picking purple while locked sticks
+        // even if the unlock comes back later.
+        guard option != ColorTheme.stored(themeRaw) else { return }
         themeRaw = option.rawValue
         if AppIconChanger.canChangeIcon && option != iconTheme {
             offeredIcon = option

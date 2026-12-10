@@ -65,6 +65,9 @@ final class SupporterStore {
     private let defaults: UserDefaults
     private let demoUnlocked: Bool?
     @ObservationIgnored private var updates: Task<Void, Never>?
+    /// Counts unlocks seen as they happen (a purchase), so a check that
+    /// started before one can't lock the app again when it ends.
+    @ObservationIgnored private var unlockCount = 0
 
     init(defaults: UserDefaults = .standard, arguments: [String] = ProcessInfo.processInfo.arguments) {
         self.defaults = defaults
@@ -78,7 +81,9 @@ final class SupporterStore {
     func start() {
         #if !APP_CLIP
         guard updates == nil, demoUnlocked == nil else { return }
-        updates = Task { [weak self] in
+        // StoreKit's sequences are walked off the main actor (their
+        // iterators aren't Sendable), and only the answer comes back to it.
+        updates = Task.detached { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let transaction) = result, transaction.productID == Supporter.productID {
                     await transaction.finish()
@@ -93,6 +98,18 @@ final class SupporterStore {
     /// Asks StoreKit (on the device; it works offline) whether the unlock is owned.
     func refresh() async {
         guard demoUnlocked == nil else { return }
+        let unlocksBefore = unlockCount
+        let owned = await Self.ownsUnlock()
+        // A purchase that finished while this check ran wins over its "no".
+        if !owned && unlockCount != unlocksBefore { return }
+        setUnlocked(owned)
+    }
+
+    /// Whether a current, verified entitlement unlocks.
+    nonisolated private static func ownsUnlock() async -> Bool {
+        #if APP_CLIP
+        return false
+        #else
         var owned = false
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result,
@@ -100,7 +117,8 @@ final class SupporterStore {
                 owned = true
             }
         }
-        setUnlocked(owned)
+        return owned
+        #endif
     }
 
     /// Loads the product and its price for the Unlock button.
@@ -109,6 +127,7 @@ final class SupporterStore {
         #if APP_CLIP
         productUnavailable = true
         #else
+        productUnavailable = false
         do {
             product = try await Product.products(for: [Supporter.productID]).first
             productUnavailable = product == nil
@@ -165,6 +184,7 @@ final class SupporterStore {
     }
 
     private func setUnlocked(_ value: Bool) {
+        if value { unlockCount += 1 }
         if isUnlocked != value { isUnlocked = value }
         defaults.set(value, forKey: Supporter.cacheKey)
     }

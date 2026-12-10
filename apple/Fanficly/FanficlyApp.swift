@@ -104,6 +104,11 @@ struct FanficlyApp: App {
                                 : Supporter.effective(ColorTheme.stored(colorThemeRaw), unlocked: supporter.isUnlocked),
                           controlTint: Self.isDemoMode ? Color.blue : nil)
                 .preferredColorScheme(Self.isDemoMode ? .light : nil)
+                .onChange(of: supporter.isUnlocked) { _, unlocked in
+                    if !Self.isDemoMode && !Self.isTestMode {
+                        AppIconChanger.applyDockIcon(unlocked: unlocked)
+                    }
+                }
                 .task {
                     // Demo mode: present a signed-in state so the login-gated
                     // screens (Bookmarks tab, the comment composer) render with

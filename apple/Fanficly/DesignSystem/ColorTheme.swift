@@ -278,6 +278,21 @@ enum AppIconChanger {
         if theme != .purple { _ = MacDockIcon.set(theme) }
         #endif
     }
+
+    /// Fanficly Supporter came or went while the app runs (a purchase, a
+    /// refund, the launch check correcting the cached answer): the Mac's Dock
+    /// shows the picked icon, or purple. iOS keeps its icon either way, since
+    /// changing it shows the system's own alert; a refunded reader can pick
+    /// purple again in Settings.
+    static func applyDockIcon(unlocked: Bool) {
+        #if targetEnvironment(macCatalyst)
+        if unlocked {
+            applySavedDockIcon()
+        } else {
+            _ = MacDockIcon.set(.purple)
+        }
+        #endif
+    }
 }
 
 #if targetEnvironment(macCatalyst)

@@ -1570,6 +1570,16 @@
           }
         }
       }
+    },
+    "Previewing %@. Fanficly Supporter unlocks it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previewing %@. Fanficly Supporter unlocks it."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

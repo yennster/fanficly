@@ -6,6 +6,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
@@ -40,7 +41,10 @@ public sealed class ColorThemeScreen : Screen
     private readonly Border _supporter = new();
     /// <summary>A locked color being tried: shown, not stored.</summary>
     private ColorTheme? _previewing;
+    private Button? _unlockButton;
     private bool _purchasing;
+    /// The purchase started here: focus goes to the new section once it lands.
+    private bool _focusAfterUnlock;
     private bool _updating;
     private bool _appearing;
 
@@ -141,6 +145,7 @@ public sealed class ColorThemeScreen : Screen
         unlock.IsEnabled = SupporterStore.Price is not null && !_purchasing;
         unlock.Margin = new Thickness(14, 2, 14, 12);
         AutomationProperties.SetAutomationId(unlock, "settings.supporter.unlock");
+        _unlockButton = unlock;
         return UI.UI.Section("Fanficly Supporter",
         [
             SettingsKit.Note("One optional purchase unlocks every color and window icon, and a supporter badge for the reading card "
@@ -148,7 +153,7 @@ public sealed class ColorThemeScreen : Screen
             unlock,
         ], footer: SupporterStore.ProductUnavailable
             ? "The Microsoft Store can't be reached right now, or this copy of Fanficly didn't come from the Store."
-            : "A one-time purchase, not a subscription. It stays with your Microsoft account, so your other PCs get it too.");
+            : "A one-time purchase, not a subscription, kept with your Microsoft account. Bought it already? Press Unlock: the Store won't charge you again.");
     }
 
     private static string UnlockTitle() =>
@@ -165,19 +170,32 @@ public sealed class ColorThemeScreen : Screen
     {
         if (_purchasing) return;
         _purchasing = true;
-        _supporter.Child = SupporterSection();
+        _focusAfterUnlock = true;
+        // The buttons are disabled in place, not rebuilt, so focus stays put.
+        if (_unlockButton is not null) _unlockButton.IsEnabled = false;
+        if (_offer?.ActionButton is Button offered) offered.IsEnabled = false;
         var outcome = await SupporterStore.PurchaseAsync();
         _purchasing = false;
         if (outcome == SupporterStore.PurchaseOutcome.Failed)
             MainWindow.Current?.ShowMessage("Couldn't unlock Fanficly Supporter",
                 "The Microsoft Store didn't finish the purchase. Try again in a moment.", InfoBarSeverity.Warning);
         // A success arrives through SupporterStore.Changed (OnUnlockChanged).
-        _supporter.Child = SupporterSection();
+        if (SupporterStore.IsUnlocked) return;
+        _focusAfterUnlock = false;
+        if (_unlockButton is not null) _unlockButton.IsEnabled = SupporterStore.Price is not null;
+        if (_offer?.ActionButton is Button again) again.IsEnabled = true;
     }
 
     private void OnUnlockChanged()
     {
         _supporter.Child = SupporterSection();
+        if (_focusAfterUnlock && SupporterStore.IsUnlocked)
+        {
+            // The Unlock button that had focus is gone: the badge switch takes it.
+            _focusAfterUnlock = false;
+            if (FocusManager.FindFirstFocusableElement(_supporter) is { } first)
+                _ = FocusManager.TryFocusAsync(first, FocusState.Programmatic);
+        }
         if (SupporterStore.IsUnlocked && _previewing is { } tried)
         {
             // The color being tried becomes the app's color.
@@ -210,6 +228,9 @@ public sealed class ColorThemeScreen : Screen
                 var name = icon ? $"{theme.Title()} icon" : theme.Title();
                 AutomationProperties.SetName(item, locked ? $"{name}, locked" : name);
                 if (icon) item.IsEnabled = !locked;
+                if (item.Content is Grid label)
+                    foreach (var child in label.Children.OfType<FrameworkElement>())
+                        if (child.Tag is LockTag) child.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
             }
         }
     }
@@ -227,12 +248,20 @@ public sealed class ColorThemeScreen : Screen
 
     private static Grid SwatchLabel(FrameworkElement picture, string title)
     {
-        var grid = UI.UI.Grid("Auto,*", columnSpacing: 8);
+        var grid = UI.UI.Grid("Auto,*,Auto", columnSpacing: 8);
         picture.VerticalAlignment = VerticalAlignment.Center;
         grid.Children.Add(picture.Col(0));
         grid.Children.Add(UI.UI.Text(title).Also(t => t.VerticalAlignment = VerticalAlignment.Center).Col(1));
+        // Shown on the themes Fanficly Supporter unlocks while it's locked (UpdateLocks).
+        var lockIcon = UI.UI.Icon("lock", 12, Theme.TextSecondary).A11yHidden();
+        lockIcon.Tag = LockTag;
+        lockIcon.VerticalAlignment = VerticalAlignment.Center;
+        lockIcon.Visibility = Visibility.Collapsed;
+        grid.Children.Add(lockIcon.Col(2));
         return grid;
     }
+
+    private const string LockTag = "lock";
 
     private RadioButtons Choices(string accessibleName, string automationId, ColorTheme selected,
                                  Func<ColorTheme, string> name, Func<ColorTheme, UIElement> content, Action<ColorTheme> onPicked)
@@ -284,7 +313,9 @@ public sealed class ColorThemeScreen : Screen
             _previewing = null;
             ColorThemeSettings.ShowColor(ColorThemeSettings.Color);
         }
-        if (theme != ColorThemeSettings.Color)
+        // Against the stored choice, so picking purple while locked sticks
+        // even if the unlock comes back later.
+        if (theme != ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.StorageKey)))
         {
             ColorThemeSettings.SetColor(theme);
             MainWindow.Current?.Announce($"App color: {theme.Title()}");
