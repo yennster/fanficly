@@ -11,8 +11,8 @@ public class AppIconTests
         Assert.Equal(
             [
                 "purple", "ao3Red", "blue", "green", "teal", "rose", "graphite",
-                "cherryBlossom", "flowers", "crown", "hearts", "sparkle",
-                "notepad", "sunny", "shapes", "moon", "plant",
+                "cherryBlossom", "flowers", "crown", "hearts", "sparkle", "spellbook",
+                "memo", "sunny", "shapes", "moon", "plant",
             ],
             AppIcons.All.Select(i => i.RawValue()));
         foreach (var theme in ColorThemes.All)
@@ -35,9 +35,9 @@ public class AppIconTests
     [Fact]
     public void Groups()
     {
-        Assert.Equal([AppIcon.CherryBlossom, AppIcon.Flowers, AppIcon.Crown, AppIcon.Hearts, AppIcon.Sparkle],
+        Assert.Equal([AppIcon.CherryBlossom, AppIcon.Flowers, AppIcon.Crown, AppIcon.Hearts, AppIcon.Sparkle, AppIcon.Spellbook],
             AppIcons.In(AppIconGroup.Cutesy));
-        Assert.Equal([AppIcon.Notepad, AppIcon.Sunny, AppIcon.Shapes, AppIcon.Moon, AppIcon.Plant],
+        Assert.Equal([AppIcon.Memo, AppIcon.Sunny, AppIcon.Shapes, AppIcon.Moon, AppIcon.Plant],
             AppIcons.In(AppIconGroup.Incognito));
         Assert.Equal(ColorThemes.All.Count, AppIcons.In(AppIconGroup.Colors).Count);
         foreach (var icon in AppIcons.All.Where(i => i.Group() != AppIconGroup.Colors))

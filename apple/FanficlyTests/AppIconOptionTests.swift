@@ -18,8 +18,8 @@ final class AppIconOptionTests: XCTestCase {
         XCTAssertEqual(ColorTheme.iconStorageKey, "app.iconTheme")
         XCTAssertEqual(AppIconOption.allCases.map(\.rawValue), [
             "purple", "ao3Red", "blue", "green", "teal", "rose", "graphite",
-            "cherryBlossom", "flowers", "crown", "hearts", "sparkle",
-            "notepad", "sunny", "shapes", "moon", "plant",
+            "cherryBlossom", "flowers", "crown", "hearts", "sparkle", "spellbook",
+            "memo", "sunny", "shapes", "moon", "plant",
         ])
         for theme in ColorTheme.allCases {
             XCTAssertEqual(AppIconOption.stored(theme.rawValue), AppIconOption(theme: theme))
@@ -27,8 +27,8 @@ final class AppIconOptionTests: XCTestCase {
     }
 
     func test_groups() {
-        XCTAssertEqual(AppIconOption.icons(in: .cutesy), [.cherryBlossom, .flowers, .crown, .hearts, .sparkle])
-        XCTAssertEqual(AppIconOption.icons(in: .incognito), [.notepad, .sunny, .shapes, .moon, .plant])
+        XCTAssertEqual(AppIconOption.icons(in: .cutesy), [.cherryBlossom, .flowers, .crown, .hearts, .sparkle, .spellbook])
+        XCTAssertEqual(AppIconOption.icons(in: .incognito), [.memo, .sunny, .shapes, .moon, .plant])
         XCTAssertEqual(AppIconOption.Group.allCases.flatMap(AppIconOption.icons(in:)), AppIconOption.allCases)
         for icon in AppIconOption.allCases where icon.group != .colors {
             XCTAssertNil(icon.theme, "\(icon) matches no color")
@@ -39,7 +39,7 @@ final class AppIconOptionTests: XCTestCase {
         XCTAssertNil(AppIconOption.purple.alternateIconName)
         XCTAssertEqual(AppIconOption.ao3Red.alternateIconName, "AppIcon-AO3Red")
         XCTAssertEqual(AppIconOption.cherryBlossom.alternateIconName, "AppIcon-CherryBlossom")
-        XCTAssertEqual(AppIconOption.notepad.previewImageName, "AppIconPreview-Notepad")
+        XCTAssertEqual(AppIconOption.memo.previewImageName, "AppIconPreview-Memo")
         let names = AppIconOption.allCases.compactMap(\.alternateIconName)
         XCTAssertEqual(Set(names).count, AppIconOption.allCases.count - 1, "one alternate icon each")
     }

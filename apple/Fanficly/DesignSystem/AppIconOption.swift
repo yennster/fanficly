@@ -2,7 +2,7 @@ import Foundation
 
 /// An app icon the reader can pick in Settings → App Color & Icon: one of the
 /// color themes' icons (#271), a cutesy one (the Fanficly book with cherry
-/// blossoms, flowers, a crown…) or an incognito one that doesn't look like a
+/// blossoms, flowers, a crown, a spellbook…) or an incognito one that doesn't look like a
 /// reading app at all. Purple's is the primary `AppIcon`; every other is an
 /// alternate icon `AppIcon-<assetName>` with a 256 px `AppIconPreview-<assetName>`
 /// for Settings and the Mac's Dock, and all of them but purple come with
@@ -32,8 +32,9 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     case crown
     case hearts
     case sparkle
+    case spellbook
     // Incognito.
-    case notepad
+    case memo
     case sunny
     case shapes
     case moon
@@ -66,8 +67,8 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
     var group: Group {
         switch self {
         case .purple, .ao3Red, .blue, .green, .teal, .rose, .graphite: .colors
-        case .cherryBlossom, .flowers, .crown, .hearts, .sparkle: .cutesy
-        case .notepad, .sunny, .shapes, .moon, .plant: .incognito
+        case .cherryBlossom, .flowers, .crown, .hearts, .sparkle, .spellbook: .cutesy
+        case .memo, .sunny, .shapes, .moon, .plant: .incognito
         }
     }
 
@@ -82,29 +83,31 @@ enum AppIconOption: String, CaseIterable, Identifiable, Sendable {
         case .crown: "Crown"
         case .hearts: "Hearts"
         case .sparkle: "Sparkle"
-        case .notepad: "Notepad"
+        case .spellbook: "Spellbook"
+        case .memo: "Memo"
         case .sunny: "Sunny"
         case .shapes: "Shapes"
         case .moon: "Moon"
         case .plant: "Plant"
-        default: theme?.title ?? "Purple"
+        case .purple, .ao3Red, .blue, .green, .teal, .rose, .graphite: theme?.title ?? "Purple"
         }
     }
 
     /// The part of the asset names after `AppIcon-` / `AppIconPreview-`.
     var assetName: String {
-        if let theme { return theme.assetName }
         switch self {
+        case .purple, .ao3Red, .blue, .green, .teal, .rose, .graphite: return theme?.assetName ?? "Purple"
         case .cherryBlossom: return "CherryBlossom"
         case .flowers: return "Flowers"
         case .crown: return "Crown"
         case .hearts: return "Hearts"
         case .sparkle: return "Sparkle"
-        case .notepad: return "Notepad"
+        case .spellbook: return "Spellbook"
+        case .memo: return "Memo"
         case .sunny: return "Sunny"
         case .shapes: return "Shapes"
         case .moon: return "Moon"
-        default: return "Plant"
+        case .plant: return "Plant"
         }
     }
 

@@ -191,7 +191,7 @@ public sealed class ColorThemeScreen : Screen
     /// <summary>Locked colors say so; locked icons can't be picked.</summary>
     private void UpdateLocks()
     {
-        foreach (var (radios, icon) in _icons.Values.Select(r => (r, true)).Prepend((_colors, false)))
+        foreach (var (radios, icon) in _icons.Values.Select(r => ((RadioButtons?)r, true)).Prepend((_colors, false)))
         {
             if (radios is null) continue;
             foreach (var item in radios.Items.OfType<RadioButton>())

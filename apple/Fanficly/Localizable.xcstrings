@@ -1441,12 +1441,22 @@
         }
       }
     },
-    "Notepad" : {
+    "Spellbook" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notepad"
+            "value" : "Spellbook"
+          }
+        }
+      }
+    },
+    "Memo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memo"
           }
         }
       }

@@ -16,7 +16,7 @@
 // and, with --sheet <out.png>, a contact sheet of them all.
 //
 // Run from apple/:  node bin/make-extra-icons.mjs   (needs Playwright's Chromium)
-// Keep ICONS in step with AppIcon (Fanficly/DesignSystem/AppIcon.swift) and the
+// Keep ICONS in step with AppIcon (Fanficly/DesignSystem/AppIconOption.swift) and the
 // Windows app's AppIcons (Fanficly.Core/Settings/AppIcon.cs).
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -175,49 +175,50 @@ function star(cx, cy, r, fill, rot = 0) {
 // and art(): the foreground, the same in every variant.
 
 const ICONS = [
-  // Cutesy: the Fanficly book, dressed up.
+  // Cutesy: the Fanficly book, big, dressed up around its edges.
   {
     name: "CherryBlossom",
     bg: ["#FFEAF1", "#F9C3D6"],
     darkBg: ["#3A2238", "#1F1222"],
     art: () => `
-      ${book({ cy: 660, scale: 0.74, line: "#E5799F" })}
       <g fill="none" stroke="#8B5A4A" stroke-linecap="round">
-        <path d="M-10,360 C150,330 260,250 400,225 C540,200 660,150 840,60" stroke-width="34"/>
-        <path d="M400,225 C440,170 450,110 500,60" stroke-width="18"/>
-        <path d="M250,300 C260,360 240,400 270,450" stroke-width="16"/>
-        <path d="M640,160 C690,190 720,250 760,290" stroke-width="15"/>
+        <path d="M-10,300 C150,270 260,200 400,175 C540,150 660,110 840,20" stroke-width="32"/>
+        <path d="M400,175 C440,130 450,80 490,30" stroke-width="16"/>
+        <path d="M640,115 C700,150 740,200 800,230" stroke-width="14"/>
       </g>
-      ${sakura(170, 330, 150, { rot: 10 })}
-      ${sakura(420, 220, 170, { rot: -8 })}
-      ${sakura(680, 160, 130, { rot: 20 })}
-      ${sakura(285, 470, 92, { rot: 30 })}
-      ${sakura(790, 320, 96, { rot: -20 })}
-      ${sakura(545, 105, 80, { rot: 5 })}
-      ${petal(880, 500, 56, 35)}
-      ${petal(140, 600, 46, -40, "#FFD6E3")}
-      ${petal(890, 830, 50, 15)}
-      ${petal(130, 860, 44, 60)}
-      ${petal(800, 620, 38, -25, "#FFD6E3")}`,
+      ${book({ cy: 630, scale: 0.98, line: "#E5799F" })}
+      ${sakura(160, 270, 140, { rot: 10 })}
+      ${sakura(420, 180, 150, { rot: -8 })}
+      ${sakura(690, 120, 118, { rot: 20 })}
+      ${sakura(880, 270, 104, { rot: -14 })}
+      ${sakura(215, 440, 96, { rot: 30 })}
+      ${sakura(835, 455, 90, { rot: -20 })}
+      ${petal(80, 650, 44, -40, "#FFD6E3")}
+      ${petal(950, 660, 46, 35)}
+      ${petal(120, 920, 46, 60)}
+      ${petal(512, 940, 40, -15, "#FFD6E3")}
+      ${petal(900, 920, 50, 15)}`,
   },
   {
     name: "Flowers",
     bg: ["#E3F6EA", "#ADDCC2"],
     darkBg: ["#183329", "#0C1D17"],
     art: () => `
-      ${book({ cy: 470, scale: 0.84, line: "#4E9C78" })}
-      ${leaf(170, 930, 230, -30, "#4FA36F")}
-      ${leaf(250, 950, 200, 18, "#3E8E5D")}
-      ${leaf(780, 950, 220, -22, "#4FA36F")}
-      ${leaf(860, 930, 240, 30, "#3E8E5D")}
-      ${leaf(520, 990, 180, -8, "#4FA36F")}
-      ${tulip(420, 770, 62, "#FF8FAE", { rot: -12 })}
-      ${tulip(640, 790, 58, "#FFB35C", { rot: 10 })}
-      ${flower(170, 760, 110, { fill: "#FFFFFF", centre: "#FFC83D", petals: 9, rot: 8 })}
-      ${flower(860, 740, 100, { fill: "#FFFFFF", centre: "#FFC83D", petals: 9, rot: -6 })}
-      ${flower(530, 860, 80, { fill: "#FFD1E0", centre: "#F2789E", petals: 6, rot: 20 })}
-      ${flower(310, 890, 62, { fill: "#C9B8FF", centre: "#FFF0A6", petals: 6 })}
-      ${flower(720, 895, 66, { fill: "#FFE27A", centre: "#F59E2E", petals: 7 })}`,
+      ${book({ cy: 420, scale: 0.98, line: "#4E9C78" })}
+      ${leaf(150, 960, 230, -30, "#4FA36F")}
+      ${leaf(240, 990, 200, 18, "#3E8E5D")}
+      ${leaf(790, 990, 220, -22, "#4FA36F")}
+      ${leaf(880, 960, 240, 30, "#3E8E5D")}
+      ${leaf(520, 1030, 170, -8, "#4FA36F")}
+      ${tulip(410, 800, 58, "#FF8FAE", { rot: -12 })}
+      ${tulip(640, 815, 56, "#FFB35C", { rot: 10 })}
+      ${flower(160, 760, 112, { fill: "#FFFFFF", centre: "#FFC83D", petals: 9, rot: 8 })}
+      ${flower(865, 750, 104, { fill: "#FFFFFF", centre: "#FFC83D", petals: 9, rot: -6 })}
+      ${flower(525, 900, 80, { fill: "#FFD1E0", centre: "#F2789E", petals: 6, rot: 20 })}
+      ${flower(305, 915, 62, { fill: "#C9B8FF", centre: "#FFF0A6", petals: 6 })}
+      ${flower(735, 920, 64, { fill: "#FFE27A", centre: "#F59E2E", petals: 7 })}
+      ${flower(110, 100, 54, { fill: "#FFD1E0", centre: "#F2789E", petals: 6, rot: 12 })}
+      ${flower(915, 110, 50, { fill: "#FFE27A", centre: "#F59E2E", petals: 7 })}`,
   },
   {
     name: "Crown",
@@ -229,56 +230,68 @@ const ICONS = [
         <radialGradient id="glow" cx="0.5" cy="0.42" r="0.5">
           <stop offset="0" stop-color="#FFF6D8" stop-opacity="${variant === "dark" ? 0.3 : 0.55}"/><stop offset="0.6" stop-color="#FFE3F2" stop-opacity="0.15"/><stop offset="1" stop-color="#FFE3F2" stop-opacity="0"/></radialGradient>
       </defs>
-      ${variant === "tinted" ? "" : `<circle cx="512" cy="400" r="420" fill="url(#glow)"/>`}
-      ${book({ cy: 668, scale: 0.78, line: "#6C50D0" })}
-      <g filter="url(#shadow)">
-        <path d="M232,500 L196,200 L360,330 L512,130 L664,330 L828,200 L792,500 Z" fill="url(#gold)" stroke="#C17A0E" stroke-width="12" stroke-linejoin="round"/>
-        <rect x="222" y="460" width="580" height="96" rx="28" fill="url(#gold)" stroke="#C17A0E" stroke-width="12"/>
+      ${variant === "tinted" ? "" : `<circle cx="512" cy="330" r="380" fill="url(#glow)"/>`}
+      ${book({ cy: 655, scale: 0.96, line: "#6C50D0" })}
+      <g transform="translate(512,445) scale(0.74) translate(-512,-556)">
+        <g filter="url(#shadow)">
+          <path d="M232,500 L196,200 L360,330 L512,130 L664,330 L828,200 L792,500 Z" fill="url(#gold)" stroke="#C17A0E" stroke-width="12" stroke-linejoin="round"/>
+          <rect x="222" y="460" width="580" height="96" rx="28" fill="url(#gold)" stroke="#C17A0E" stroke-width="12"/>
+        </g>
+        <path d="M262,470 L240,270 L360,370" fill="none" stroke="#FFF8D6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+        ${[[196, 190, 34], [360, 322, 24], [512, 118, 40], [664, 322, 24], [828, 190, 34]].map(([x, y, r]) =>
+          `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFFDF5" stroke="#C17A0E" stroke-width="8"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.28}" fill="#FFFFFF"/>`).join("")}
+        ${gem(512, 340, 62, "#FF4F8B", "#FF9CC0")}
+        ${gem(330, 420, 36, "#33C6E0", "#9BEAF5")}
+        ${gem(694, 420, 36, "#33C6E0", "#9BEAF5")}
+        ${gem(512, 508, 30, "#8E5CF0", "#C7AEFF")}
+        ${gem(360, 508, 22, "#FF4F8B", "#FF9CC0")}
+        ${gem(664, 508, 22, "#FF4F8B", "#FF9CC0")}
+        ${[262, 300, 420, 450, 574, 604, 724, 762].map((x) => `<circle cx="${x}" cy="508" r="10" fill="#FFFDF5"/>`).join("")}
       </g>
-      <path d="M262,470 L240,270 L360,370" fill="none" stroke="#FFF8D6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
-      ${[[196, 190, 34], [360, 322, 24], [512, 118, 40], [664, 322, 24], [828, 190, 34]].map(([x, y, r]) =>
-        `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFFDF5" stroke="#C17A0E" stroke-width="8"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.28}" fill="#FFFFFF"/>`).join("")}
-      ${gem(512, 340, 62, "#FF4F8B", "#FF9CC0")}
-      ${gem(330, 420, 36, "#33C6E0", "#9BEAF5")}
-      ${gem(694, 420, 36, "#33C6E0", "#9BEAF5")}
-      ${gem(512, 508, 30, "#8E5CF0", "#C7AEFF")}
-      ${gem(360, 508, 22, "#FF4F8B", "#FF9CC0")}
-      ${gem(664, 508, 22, "#FF4F8B", "#FF9CC0")}
-      ${[262, 300, 420, 450, 574, 604, 724, 762].map((x) => `<circle cx="${x}" cy="508" r="10" fill="#FFFDF5"/>`).join("")}
-      ${sparkle(120, 150, 64, "#FFFFFF")}
-      ${sparkle(900, 110, 50, "#FFF3B8")}
-      ${sparkle(910, 420, 36, "#FFFFFF")}
-      ${sparkle(110, 470, 32, "#FFF3B8")}
-      ${star(160, 880, 26, "#FFE27A")}
-      ${star(880, 890, 30, "#FFFFFF", 14)}`,
+      ${sparkle(130, 150, 64, "#FFFFFF")}
+      ${sparkle(895, 130, 50, "#FFF3B8")}
+      ${sparkle(905, 360, 34, "#FFFFFF")}
+      ${sparkle(115, 390, 30, "#FFF3B8")}
+      ${star(110, 930, 26, "#FFE27A")}
+      ${star(915, 925, 30, "#FFFFFF", 14)}`,
   },
   {
+    // Love letters: hearts float up out of the book.
     name: "Hearts",
-    bg: ["#FFD9E4", "#FF8FAB"],
-    darkBg: ["#40142A", "#1F0A15"],
-    art: () => `
-      <g opacity="${variant === "light" ? 0.35 : 0}">
-        <circle cx="150" cy="200" r="90" fill="#FFFFFF"/>
-        <circle cx="880" cy="640" r="120" fill="#FFFFFF"/>
-        <circle cx="820" cy="140" r="60" fill="#FFFFFF"/>
-        <circle cx="120" cy="720" r="70" fill="#FFFFFF"/>
-      </g>
-      <g filter="url(#shadow)">${glossyHeart("big", 512, 340, 300, "#FF8FB0", "#E8174F")}</g>
-      ${book({ cy: 690, scale: 0.74, line: "#F0567A" })}
-      <path d="M618,760 L618,930 L648,900 L678,930 L678,760 Z" fill="#E8174F"/>
-      <g filter="url(#shadow)">
-        ${glossyHeart("h1", 180, 330, 86, "#FFC2D3", "#FF5C86", -18)}
-        ${glossyHeart("h2", 860, 300, 98, "#FFFFFF", "#FFC7D6", 16)}
-        ${glossyHeart("h3", 150, 600, 56, "#E7D6FF", "#A983F5", -8)}
-        ${glossyHeart("h4", 880, 560, 60, "#FFC2D3", "#FF5C86", 10)}
-      </g>
-      ${heart(300, 110, 34, "#FFFFFF", -20)}
-      ${heart(720, 100, 40, "#FF5C86", 18)}
-      ${heart(130, 880, 34, "#FFFFFF", 12)}
-      ${heart(900, 880, 40, "#E8174F", -10)}
-      ${sparkle(370, 150, 30, "#FFFFFF")}
-      ${sparkle(940, 440, 26, "#FFFFFF")}
-      ${sparkle(90, 450, 24, "#FFFFFF")}`,
+    bg: ["#FFE4EE", "#FFB0C6"],
+    bgDir: { x1: 0, y1: 0, x2: 1, y2: 1 },
+    darkBg: ["#4A1730", "#220A16"],
+    art: () => {
+      // A faint pattern of little hearts behind everything.
+      let pattern = "";
+      if (variant !== "tinted") {
+        for (let row = 0; row < 7; row++) {
+          for (let col = 0; col < 7; col++) {
+            const x = 40 + col * 160 + (row % 2) * 80, y = 50 + row * 160;
+            pattern += heart(x, y, 22, "#FFFFFF", row % 2 ? 14 : -14);
+          }
+        }
+        pattern = `<g opacity="${variant === "dark" ? 0.07 : 0.35}">${pattern}</g>`;
+      }
+      // Sticker hearts: a white border and a soft shine.
+      const sticker = (cx, cy, r, fill, rot = 0) => `<g filter="url(#shadow)"><g stroke="#FFFFFF" stroke-width="${f(r * 0.2)}" stroke-linejoin="round">${heart(cx, cy, r, fill, rot)}</g></g>
+        <ellipse cx="${f(cx - r * 0.42)}" cy="${f(cy - r * 0.42)}" rx="${f(r * 0.2)}" ry="${f(r * 0.12)}" fill="#FFFFFF" opacity="0.7" transform="rotate(${-35 + rot} ${f(cx - r * 0.42)} ${f(cy - r * 0.42)})"/>`;
+      return `${pattern}
+        <path d="M512,400 C470,340 580,300 570,240 C560,190 450,200 450,140" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 26" opacity="0.9"/>
+        ${book({ cy: 625, scale: 1, line: "#F06C90" })}
+        ${sticker(500, 335, 48, "#FF8FAB", -8)}
+        ${sticker(585, 225, 68, "#FF5C86", 12)}
+        ${sticker(440, 140, 92, "#E8174F", -10)}
+        ${sticker(225, 265, 62, "#C9A6FF", -16)}
+        ${sticker(810, 175, 70, "#FF9CB8", 16)}
+        ${sticker(120, 110, 36, "#FF5C86", 10)}
+        ${sticker(905, 360, 38, "#E8174F", -12)}
+        ${heart(110, 930, 30, "#FFFFFF", -12)}
+        ${heart(915, 925, 34, "#FF5C86", 10)}
+        ${sparkle(330, 120, 30, "#FFFFFF")}
+        ${sparkle(700, 330, 26, "#FFFFFF")}
+        ${sparkle(110, 420, 24, "#FFFFFF")}`;
+    },
   },
   {
     name: "Sparkle",
@@ -286,40 +299,68 @@ const ICONS = [
     bgDir: { x1: 0, y1: 0, x2: 1, y2: 1 },
     darkBg: ["#231E4D", "#3A1A35"],
     art: () => `
-      ${book({ cy: 560, scale: 0.84, line: "#9A7FE8" })}
-      ${sparkle(250, 200, 96, "#FFFFFF")}
-      ${sparkle(790, 230, 70, "#FFF3A8")}
-      ${sparkle(880, 610, 50, "#FFFFFF")}
-      ${sparkle(130, 640, 44, "#FFF3A8")}
-      ${star(520, 160, 40, "#FFE27A")}
-      ${star(160, 860, 30, "#FFFFFF", 12)}
-      ${star(860, 860, 36, "#FFE27A", -10)}
-      <circle cx="660" cy="120" r="10" fill="#FFFFFF"/>
-      <circle cx="380" cy="110" r="8" fill="#FFFFFF"/>
-      <circle cx="930" cy="430" r="9" fill="#FFFFFF"/>
-      <circle cx="90" cy="460" r="8" fill="#FFFFFF"/>`,
+      ${book({ cy: 565, scale: 1, line: "#9A7FE8" })}
+      ${sparkle(225, 190, 96, "#FFFFFF")}
+      ${sparkle(800, 205, 70, "#FFF3A8")}
+      ${sparkle(905, 640, 46, "#FFFFFF")}
+      ${sparkle(115, 660, 42, "#FFF3A8")}
+      ${star(520, 150, 40, "#FFE27A")}
+      ${star(140, 905, 30, "#FFFFFF", 12)}
+      ${star(880, 905, 36, "#FFE27A", -10)}
+      <circle cx="660" cy="110" r="10" fill="#FFFFFF"/>
+      <circle cx="380" cy="100" r="8" fill="#FFFFFF"/>
+      <circle cx="940" cy="440" r="9" fill="#FFFFFF"/>
+      <circle cx="80" cy="460" r="8" fill="#FFFFFF"/>
+      <circle cx="512" cy="930" r="9" fill="#FFFFFF"/>`,
+  },
+  {
+    // A night-sky spellbook: a glowing book, a wand and a trail of stars.
+    // Generic magic only: no names, crests, scars or anything from a story.
+    name: "Spellbook",
+    bg: ["#4B3A9E", "#1C1446"],
+    darkBg: ["#1E1640", "#0A0718"],
+    art: () => {
+      const dots = [[120, 330, 7], [300, 80, 6], [640, 60, 7], [930, 470, 6], [90, 600, 6], [960, 720, 7], [180, 950, 6], [520, 975, 6], [380, 230, 5], [860, 90, 5]];
+      return `
+        <defs><radialGradient id="bookGlow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#FFD97A" stop-opacity="${variant === "dark" ? 0.35 : 0.55}"/><stop offset="1" stop-color="#FFD97A" stop-opacity="0"/></radialGradient>
+          <mask id="spellMoon"><rect width="1024" height="1024" fill="#fff"/><circle cx="250" cy="150" r="92" fill="#000"/></mask>
+          ${gradient("wand", ["#7A4E2C", "#3E2614"], { x1: 0, y1: 0, x2: 1, y2: 0 })}</defs>
+        ${dots.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFFFFF" opacity="0.85"/>`).join("")}
+        <g filter="url(#shadow)"><circle cx="200" cy="190" r="100" fill="#FFE7A3" mask="url(#spellMoon)"/></g>
+        ${variant === "tinted" ? "" : `<ellipse cx="512" cy="600" rx="470" ry="400" fill="url(#bookGlow)"/>`}
+        ${book({ cy: 635, scale: 0.96, ink: "#F8ECCB", line: "#8A6534" })}
+        <path d="M700,395 C640,250 470,230 380,300 C320,345 300,300 310,250" fill="none" stroke="#FFE27A" stroke-width="12" stroke-linecap="round" stroke-dasharray="1 30"/>
+        <g filter="url(#shadow)">
+          <path d="M935,905 L712,405" stroke="url(#wand)" stroke-width="28" stroke-linecap="round"/>
+          <path d="M935,905 L850,715" stroke="#2E1B0E" stroke-width="40" stroke-linecap="round"/>
+          <path d="M858,733 L872,764 M876,773 L890,804" stroke="#E0B55A" stroke-width="44" stroke-linecap="butt"/>
+        </g>
+        ${sparkle(705, 392, 62, "#FFF6C8")}
+        ${sparkle(520, 262, 30, "#FFFFFF")}
+        ${star(385, 300, 22, "#FFE27A")}
+        ${sparkle(312, 240, 22, "#FFF6C8")}
+        ${star(840, 260, 30, "#FFE27A", 12)}
+        ${sparkle(560, 120, 34, "#FFFFFF")}`;
+    },
   },
 
   // Incognito: nothing about books or reading, and nothing that copies
   // another app's icon (App Review 4.1).
   {
-    name: "Notepad",
+    // A sticky note, pink and tilted, so it reads as no particular app.
+    name: "Memo",
     incognito: true,
     bg: ["#F4EFE4", "#E3D9C6"],
     darkBg: ["#2C2924", "#1B1915"],
     art: () => `
-      <g filter="url(#shadow)">
-        <rect x="262" y="196" width="460" height="620" rx="36" fill="#FFFFFF"/>
-      </g>
-      <rect x="262" y="196" width="460" height="120" rx="36" fill="#5B8DEF"/>
-      <rect x="262" y="270" width="460" height="46" fill="#5B8DEF"/>
-      ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="312" y="${380 + i * 66}" width="${i === 5 ? 200 : 360}" height="14" rx="7" fill="${variant === "tinted" ? "#8A8A8A" : "#C9D6EE"}"/>`).join("")}
-      <g transform="rotate(38 700 600)" filter="url(#shadow)">
-        <rect x="660" y="330" width="80" height="420" rx="12" fill="#FFC94A"/>
-        <rect x="660" y="330" width="80" height="60" rx="12" fill="#F28CA0"/>
-        <rect x="660" y="372" width="80" height="22" fill="#B8BCC6"/>
-        <path d="M660,750 L740,750 L700,840 Z" fill="#F3D9B1"/>
-        <path d="M686,810 L714,810 L700,840 Z" fill="#3A3A3A"/>
+      <g transform="rotate(-6 512 512)">
+        <g filter="url(#shadow)">
+          <path d="M232,212 L792,212 L792,672 L652,812 L232,812 Z" fill="#FF9EB1"/>
+        </g>
+        <path d="M792,672 L672,672 C660,672 652,680 652,692 L652,812 Z" fill="#E86F88"/>
+        ${[0, 1, 2, 3, 4].map((i) => `<rect x="300" y="${320 + i * 88}" width="${i === 4 ? 220 : 424}" height="16" rx="8" fill="${variant === "tinted" ? "#5A5A5A" : "#FFFFFF"}" opacity="0.85"/>`).join("")}
+        <rect x="452" y="172" width="120" height="70" rx="10" fill="${variant === "tinted" ? "#BBBBBB" : "#F7E3A1"}" opacity="0.9"/>
       </g>`,
   },
   {
@@ -459,7 +500,7 @@ async function main() {
   const sheet = sheetAt >= 0 ? args[sheetAt + 1] : null;
   const only = args.includes("--sheet-only");
   const pickAt = args.indexOf("--only");
-  const picked = pickAt >= 0 ? args[pickAt + 1].split(",") : null;
+  const picked = pickAt >= 0 && args[pickAt + 1] ? args[pickAt + 1].split(",") : null;
   const icons = picked ? ICONS.filter((i) => picked.includes(i.name)) : ICONS;
   if (!only && !fs.existsSync(`${CATALOG}/AppIcon.appiconset`)) {
     console.error("Run from apple/ (no Fanficly/Assets.xcassets/AppIcon.appiconset here)");

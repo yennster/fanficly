@@ -3,7 +3,7 @@ namespace Fanficly.Core;
 /// <summary>
 /// A window icon the reader can pick (#271; the Swift <c>AppIconOption</c>,
 /// the same list and raw values): a color theme's, a cutesy one (the Fanficly
-/// book with cherry blossoms, flowers, a crown…) or an incognito one that
+/// book with cherry blossoms, flowers, a crown, a spellbook…) or an incognito one that
 /// doesn't look like a reading app. Purple is the default and free; the others
 /// come with Fanficly Cloud+. The cutesy and incognito pictures are drawn by
 /// <c>apple/bin/make-extra-icons.mjs</c>, which writes both apps' copies.
@@ -11,8 +11,8 @@ namespace Fanficly.Core;
 public enum AppIcon
 {
     Purple, Ao3Red, Blue, Green, Teal, Rose, Graphite,
-    CherryBlossom, Flowers, Crown, Hearts, Sparkle,
-    Notepad, Sunny, Shapes, Moon, Plant,
+    CherryBlossom, Flowers, Crown, Hearts, Sparkle, Spellbook,
+    Memo, Sunny, Shapes, Moon, Plant,
 }
 
 /// <summary>The picker's groups.</summary>
@@ -25,8 +25,8 @@ public static class AppIcons
     public static IReadOnlyList<AppIcon> All { get; } =
     [
         AppIcon.Purple, AppIcon.Ao3Red, AppIcon.Blue, AppIcon.Green, AppIcon.Teal, AppIcon.Rose, AppIcon.Graphite,
-        AppIcon.CherryBlossom, AppIcon.Flowers, AppIcon.Crown, AppIcon.Hearts, AppIcon.Sparkle,
-        AppIcon.Notepad, AppIcon.Sunny, AppIcon.Shapes, AppIcon.Moon, AppIcon.Plant,
+        AppIcon.CherryBlossom, AppIcon.Flowers, AppIcon.Crown, AppIcon.Hearts, AppIcon.Sparkle, AppIcon.Spellbook,
+        AppIcon.Memo, AppIcon.Sunny, AppIcon.Shapes, AppIcon.Moon, AppIcon.Plant,
     ];
 
     public static IReadOnlyList<AppIcon> In(AppIconGroup group) => All.Where(i => i.Group() == group).ToList();
@@ -40,8 +40,8 @@ public static class AppIcons
 
     public static AppIconGroup Group(this AppIcon icon) => icon switch
     {
-        AppIcon.CherryBlossom or AppIcon.Flowers or AppIcon.Crown or AppIcon.Hearts or AppIcon.Sparkle => AppIconGroup.Cutesy,
-        AppIcon.Notepad or AppIcon.Sunny or AppIcon.Shapes or AppIcon.Moon or AppIcon.Plant => AppIconGroup.Incognito,
+        AppIcon.CherryBlossom or AppIcon.Flowers or AppIcon.Crown or AppIcon.Hearts or AppIcon.Sparkle or AppIcon.Spellbook => AppIconGroup.Cutesy,
+        AppIcon.Memo or AppIcon.Sunny or AppIcon.Shapes or AppIcon.Moon or AppIcon.Plant => AppIconGroup.Incognito,
         _ => AppIconGroup.Colors,
     };
 
