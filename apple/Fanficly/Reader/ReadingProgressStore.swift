@@ -280,6 +280,17 @@ enum ReadingCompletion: Equatable, Sendable {
         return min(p, Double(chapter) / Double(chaptersPosted))
     }
 
+    /// Two devices' furthest points for one work, merged in sync. When only one
+    /// side knows the work is complete, its progress (restarted when the work
+    /// was completed) wins over the other side's, which was measured against
+    /// fewer chapters; otherwise the furthest point. nil (an older backup
+    /// without the flag) is unknown, so it falls back to the furthest point.
+    static func mergedProgress(_ a: Double, aComplete: Bool?, _ b: Double, bComplete: Bool?) -> Double {
+        if aComplete == true && bComplete == false { return a }
+        if bComplete == true && aComplete == false { return b }
+        return max(a, b)
+    }
+
     /// "Caught up (10/40)", or "(10/?)" while the total isn't known.
     static func caughtUpText(chaptersPosted: Int, totalChapters: Int?) -> String {
         "Caught up (\(chaptersPosted)/\(totalChapters.map { String($0) } ?? "?"))"

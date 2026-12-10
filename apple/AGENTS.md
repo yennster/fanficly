@@ -819,7 +819,11 @@ count as read, toward the goal or for the rating prompt. `ReadingCompletion` (in
 or "Caught up (10/40)") and the search badges; it's computed, so past reads were
 recounted when it changed. When a stat's work goes from in progress to complete,
 `record` restarts `maxProgress` from the reader's current position (the old
-furthest point was against fewer chapters), at the first span with any progress.
+furthest point was against fewer chapters), at the first span with any progress,
+and the iCloud merge keeps that restart (`ReadingCompletion.mergedProgress`: when
+only one side knows the work is complete, its progress wins). A search badge built
+from a stats row (a work never saved) is finished only if that row knows the work
+is complete.
 The Library row and search badges cap a saved position at chapter reached ÷
 chapters posted, so new chapters bring the percent back down. A period includes a work if it was
 *read during* the interval (a `daySeconds` day in range), independent of time, so

@@ -679,7 +679,10 @@ enum WorkPersistence {
                 inLibrary: savedWork != nil,
                 started: startedIds.contains(work.id) || savedWork?.lastReadAt != nil,
                 progress: progress,
-                isComplete: work.isComplete,
+                // A stats row's furthest point from before the work was
+                // completed was measured against fewer chapters: it's only
+                // finished once the row itself knows the work is complete.
+                isComplete: work.isComplete && (savedProgress != nil || statById[work.id]?.workIsComplete == true),
                 // Only the saved position comes with the chapter it was saved
                 // at; a stats row's furthest point has none.
                 chapterReached: savedProgress != nil ? savedWork?.lastReadChapter : nil,

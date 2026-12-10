@@ -391,6 +391,28 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(ReadingCompletion.progress(1.4, chapterReached: nil, chaptersPosted: 0), 1.0, accuracy: 0.0001)
     }
 
+    // A device that saw the work completed (and restarted its furthest point)
+    // wins the sync merge over one that only saw it in progress.
+    func test_readingCompletion_mergedProgressPrefersTheCompleteSide() {
+        XCTAssertEqual(ReadingCompletion.mergedProgress(1.0, aComplete: false, 0.3, bComplete: true), 0.3, accuracy: 0.0001)
+        XCTAssertEqual(ReadingCompletion.mergedProgress(0.3, aComplete: true, 1.0, bComplete: false), 0.3, accuracy: 0.0001)
+        XCTAssertEqual(ReadingCompletion.mergedProgress(0.4, aComplete: true, 0.9, bComplete: true), 0.9, accuracy: 0.0001)
+        XCTAssertEqual(ReadingCompletion.mergedProgress(0.4, aComplete: false, 0.9, bComplete: false), 0.9, accuracy: 0.0001)
+        // An older backup without the flag: the furthest point.
+        XCTAssertEqual(ReadingCompletion.mergedProgress(0.3, aComplete: true, 1.0, bComplete: nil), 1.0, accuracy: 0.0001)
+    }
+
+    // An unsaved work caught up while in progress and completed since: its
+    // stats row's furthest point isn't a finish.
+    func test_resultBadges_staleStatOfACompletedWorkIsNotFinished() throws {
+        let ctx = try makeContext()
+        ctx.insert(ReadingStat(ao3Id: 5, maxProgress: 1, workIsComplete: false))
+        try ctx.save()
+        let completed = payload(id: 5, chapters: 1).summary
+        XCTAssertTrue(completed.isComplete)
+        XCTAssertEqual(WorkPersistence.resultBadges(for: [completed], in: ctx)[5], .caughtUp)
+    }
+
     func test_readingCompletion_caughtUpText() {
         XCTAssertEqual(ReadingCompletion.caughtUpText(chaptersPosted: 10, totalChapters: 40), "Caught up (10/40)")
         XCTAssertEqual(ReadingCompletion.caughtUpText(chaptersPosted: 10, totalChapters: nil), "Caught up (10/?)")
