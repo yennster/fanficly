@@ -61,6 +61,8 @@ h1 em, h2 em { font-style: italic; font-weight: 400; }
 /* The Fanficly Cloud sign-in (cloud.fanficly.app/library sends signed-out readers to its sign-in page). Stays visible on phones beside the call to action. */
 .nav-login, .nav-cta { white-space: nowrap; }
 .nav-narrow { display: none; }
+/* Just above the phone breakpoint every link is still showing: tighten the gaps so they clear the wordmark. */
+@media (max-width: 860px) { .nav nav { gap: 18px; } }
 @media (max-width: 760px) {
   .nav nav { gap: 16px; }
   .nav nav a:not(.nav-cta):not(.nav-login) { display: none; }
@@ -69,6 +71,10 @@ h1 em, h2 em { font-style: italic; font-weight: 400; }
   .nav-wide { display: none; }
   .nav-narrow { display: inline; }
   .nav-cta { padding: 7px 14px; }
+}
+@media (max-width: 340px) {
+  .nav nav { gap: 10px; }
+  .nav-cta { padding: 6px 11px; }
 }
 
 /* ---------- Hero ---------- */
