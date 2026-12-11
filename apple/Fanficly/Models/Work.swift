@@ -518,8 +518,9 @@ final class ReadingStat {
     /// this) and whether the work counts as a finished "story read" — so opening
     /// a work no longer credits its whole word count. Additive/defaulted.
     var maxProgress: Double = 0
-    /// Whether the work itself is a completed AO3 work, mirroring the Library
-    /// row's "Finished" rule (a complete work counts as read at ≥95%). Additive.
+    /// Whether the work itself is a completed AO3 work. Only a complete work can
+    /// be finished (≥95%); a work in progress read to its latest chapter is
+    /// only caught up (`ReadingCompletion`, #171). Additive.
     var workIsComplete: Bool = false
 
     init(ao3Id: Int, title: String = "", author: String = "",

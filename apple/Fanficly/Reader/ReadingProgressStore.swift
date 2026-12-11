@@ -233,15 +233,74 @@ struct ReadingStatSnapshot: Sendable, Equatable {
     var progress: Double { min(max(maxProgress, 0), 1) }
 
     /// Whether the reader finished the work — the same rule the Library row uses
-    /// for its "Finished" badge, so the two never disagree. Only finished works
-    /// count toward "stories read".
-    var isFinished: Bool {
-        progress >= 0.99 || (workIsComplete && progress >= 0.95)
+    /// for its "Finished" badge (`ReadingCompletion`), so the two never disagree.
+    /// Only finished works count toward "stories read", the yearly goal and the
+    /// rating prompt; a work in progress read to its latest chapter is only
+    /// caught up (#171).
+    var isFinished: Bool { completion == .finished }
+
+    /// Read to the end of what's posted: finished, or caught up on a work in
+    /// progress. Either is a fair sample of the reader's pace.
+    var reachedEnd: Bool { completion != nil }
+
+    var completion: ReadingCompletion? {
+        ReadingCompletion.of(progress: progress, isComplete: workIsComplete)
     }
 
     /// Words actually read: full length scaled by how far the reader got.
     /// Crediting the whole work for merely opening it is the bug this fixes.
     var wordsRead: Int { Int((Double(wordCount) * progress).rounded()) }
+}
+
+/// How far a reader has got with a work once they reach the end of what's
+/// posted (#171). Progress is measured against the chapters posted, so reading
+/// the latest chapter of a "10/40" work gives 1.0: that's being caught up, not
+/// finishing it. One rule for the Library row, search badges and Stats.
+enum ReadingCompletion: Equatable, Sendable {
+    /// A complete work read to the end; 95% is enough, for end notes and comments.
+    case finished
+    /// A work in progress read to its latest chapter. Doesn't count as a story
+    /// read, toward the yearly goal or for the rating prompt.
+    case caughtUp
+
+    /// nil while the reader is still partway.
+    static func of(progress: Double, isComplete: Bool) -> ReadingCompletion? {
+        guard progress.isFinite else { return nil }
+        if isComplete { return progress >= 0.95 ? .finished : nil }
+        return progress >= 0.99 ? .caughtUp : nil
+    }
+
+    /// A saved position (0…1 of the chapters posted when it was saved), capped
+    /// at the share of today's chapters the reader has reached, so new chapters
+    /// posted since read as partway again instead of staying at 100%. Progress
+    /// within chapter n of N never passes n / N, so this only lowers stale values.
+    static func progress(_ raw: Double, chapterReached: Int?, chaptersPosted: Int) -> Double {
+        let p = raw.isFinite ? min(max(raw, 0), 1) : 0
+        guard let chapter = chapterReached, chapter >= 1, chaptersPosted > chapter else { return p }
+        return min(p, Double(chapter) / Double(chaptersPosted))
+    }
+
+    /// Two devices' furthest points for one work, merged in sync. When only one
+    /// side knows the work is complete, its progress (restarted when the work
+    /// was completed) wins over the other side's, which was measured against
+    /// fewer chapters; otherwise the furthest point. nil (an older backup
+    /// without the flag) is unknown, so it falls back to the furthest point.
+    static func mergedProgress(_ a: Double, aComplete: Bool?, _ b: Double, bComplete: Bool?) -> Double {
+        if aComplete == true && bComplete == false { return a }
+        if bComplete == true && aComplete == false { return b }
+        return max(a, b)
+    }
+
+    /// "Caught up (10/40)", or "(10/?)" while the total isn't known.
+    static func caughtUpText(chaptersPosted: Int, totalChapters: Int?) -> String {
+        "Caught up (\(chaptersPosted)/\(totalChapters.map { String($0) } ?? "?"))"
+    }
+
+    static func caughtUpAccessibilityLabel(chaptersPosted: Int, totalChapters: Int?) -> String {
+        let posted = chaptersPosted == 1 ? "1 chapter" : "\(chaptersPosted) chapters"
+        if let total = totalChapters { return "Caught up, \(posted) of \(total)" }
+        return "Caught up, \(posted) so far"
+    }
 }
 
 extension ReadingStat {
@@ -459,7 +518,7 @@ enum ReadingSpeed {
     /// `minimumFinishedWorks` such works.
     static func wordsPerMinute(_ snapshots: [ReadingStatSnapshot]) -> Double {
         let paces = snapshots
-            .filter { $0.isFinished && $0.totalSeconds > 0 && $0.wordsRead > 0 }
+            .filter { $0.reachedEnd && $0.totalSeconds > 0 && $0.wordsRead > 0 }
             .map { min(max(Double($0.wordsRead) / ($0.totalSeconds / 60), wordsPerMinuteRange.lowerBound),
                        wordsPerMinuteRange.upperBound) }
             .sorted()
@@ -574,8 +633,19 @@ enum ReadingStatsStore {
             stat.lastReadAt = date
             stat.totalSeconds += seconds
             stat.daySeconds[dayKey, default: 0] += seconds
-            stat.maxProgress = max(stat.maxProgress, clampedProgress)
-            if isComplete { stat.workIsComplete = true }
+            if isComplete && !stat.workIsComplete {
+                // A work in progress has just been completed. Its furthest
+                // point was measured against fewer chapters, so being caught
+                // up then isn't having read it now (#171): start again from
+                // where the reader is. A span still at the opening position
+                // reports no progress, so wait for one that has some.
+                if clampedProgress > 0 {
+                    stat.maxProgress = clampedProgress
+                    stat.workIsComplete = true
+                }
+            } else {
+                stat.maxProgress = max(stat.maxProgress, clampedProgress)
+            }
             justFinished = !wasFinished && stat.snapshot.isFinished
         } else {
             let stat = ReadingStat(

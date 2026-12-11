@@ -815,8 +815,21 @@ regresses on a re-skim). Aggregation lives in the pure, testable
 **Words read and stories read are progress-based, not per-open.** Opening a work
 must not credit its whole word count: "words read" is `Σ wordCount × maxProgress`
 (`ReadingStatSnapshot.wordsRead`), and "stories read" counts only **finished**
-works (`isFinished` — `maxProgress ≥ 0.99`, or `≥ 0.95` for a complete work,
-matching the Library row's "Finished" badge). A period includes a work if it was
+works (`isFinished`: a complete work at `maxProgress ≥ 0.95`). A work in progress
+read to its latest chapter is only **caught up** (#171): progress is measured
+against the chapters posted, so the end of a "10/40" work is 1.0, and it must not
+count as read, toward the goal or for the rating prompt. `ReadingCompletion` (in
+`ReadingProgressStore.swift`) is the one rule for Stats, the Library row ("Finished"
+or "Caught up (10/40)") and the search badges; it's computed, so past reads were
+recounted when it changed. When a stat's work goes from in progress to complete,
+`record` restarts `maxProgress` from the reader's current position (the old
+furthest point was against fewer chapters), at the first span with any progress,
+and the iCloud merge keeps that restart (`ReadingCompletion.mergedProgress`: when
+only one side knows the work is complete, its progress wins). A search badge built
+from a stats row (a work never saved) is finished only if that row knows the work
+is complete.
+The Library row and search badges cap a saved position at chapter reached ÷
+chapters posted, so new chapters bring the percent back down. A period includes a work if it was
 *read during* the interval (a `daySeconds` day in range), independent of time, so
 zero-time backfilled reads still show in their week/month/year. The Stats tab
 **defaults to All Time**. `ReadingStatsBackfill` (one-shot, gated by
@@ -872,7 +885,7 @@ rounded down, so January 1st is "On pace"), tested in `PersistenceTests`.
 
 **Reading-time estimates** ("~45 min" next to the word count in `WorkRow` and
 the work header) come from `ReadingSpeed` (in `ReadingProgressStore.swift`): the
-reader's own pace: the median of each finished, timed work's pace (each clamped
+reader's own pace: the median of each finished or caught-up, timed work's pace (each clamped
 to 120–600 wpm, so one skimmed or re-read work can't swing it), 250 until there
 are three such works. Nothing is stored; one `@Query` at
 the root (`.readingSpeedFromStats()` on `RootView`) puts the pace in the

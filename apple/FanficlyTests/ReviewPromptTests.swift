@@ -68,11 +68,11 @@ final class ReviewPromptTests: XCTestCase {
         return ModelContext(container)
     }
 
-    private func record(progress: Double, in context: ModelContext) -> Bool {
+    private func record(progress: Double, isComplete: Bool = true, in context: ModelContext) -> Bool {
         ReadingStatsStore.record(
             ao3Id: 42, title: "A Fic", author: "someone", fandoms: [], categories: [],
             relationships: [], rating: "", wordCount: 10_000, seconds: 60,
-            progress: progress, isComplete: true, date: now, in: context
+            progress: progress, isComplete: isComplete, date: now, in: context
         )
     }
 
@@ -87,5 +87,30 @@ final class ReviewPromptTests: XCTestCase {
     func test_record_firstReadThatAlreadyFinishes_counts() throws {
         let context = try makeContext()
         XCTAssertTrue(record(progress: 0.97, in: context), "complete work at 95%+ is finished")
+    }
+
+    // #171: catching up on a work in progress is no finish, so no prompt.
+    func test_record_caughtUpWorkInProgress_isNotAFinish() throws {
+        let context = try makeContext()
+        XCTAssertFalse(record(progress: 1.0, isComplete: false, in: context), "caught up, not finished")
+        let stat = try XCTUnwrap(try context.fetch(FetchDescriptor<ReadingStat>()).first)
+        XCTAssertFalse(stat.snapshot.isFinished)
+        XCTAssertEqual(stat.snapshot.completion, .caughtUp)
+    }
+
+    // Once the work is complete, the old furthest point (against fewer
+    // chapters) no longer counts: the reader has to reach the end again.
+    func test_record_workCompletedLater_finishesOnlyAtTheNewEnd() throws {
+        let context = try makeContext()
+        XCTAssertFalse(record(progress: 1.0, isComplete: false, in: context))
+        // Opened after completion, still at the opening position: no progress yet.
+        XCTAssertFalse(record(progress: 0, in: context), "nothing read yet")
+        var stat = try XCTUnwrap(try context.fetch(FetchDescriptor<ReadingStat>()).first)
+        XCTAssertFalse(stat.workIsComplete, "waits for a span with progress")
+        XCTAssertFalse(record(progress: 0.3, in: context), "a quarter of the finished work isn't a finish")
+        stat = try XCTUnwrap(try context.fetch(FetchDescriptor<ReadingStat>()).first)
+        XCTAssertTrue(stat.workIsComplete)
+        XCTAssertEqual(stat.maxProgress, 0.3, accuracy: 0.001)
+        XCTAssertTrue(record(progress: 1.0, in: context), "reaching the new end finishes it")
     }
 }
