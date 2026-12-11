@@ -155,6 +155,13 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 - **Done when:** `CloudPlusUnlockTests`; `ScreenshotTests.CaptureColorThemes`' locked run (Cloud+ offered, icons disabled, a tried color gone after Back). A person checks the unlock once signing in to Fanficly Cloud lands.
 - **Store setup:** none in Partner Center (Microsoft lets a non-game app sell its own subscription on the web).
 
+### RM-134 — Cute and incognito window icons
+- **Status:** done · **Size:** S · **Validation:** unit + windows
+- **Why:** The Apple app's RM-038: more window icons with Fanficly Cloud+: cute ones (cherry blossoms, flowers, a crown, a spellbook…) and incognito ones that don't look like a reading app.
+- **Scope:** Core's `AppIcon` / `AppIcons` (the Swift `AppIconOption`: same list, groups and raw values, stored under `app.iconTheme`); App color & icon shows three RadioButtons groups (App icon, Cute icons, Incognito icons) that act as one choice; the matching-icon offer shows only while a color's icon is up. The pictures come from `apple/bin/make-extra-icons.mjs` into `Assets/Themes/`.
+- **Done when:** `AppIconTests` and `CloudPlusUnlockTests`' icon case pass; on Windows a cute and an incognito icon show in the title bar and Alt+Tab.
+- **Parity exception:** RM-132's: only the window's own icon changes.
+
 ### RM-124 — Volume buttons turn pages
 - **Status:** claimed · **Size:** S · **Validation:** windows
 - **Why:** Ports the Apple app's RM-026 (#304). Many cheap page turners and rings only send volume keys in their camera/volume mode.

@@ -312,6 +312,15 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line the t
 - **Store setup (the maintainer's):** the subscription group and both plans in App Store Connect, submitted with the first version that has them.
 - **Windows counterpart:** RM-133 in `windows/ROADMAP.md`, built in the same PR.
 
+### RM-038 — Cute and incognito app icons (iPhone, iPad, Mac)
+- **Status:** done · **Size:** S · **Validation:** unit + device
+- **Why:** The maintainer's ask (2026-12-10): more icons with Fanficly Cloud+ than the colors' own: cute ones (cherry blossoms, flowers, a crown…) and incognito ones that don't look like a reading app.
+- **Scope:** `AppIconOption` (`DesignSystem/AppIconOption.swift`) lists every icon in three groups: the seven color themes' (raw values shared with `ColorTheme`, so `app.iconTheme` reads the same), six cute ones (Cherry Blossom, Flowers, Crown, Hearts, Sparkle, Spellbook: the Fanficly book dressed up; Spellbook's magic stays generic, nothing from any story) and five incognito ones (Memo, Sunny, Shapes, Moon, Plant: nothing about books, and nothing copied from another app's icon or a brand, App Review 4.1). App Color & Icon shows them as App Icon, Cute Icons and Incognito Icons; picking a color offers its icon only while a color's icon shows, so a cute or incognito pick stays. All but purple need Cloud+. `bin/make-extra-icons.mjs` draws them (SVG through Playwright's Chromium) with light, dark and tinted versions and the Windows copies. iOS still shows "Fanficly" under the icon (Settings says so; Large home screen icons hide names).
+- **Done when:** `AppIconOptionTests` (raw values shared with Windows and the color themes, groups, names both ways, every preview image and alternate icon in the bundle) and `CloudPlusTests`' icon case pass. A person sets a cute and an incognito icon on iPhone and iPad, and the Mac's Dock.
+- **Touches:** `DesignSystem/AppIconOption.swift`, `DesignSystem/ColorTheme.swift` (`AppIconChanger`), `Settings/AppearanceSettingsView.swift`, `Settings/CloudPlus.swift`, `Assets.xcassets`, `project.yml`, `bin/make-extra-icons.mjs`, `Localizable.xcstrings`.
+- **Parity exception (Mac icon):** RM-036's: the Mac shows the pick in the Dock while open.
+- **Windows counterpart:** RM-134 in `windows/ROADMAP.md`, built in the same PR.
+
 ## Engineering health (any release)
 
 Not features, but worth doing; add as items when started.

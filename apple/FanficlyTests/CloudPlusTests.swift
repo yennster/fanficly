@@ -31,6 +31,13 @@ final class CloudPlusTests: XCTestCase {
         }
     }
 
+    func test_onlyPurplesIconIsFree() {
+        XCTAssertTrue(CloudPlus.isFree(icon: .purple))
+        for icon in AppIconOption.allCases where icon != .purple {
+            XCTAssertFalse(CloudPlus.isFree(icon: icon), "\(icon)")
+        }
+    }
+
     func test_lockedShowsPurple_unlockedShowsTheChoice() {
         for theme in ColorTheme.allCases {
             XCTAssertEqual(CloudPlus.effective(theme, unlocked: true), theme)

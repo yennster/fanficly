@@ -69,37 +69,15 @@ final class ColorThemeTests: XCTestCase {
         XCTAssertEqual(ColorTheme.ao3Red.onAccentDarkHex, 0x290000)
     }
 
-    func test_iconNames_purpleIsThePrimaryIcon() {
-        XCTAssertNil(ColorTheme.purple.alternateIconName)
-        XCTAssertEqual(ColorTheme.ao3Red.alternateIconName, "AppIcon-AO3Red")
-        let names = ColorTheme.allCases.compactMap(\.alternateIconName)
-        XCTAssertEqual(Set(names).count, ColorTheme.allCases.count - 1, "one icon per theme")
-    }
-
-    func test_iconName_mapsBackToItsTheme() {
+    func test_everyThemeHasItsOwnIcon() {
         for theme in ColorTheme.allCases {
-            XCTAssertEqual(ColorTheme(alternateIconName: theme.alternateIconName), theme)
+            let icon = AppIconOption(theme: theme)
+            XCTAssertEqual(icon.theme, theme)
+            XCTAssertEqual(icon.group, .colors)
+            XCTAssertEqual(icon.assetName, theme.assetName)
         }
-        XCTAssertEqual(ColorTheme(alternateIconName: "AppIcon-Unknown"), .purple)
+        XCTAssertEqual(AppIconOption.icons(in: .colors).compactMap(\.theme), ColorTheme.allCases)
     }
-
-    func test_everyThemeHasAPreviewImage() {
-        for theme in ColorTheme.allCases {
-            XCTAssertNotNil(UIImage(named: theme.previewImageName), theme.previewImageName)
-        }
-    }
-
-    #if !targetEnvironment(macCatalyst)
-    func test_everyAlternateIconIsInTheBundle() throws {
-        // actool lists the alternate icons project.yml names in Info.plist;
-        // setAlternateIconName fails for any it doesn't.
-        let icons = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
-        let alternates = try XCTUnwrap(icons["CFBundleAlternateIcons"] as? [String: Any])
-        for name in ColorTheme.allCases.compactMap(\.alternateIconName) {
-            XCTAssertNotNil(alternates[name], name)
-        }
-    }
-    #endif
 
     // MARK: WCAG 2 contrast
 
