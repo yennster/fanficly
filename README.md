@@ -1,6 +1,6 @@
 # Fanficly: an AO3 reader app for iPhone, iPhone Duo, iPad, Mac and Windows
 
-Fanficly is a free, ad-free app for reading fanfiction from [Archive of Our Own (AO3)](https://archiveofourown.org) on iPhone, iPhone Duo, iPad, Mac and Windows. Its source code is public. It needs no account and has no ads and no analytics: everything runs on your device and talks directly to AO3. [Fanficly Cloud](https://cloud.fanficly.app/), a separate and optional online service, adds a web library and a connector for AI assistants.
+Fanficly is an ad-free app for reading fanfiction from [Archive of Our Own (AO3)](https://archiveofourown.org) on iPhone, iPhone Duo, iPad, Mac and Windows. It's free to download and read, and its source code is public. It needs no account and has no ads and no analytics: everything runs on your device and talks directly to AO3. [Fanficly Cloud](https://cloud.fanficly.app/), a separate and optional online service, adds a web library and a connector for AI assistants; its optional paid plan, Fanficly Cloud+, also unlocks the app's extra colors and icons.
 
 <a href="https://apps.apple.com/app/id6775897153"><img src="website/assets/badges/app-store.svg" alt="Download on the App Store" height="50"></a> <a href="https://apps.microsoft.com/detail/9PH24K7ZCZTX"><img src="website/assets/badges/microsoft-store.svg" alt="Get it from Microsoft" height="50"></a>
 
@@ -128,7 +128,7 @@ Fanficly is an app for reading fanfiction from Archive of Our Own (AO3). It sear
 
 ### Is Fanficly free?
 
-Yes. Fanficly is free on the [App Store](https://apps.apple.com/app/id6775897153) and the [Microsoft Store](https://apps.microsoft.com/detail/9PH24K7ZCZTX), and it has no ads. Everything for reading stays free. **Fanficly Cloud+**, the optional paid plan of Fanficly Cloud, makes your AI assistant's library edits unlimited, adds deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats.
+Fanficly is free to download and read on the [App Store](https://apps.apple.com/app/id6775897153) and the [Microsoft Store](https://apps.microsoft.com/detail/9PH24K7ZCZTX), and it has no ads. Every reading feature stays free. **Fanficly Cloud+**, an optional paid subscription (the paid plan of Fanficly Cloud), makes your AI assistant's library edits unlimited, adds deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats.
 
 ### Which devices does Fanficly run on?
 

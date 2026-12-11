@@ -123,7 +123,10 @@ These are set once in Partner Center and kept from one submission to the next.
     violence and mature themes. Answer yes to unrestricted internet access /
     user-generated content and to the mature-content questions.
   - Users can interact: signed-in users can post comments on AO3.
-  - No purchases, no location sharing, no personal information shared by the app.
+  - Purchases: the app sells nothing itself, but Settings links to the Fanficly
+    website, where Fanficly Cloud+ (an optional subscription) is sold. Answer yes
+    where the questionnaire asks whether the app offers digital purchases.
+  - No location sharing, no personal information shared by the app.
 
   Expect a mature rating (for example ESRB Mature 17+, PEGI 18). If IARC rates it
   higher, accept that rather than understating the content.

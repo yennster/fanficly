@@ -1,4 +1,4 @@
-Fanficly is a free, ad-free reader for fanfiction. Read works from Archive of Our Own in a calm, comfortable reader that you can set up the way you like, keep a library that works offline, and pick up every story exactly where you left off. The same app is on iPhone, iPad and Mac.
+Fanficly is a reader for fanfiction that's free to download and read, with no ads and no account needed. Read works from Archive of Our Own in a calm, comfortable reader that you can set up the way you like, keep a library that works offline, and pick up every story exactly where you left off. The same app is on iPhone, iPad and Mac.
 
 FIND YOUR NEXT STORY
 • Search the archive with keywords, and as you type, live tag suggestions for fandoms, ships, characters and tropes turn words into exact filters with one click.
@@ -31,9 +31,9 @@ MADE FOR WINDOWS
 
 MAKE IT YOURS
 • Pick an app color (Purple, Red, Blue, Green, Teal, Rose or Graphite) with a window icon to match.
-• Every reading feature is free. Fanficly Cloud+, the optional paid plan of Fanficly Cloud, makes your AI assistant's library edits unlimited, adds deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats. Purple comes with the app.
+• Every reading feature is free, with no ads. Fanficly Cloud+, an optional paid subscription sold on the Fanficly Cloud website, makes your AI assistant's library edits unlimited, adds deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats. Purple comes with the app.
 
 PRIVATE BY DESIGN
-There is no Fanficly account and no Fanficly server. No analytics, no ads, no tracking. Your library, reading progress, stats and settings stay on your device. If you sign in to AO3, the only thing kept is AO3's own session cookie, stored securely on your PC. The source code is public on GitHub. Privacy policy: https://fanficly.app/privacy/windows
+You need no account to read, and reading never goes through a Fanficly server. No analytics, no ads, no tracking. Your library, reading progress, stats and settings stay on your device. If you sign in to AO3, the only thing kept is AO3's own session cookie, stored securely on your PC. The source code is public on GitHub. Privacy policy: https://fanficly.app/privacy/windows
 
 Fanficly is an independent app. It is not affiliated with, endorsed by or sponsored by AO3 or the Organization for Transformative Works. All works are hosted on and moderated by Archive of Our Own; Fanficly hosts no content.

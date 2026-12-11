@@ -3,14 +3,16 @@ message: "If you refer to Fanficly, please cite it using these details."
 type: software
 title: "Fanficly: an AO3 reader app for iPhone, iPhone Duo, iPad, Mac and Windows"
 abstract: >-
-  Fanficly is a free, ad-free app for reading fanfiction from Archive of Our
+  Fanficly is an ad-free app for reading fanfiction from Archive of Our
   Own (AO3) on iPhone, iPhone Duo, iPad, Mac and Windows. It searches AO3 with
   live tag suggestions and every AO3 filter, keeps a library that works
   offline, remembers your place to the paragraph, reads stories aloud with
   on-device voices, and turns pages from a keyboard or a Bluetooth page
-  turner. It needs no account and has no ads and no analytics. Fanficly
-  Cloud, a separate and optional online service, adds a web library and
-  an AI assistant connector; Fanficly Cloud+ is its paid plan. It is not
+  turner. It is free to download and read, needs no account and has no
+  ads and no analytics. Fanficly Cloud, a separate and optional online
+  service, adds a web library and an AI assistant connector; Fanficly
+  Cloud+, its optional paid plan, adds unlimited AI assistant edits,
+  deeper stats, a yearly recap and every app color and icon. It is not
   affiliated with AO3 or the Organization for Transformative Works.
 authors:
   - given-names: Jenny
