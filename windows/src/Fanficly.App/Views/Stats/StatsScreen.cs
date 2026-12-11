@@ -438,7 +438,8 @@ public sealed class StatsScreen : Screen
         if (_rendering || _snapshots.Count == 0) return null;
         _rendering = true;
         var icon = await WrapShareCard.LoadAppIconAsync();
-        var card = WrapShareCard.Build(ScopeTitle, _summary, ShowsGoal ? GoalProgress() : null, CurrentYear, icon);
+        var card = WrapShareCard.Build(ScopeTitle, _summary, ShowsGoal ? GoalProgress() : null, CurrentYear, icon,
+            cloudPlusBadge: CloudPlusUnlock.ShowsBadge(KeyValueStores.Default, Platform.CloudPlusStore.IsUnlocked));
         _renderHost.Children.Add(card);
         try
         {

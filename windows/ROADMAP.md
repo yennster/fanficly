@@ -141,6 +141,20 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 - **Done when:** the ported unit tests pass and a chapter opening with its title shows it once.
 - **Touches:** `windows/src/Fanficly.Core/Reader/ReaderChapterText.cs` (new), the reader view model where chapters load, `windows/tests/Fanficly.Core.Tests/`.
 
+### RM-132 — App color themes with matching window icons
+- **Status:** done · **Size:** M · **Validation:** unit + windows
+- **Why:** Issue #271, with the Apple app's RM-036: pick the app's accent (Purple, the default, Red, Blue, Green, Teal, Rose, Graphite; every light and dark accent passes WCAG AA) and an icon to match, from the same list, as separate choices.
+- **Scope:** Core's `ColorTheme` (`app.colorTheme`, `app.iconTheme`, the Apple keys and values; the accent ramp WinUI's `SystemAccentColor*` resources take); `Theme.SetColorTheme` and `Views/Settings/ColorThemeSettings` apply it at launch and live (the root flips theme and back so built-in controls re-read the accent ramp); Settings → Appearance → App color & icon (`ColorThemeScreen`: swatches, a live preview, the icon picker, an InfoBar offering the matching icon); the reader's accent and About's logo follow it; `scripts/make_theme_icons.py` recolors `Fanficly.ico` into `Assets/Themes/`. Store art, README pictures, the share card and demo mode stay purple.
+- **Done when:** `ColorThemeTests` cover the default, unknown values, the stored round trip, the ramps, contrast and the icon files; `ScreenshotTests.CaptureColorThemes` finds a picked color's pixels on built-in switches at once, on screen and on the Settings page behind, and pictures it in light and dark.
+- **Parity exception:** only the window's own icon changes (title bar and Alt+Tab through `AppWindow.SetIcon`, and the taskbar button while open through `SetTaskbarIcon` where Windows honors it; check on a PC). Start, a pinned taskbar icon, the Microsoft Store and File Explorer show the package's icon, which Windows gives apps no way to change at run time. The Mac app has the same limit for Finder and Launchpad (Apple RM-036).
+
+### RM-133 — Fanficly Cloud+ unlocks the colors
+- **Status:** done · **Size:** M · **Validation:** unit + windows
+- **Why:** #271 with the Apple app's RM-037: reading stays free, and the optional extras (RM-132's colors and window icons, and a Cloud+ badge on the shared Stats card) come with Fanficly Cloud+, the subscription that also covers Fanficly Cloud's assistant. It replaced a $4.99 Store add-on that never shipped.
+- **Scope:** no Store purchase: Cloud+ is sold on the web (`https://cloud.fanficly.app/plus`, which also manages it). Core's `CloudPlusUnlock` holds the rules and keys (the pass's `cloud_plus` entitlement and expiry, `PassUnlocks`); the app's `Platform/CloudPlusStore` starts from the cached answer (`app.cloudPlus`) before the window and takes a new one through `Update`, which signing in to Fanficly Cloud calls with its signed Cloud+ pass (its own PR). App color & icon gains a Fanficly Cloud+ section: Get Fanficly Cloud+ (the web page); once on, a thank-you, the Cloud+ badge on shared stats switch (`stats.cloudPlusBadge`) and Manage Fanficly Cloud+. Locked, a color can be tried app-wide while the screen is up, with Cloud+ in the InfoBar, and the icons are disabled; the app shows purple, keeping the stored choice. Demo mode is unlocked unless `-set app.cloudPlus=false`.
+- **Done when:** `CloudPlusUnlockTests`; `ScreenshotTests.CaptureColorThemes`' locked run (Cloud+ offered, icons disabled, a tried color gone after Back). A person checks the unlock once signing in to Fanficly Cloud lands.
+- **Store setup:** none in Partner Center (Microsoft lets a non-game app sell its own subscription on the web).
+
 ### RM-124 — Volume buttons turn pages
 - **Status:** claimed · **Size:** S · **Validation:** windows
 - **Why:** Ports the Apple app's RM-026 (#304). Many cheap page turners and rings only send volume keys in their camera/volume mode.

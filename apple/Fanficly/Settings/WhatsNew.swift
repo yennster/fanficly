@@ -142,6 +142,7 @@ struct WhatsNewCard: View {
     let release: WhatsNewRelease
     let onContinue: () -> Void
     let onSeeAll: () -> Void
+    @Environment(\.appOnAccent) private var onAccent
 
     var body: some View {
         ZStack {
@@ -169,6 +170,7 @@ struct WhatsNewCard: View {
                     Button(action: onContinue) {
                         Text("Continue")
                             .font(.headline)
+                            .foregroundStyle(onAccent)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)

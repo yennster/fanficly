@@ -1,0 +1,50 @@
+namespace Fanficly.Core;
+
+/// <summary>
+/// Fanficly Cloud+ (#271; the Swift <c>CloudPlus</c>): the optional
+/// subscription that unlocks every app color and window icon and an optional
+/// "Fanficly Cloud+" badge on the shared Stats card. Everything for reading
+/// stays free; purple, the default, is free for everyone. Cloud+ is sold on
+/// the web (<see cref="WebUrl"/>) and, in the Apple app, through the App
+/// Store; the Windows app has no Store purchase. It unlocks with the signed
+/// Cloud+ pass Fanficly Cloud issues after signing in (entitlement
+/// <see cref="Entitlement"/>), which arrives with signing in to Fanficly
+/// Cloud; until then it stays locked outside demo mode.
+/// </summary>
+public static class CloudPlusUnlock
+{
+    /// <summary>The pass's entitlement (its <c>ent</c> claim), shared with the Apple app.</summary>
+    public const string Entitlement = "cloud_plus";
+
+    /// <summary>Where Cloud+ is bought and managed.</summary>
+    public const string WebUrl = "https://cloud.fanficly.app/plus";
+
+    /// <summary>The last known answer (this PC only), so launch paints the
+    /// picked color at once. The pass's answer replaces it.</summary>
+    public const string CacheKey = "app.cloudPlus";
+
+    /// <summary>Whether a subscriber's shared Stats card shows the badge (default on).</summary>
+    public const string BadgeKey = "stats.cloudPlusBadge";
+
+    /// <summary>Whether a theme (color or icon) is free without Cloud+.</summary>
+    public static bool IsFree(ColorTheme theme) => theme == ColorThemes.Default;
+
+    /// <summary>The theme the app shows: the stored one, or purple while it's
+    /// locked (a lapsed subscription, or a choice made on another device).</summary>
+    public static ColorTheme Effective(ColorTheme theme, bool unlocked) =>
+        unlocked || IsFree(theme) ? theme : ColorThemes.Default;
+
+    /// <summary>At launch: the cached answer. Demo mode (UI tests, screenshots)
+    /// is unlocked unless a test sets <c>app.cloudPlus=false</c>.</summary>
+    public static bool StartsUnlocked(IKeyValueStore settings, bool demoMode) =>
+        settings.GetBool(CacheKey, fallback: demoMode);
+
+    /// <summary>Whether a verified pass unlocks: it names Cloud+ and hasn't
+    /// expired. (Checking its signature is the caller's job.)</summary>
+    public static bool PassUnlocks(IEnumerable<string> entitlements, DateTimeOffset expiresAt, DateTimeOffset now) =>
+        now < expiresAt && entitlements.Contains(Entitlement, StringComparer.Ordinal);
+
+    /// <summary>Whether the shared Stats card shows the badge.</summary>
+    public static bool ShowsBadge(IKeyValueStore settings, bool unlocked) =>
+        unlocked && settings.GetBool(BadgeKey, fallback: true);
+}
