@@ -116,29 +116,41 @@ struct LibraryRow: View {
 
     /// Reading-progress strip: a bar plus a "% read · Ch n · last read …" line,
     /// shown for any work the user has started. Finished works read "Finished"
-    /// instead of a near-full bar.
+    /// instead of a near-full bar; a work in progress read to its latest
+    /// chapter reads "Caught up (10/40)" (#171), and chapters posted after the
+    /// one reached bring the percent back down.
     @ViewBuilder
     private var readingProgress: some View {
         if let raw = work.lastReadProgress, raw > 0 {
-            let progress = min(max(raw, 0), 1)
-            let finished = progress >= 0.99 || (work.isComplete && progress >= 0.95)
+            let progress = ReadingCompletion.progress(raw, chapterReached: work.lastReadChapter,
+                                                      chaptersPosted: work.chapterCount)
+            let completion = ReadingCompletion.of(progress: progress, isComplete: work.isComplete)
             VStack(alignment: .leading, spacing: 3) {
                 ProgressView(value: progress)
-                    .tint(finished ? .green : accent)
+                    .tint(completion == .finished ? .green : accent)
                     .scaleEffect(x: 1, y: 0.7, anchor: .center)
                 // Stacked at accessibility sizes: one line truncated the date.
                 let stripLayout = isLargeText
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
                     : AnyLayout(HStackLayout(spacing: 6))
                 stripLayout {
-                    if finished {
+                    switch completion {
+                    case .finished:
                         HStack(spacing: 4) {
                             Image(systemName: "checkmark.circle.fill")
                                 .accessibilityHidden(true)
                             Text("Finished")
                         }
                         .foregroundStyle(.green)
-                    } else {
+                    case .caughtUp:
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark.circle")
+                                .accessibilityHidden(true)
+                            Text(ReadingCompletion.caughtUpText(chaptersPosted: work.chapterCount,
+                                                                totalChapters: work.totalChapters))
+                        }
+                        .foregroundStyle(accent)
+                    case nil:
                         Text("\(Int(progress * 100))% read")
                         if let chapter = work.lastReadChapter, (work.totalChapters ?? 0) > 1 {
                             Text("· Ch \(chapter)")
@@ -155,15 +167,25 @@ struct LibraryRow: View {
             }
             .padding(.top, 2)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(progressAccessibilityLabel(progress: progress, finished: finished))
+            .accessibilityLabel(progressAccessibilityLabel(progress: progress, completion: completion))
         }
     }
 
-    /// Mirrors the visible strip: percent (or Finished), chapter reached, last-read date.
-    private func progressAccessibilityLabel(progress: Double, finished: Bool) -> String {
-        var parts = [finished ? "Finished reading" : "\(Int(progress * 100)) percent read"]
-        if !finished, let chapter = work.lastReadChapter, (work.totalChapters ?? 0) > 1 {
-            parts.append("chapter \(chapter)")
+    /// Mirrors the visible strip: percent (or Finished / Caught up), chapter
+    /// reached, last-read date.
+    private func progressAccessibilityLabel(progress: Double, completion: ReadingCompletion?) -> String {
+        var parts: [String]
+        switch completion {
+        case .finished:
+            parts = ["Finished reading"]
+        case .caughtUp:
+            parts = [ReadingCompletion.caughtUpAccessibilityLabel(chaptersPosted: work.chapterCount,
+                                                                  totalChapters: work.totalChapters)]
+        case nil:
+            parts = ["\(Int(progress * 100)) percent read"]
+            if let chapter = work.lastReadChapter, (work.totalChapters ?? 0) > 1 {
+                parts.append("chapter \(chapter)")
+            }
         }
         if let lastReadAt = work.lastReadAt {
             parts.append("last read \(lastReadAt.formatted(.relative(presentation: .named)))")

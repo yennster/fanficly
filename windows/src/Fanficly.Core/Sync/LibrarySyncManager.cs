@@ -962,7 +962,8 @@ public sealed class LibrarySyncManager
             LastReadAt: local.LastReadAt > cloud.LastReadAt ? local.LastReadAt : cloud.LastReadAt,
             TotalSeconds: totalSeconds,
             DaySeconds: daySeconds,
-            MaxProgress: Math.Max(local.MaxProgress ?? 0, cloud.MaxProgress ?? 0),
+            MaxProgress: ReadingCompletion.MergedProgress(local.MaxProgress ?? 0, local.WorkIsComplete,
+                                                          cloud.MaxProgress ?? 0, cloud.WorkIsComplete),
             WorkIsComplete: local.WorkIsComplete == true || cloud.WorkIsComplete == true);
     }
 
@@ -1368,7 +1369,8 @@ public sealed class LibrarySyncManager
                 existing.TotalSeconds = Math.Max(existing.TotalSeconds, st.TotalSeconds);
                 if (st.FirstReadAt < existing.FirstReadAt) existing.FirstReadAt = st.FirstReadAt;
                 if (st.LastReadAt > existing.LastReadAt) existing.LastReadAt = st.LastReadAt;
-                existing.MaxProgress = Math.Max(existing.MaxProgress, st.MaxProgress ?? 0);
+                existing.MaxProgress = ReadingCompletion.MergedProgress(
+                    existing.MaxProgress, existing.WorkIsComplete, st.MaxProgress ?? 0, st.WorkIsComplete);
                 if (st.WorkIsComplete == true) existing.WorkIsComplete = true;
                 var merged = new Dictionary<string, double>(existing.DaySeconds);
                 foreach (var (day, seconds) in st.DaySeconds)

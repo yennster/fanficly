@@ -308,9 +308,31 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line the t
 - **Scope:** an auto-renewable App Store subscription in the "Fanficly Cloud+" group, `io.github.yennster.fanficly.cloudplus.monthly` ($3.99 in the US) and `.yearly` ($34.99) (`Settings/CloudPlus.swift`: `CloudPlus` holds the pure rules, `CloudPlusStore` the StoreKit 2 calls). Launch reads the cached answer (`app.cloudPlus`), then `Transaction.currentEntitlements` (lapsed and refunded subscriptions don't count; a billing grace period does) and listens to `Transaction.updates` (another device, Ask to Buy, renewals, lapses, refunds). App Color & Icon gains a Fanficly Cloud+ section: each plan with the App Store's local price and period (SwiftUI's `purchase` action, with an `appAccountToken` option that signing in to Fanficly Cloud will fill), Restore Purchases (`AppStore.sync`), the renewal terms with Terms of Use and Privacy Policy links, and once subscribed a thank-you, Manage Subscription and the Cloud+ Badge on Shared Stats switch (`stats.cloudPlusBadge`, default on). Locked, a color can be tried in the preview only and an icon points to the plans; the app shows purple, keeping the stored choice for when it unlocks (`CloudPlus.effective`). Demo mode is unlocked (`-cloudPlusLocked` for the locked screen). `CloudPlus.storekit` sells both plans when Xcode runs the app.
 - **Done when:** `CloudPlusTests`: the product ids, group, entitlement and keys, only purple free, locked shows purple, either plan unlocks and a refund or other product doesn't, the cached answer at launch, demo mode, and the StoreKit test file. A person checks with Xcode's StoreKit testing and then TestFlight: subscribe, restore on a second device, an expiry and a refund (Xcode's transaction manager) going back to purple, and the badge on a shared card.
 - **Touches:** `Settings/CloudPlus.swift`, `Settings/AppearanceSettingsView.swift`, `Settings/SettingsView.swift`, `Library/StatsView.swift`, `FanficlyApp.swift`, `CloudPlus.storekit`, `project.yml`, `Localizable.xcstrings`, `../PRIVACY.md`.
-- **Later:** signing in to Fanficly Cloud (its own PR) adds the Cloud+ pass as a second source of `CloudPlusStore.isUnlocked`, so a web subscription unlocks the colors too.
+- **Later:** done: signing in to Fanficly Cloud (Settings → Fanficly Cloud) adds the Cloud+ pass as a second source of `CloudPlusStore.isUnlocked`, so a web subscription unlocks the colors too.
 - **Store setup (the maintainer's):** the subscription group and both plans in App Store Connect, submitted with the first version that has them.
 - **Windows counterpart:** RM-133 in `windows/ROADMAP.md`, built in the same PR.
+
+### RM-038 — Cute and incognito app icons (iPhone, iPad, Mac)
+- **Status:** done · **Size:** S · **Validation:** unit + device
+- **Why:** The maintainer's ask (2026-12-10): more icons with Fanficly Cloud+ than the colors' own: cute ones (cherry blossoms, flowers, a crown…) and incognito ones that don't look like a reading app.
+- **Scope:** `AppIconOption` (`DesignSystem/AppIconOption.swift`) lists every icon in three groups: the seven color themes' (raw values shared with `ColorTheme`, so `app.iconTheme` reads the same), six cute ones (Cherry Blossom, Flowers, Crown, Hearts, Sparkle, Spellbook: the Fanficly book dressed up; Spellbook's magic stays generic, nothing from any story) and five incognito ones (Memo, Sunny, Shapes, Moon, Plant: nothing about books, and nothing copied from another app's icon or a brand, App Review 4.1). App Color & Icon shows them as App Icon, Cute Icons and Incognito Icons; picking a color offers its icon only while a color's icon shows, so a cute or incognito pick stays. All but purple need Cloud+. `bin/make-extra-icons.mjs` draws them (SVG through Playwright's Chromium) with light, dark and tinted versions and the Windows copies. iOS still shows "Fanficly" under the icon (Settings says so; Large home screen icons hide names).
+- **Done when:** `AppIconOptionTests` (raw values shared with Windows and the color themes, groups, names both ways, every preview image and alternate icon in the bundle) and `CloudPlusTests`' icon case pass. A person sets a cute and an incognito icon on iPhone and iPad, and the Mac's Dock.
+- **Touches:** `DesignSystem/AppIconOption.swift`, `DesignSystem/ColorTheme.swift` (`AppIconChanger`), `Settings/AppearanceSettingsView.swift`, `Settings/CloudPlus.swift`, `Assets.xcassets`, `project.yml`, `bin/make-extra-icons.mjs`, `Localizable.xcstrings`.
+- **Parity exception (Mac icon):** RM-036's: the Mac shows the pick in the Dock while open.
+- **Windows counterpart:** RM-134 in `windows/ROADMAP.md`, built in the same PR.
+
+### RM-039 — Sign in to Fanficly Cloud and sync the library (iPhone, iPad, Mac)
+- **Status:** done · **Size:** L · **Validation:** unit + device
+- **Why:** the maintainer's ask (2026-12-10): everything should sync between the apps and Fanficly Cloud on its own, instead of exporting a spreadsheet and uploading it.
+- **Scope:** Settings → Fanficly Cloud signs in (OAuth with PKCE, `webAuthenticationSession`, client `https://fanficly.app/oauth/apple.json`) and syncs AO3 works with their details, saved date, place, star, pin, follow, folders, note and tags, deletions, reading positions and reading stats both ways through `POST /api/v1/sync`, automatically (`Cloud/`; see AGENTS.md, Fanficly Cloud sync). Each sync brings the Cloud+ pass, a second source of `CloudPlusStore.isUnlocked`; a purchase carries the account as its `appAccountToken` and is linked to it.
+- **Done when:** `CloudSyncTests`. A person checks on a device: sign in, a first sync of an existing library, an edit on the web and from an assistant reaching the app, a delete both ways, and Cloud+ bought on the web unlocking the colors.
+- **Windows counterpart:** RM-135 in `windows/ROADMAP.md`, built in the same PR.
+
+### RM-040 — Saved searches, hidden works, blocked tags and settings through Fanficly Cloud
+- **Status:** open · **Size:** M · **Validation:** unit
+- **Why:** RM-039 syncs the library, reading positions and stats; these still sync only through iCloud (and the Windows sync folder), so they don't reach Windows from an iPhone or the web.
+- **Scope:** new record kinds in the sync protocol (server first, fanficly-cloud's roadmap item of the same name), with deletion markers like works'.
+- **Windows counterpart:** RM-136.
 
 ## Engineering health (any release)
 

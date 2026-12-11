@@ -11,10 +11,9 @@ import SwiftUI
 /// (`productIDs`, in the "Fanficly Cloud+" group), set up in App Store Connect;
 /// `CloudPlus.storekit` stands in for it when Xcode runs the app. StoreKit
 /// checks it on the device. The same Cloud+ is sold on the web, and Fanficly
-/// Cloud issues a signed pass for it; the Windows app unlocks with that pass,
-/// and the Apple app will too once signing in to Fanficly Cloud lands. That
-/// second source joins here, in `CloudPlusStore.isUnlocked`, and nothing that
-/// reads it changes.
+/// Cloud issues a signed pass for it (`CloudPass`), which every sync brings
+/// while the reader is signed in to Fanficly Cloud. Either source unlocks:
+/// `CloudPlusStore.isUnlocked` is the one answer every view reads.
 enum CloudPlus {
     static let monthlyID = "io.github.yennster.fanficly.cloudplus.monthly"
     static let yearlyID = "io.github.yennster.fanficly.cloudplus.yearly"
@@ -27,6 +26,8 @@ enum CloudPlus {
     /// The last known answer, in `UserDefaults` (this device only), so launch
     /// paints the picked color at once. StoreKit's answer replaces it.
     static let cacheKey = "app.cloudPlus"
+    /// The last Cloud+ pass from Fanficly Cloud, checked again at each launch.
+    static let passKey = "cloud.pass"
     /// Whether a subscriber's shared Stats card shows the badge (default on).
     static let badgeKey = "stats.cloudPlusBadge"
     /// What App Review asks a subscription screen to link to.
@@ -34,9 +35,15 @@ enum CloudPlus {
     static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     static let manageURL = URL(string: "https://apps.apple.com/account/subscriptions")!
 
-    /// Whether a theme (color or icon) is free without Cloud+.
+    /// Whether a color is free without Cloud+.
     static func isFree(_ theme: ColorTheme) -> Bool {
         theme == .defaultTheme
+    }
+
+    /// Whether an app icon is free without Cloud+: only purple's. (Not an
+    /// overload of `isFree(_:)`, where `.purple` would be ambiguous.)
+    static func isFree(icon: AppIconOption) -> Bool {
+        icon == .defaultIcon
     }
 
     /// The theme the app shows: the stored one, or purple while it's locked
@@ -62,8 +69,8 @@ enum CloudPlus {
 
     /// The Fanficly Cloud account a purchase belongs to (StoreKit's
     /// `appAccountToken`), so Fanficly Cloud can tie the subscription to the
-    /// account. None until signing in to Fanficly Cloud lands.
-    static var appAccountToken: UUID? { nil }
+    /// account: the signed-in account's id from its pass, or none signed out.
+    @MainActor static var appAccountToken: UUID? { CloudPlusStore.shared.pass?.account }
 
     /// "$3.99 a month" for the plan's button; the price is the App Store's,
     /// in the reader's own currency.
@@ -85,7 +92,16 @@ enum CloudPlus {
 final class CloudPlusStore {
     static let shared = CloudPlusStore()
 
-    private(set) var isUnlocked: Bool
+    /// Whether Fanficly Cloud+ is on: an App Store subscription, or a
+    /// current pass from Fanficly Cloud (Cloud+ bought on the web, or on
+    /// another device's App Store account). Demo mode decides on its own.
+    var isUnlocked: Bool {
+        demoUnlocked ?? (storeUnlocked || pass?.unlocks() == true)
+    }
+    /// StoreKit's answer for this Apple Account.
+    private(set) var storeUnlocked: Bool
+    /// The signed-in Fanficly Cloud account's pass, if it checks out.
+    private(set) var pass: CloudPass?
     /// The plans with their local prices, yearly first, once the App Store
     /// has answered.
     private(set) var products: [Product] = []
@@ -105,7 +121,16 @@ final class CloudPlusStore {
     init(defaults: UserDefaults = .standard, arguments: [String] = ProcessInfo.processInfo.arguments) {
         self.defaults = defaults
         demoUnlocked = CloudPlus.demoUnlocked(arguments: arguments)
-        isUnlocked = demoUnlocked ?? defaults.bool(forKey: CloudPlus.cacheKey)
+        storeUnlocked = defaults.bool(forKey: CloudPlus.cacheKey)
+        pass = demoUnlocked == nil ? defaults.string(forKey: CloudPlus.passKey).flatMap { CloudPass.verify($0) } : nil
+    }
+
+    /// Takes the pass from a Fanficly Cloud sync (nil: signed out, or the
+    /// server had none to give). A pass that doesn't check out counts as none.
+    func applyPass(_ token: String?) {
+        let verified = token.flatMap { CloudPass.verify($0) }
+        if pass != verified { pass = verified }
+        defaults.set(verified == nil ? nil : token, forKey: CloudPlus.passKey)
     }
 
     /// At launch: checks what this Apple Account is subscribed to and listens
@@ -185,6 +210,12 @@ final class CloudPlusStore {
             case .success(.verified(let transaction)):
                 await transaction.finish()
                 setUnlocked(true)
+                #if !APP_CLIP
+                // Signed in to Fanficly Cloud, the subscription joins the account there too.
+                let original = transaction.originalID
+                Task { await CloudSync.shared.linkPurchase(originalTransactionID: original,
+                                                           context: FanficlyApp.sharedModelContainer.mainContext) }
+                #endif
                 return true
             case .success(.unverified(_, _)):
                 notice = String(localized: "The App Store couldn't confirm the subscription. Try Restore Purchases in a moment.")
@@ -222,7 +253,7 @@ final class CloudPlusStore {
 
     private func setUnlocked(_ value: Bool) {
         if value { unlockCount += 1 }
-        if isUnlocked != value { isUnlocked = value }
+        if storeUnlocked != value { storeUnlocked = value }
         defaults.set(value, forKey: CloudPlus.cacheKey)
     }
 }

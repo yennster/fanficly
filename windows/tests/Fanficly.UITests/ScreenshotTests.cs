@@ -251,6 +251,11 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             Assert.True(s.ById("settings.colorTheme.offer.use", 8) is not null, "Picking Teal didn't offer the matching icon.");
             s.Settle(1000);
             s.Snap(folder, "5-teal-dark");
+            // The three icon groups act as one choice: a cute icon clears purple.
+            Assert.True(s.Tap(4, "settings.iconTheme.crown"), "No Crown icon.");
+            s.Settle(600);
+            Assert.True(s.ById("settings.iconTheme.crown")?.Patterns.SelectionItem.PatternOrDefault?.IsSelected.Value == true, "The Crown icon isn't selected.");
+            Assert.False(s.ById("settings.iconTheme.purple")?.Patterns.SelectionItem.PatternOrDefault?.IsSelected.Value == true, "Purple stayed selected next to Crown.");
         }
         // Without Fanficly Cloud+: Cloud+ is offered, locked icons can't
         // be picked, and a locked color is only tried, gone again on leaving.

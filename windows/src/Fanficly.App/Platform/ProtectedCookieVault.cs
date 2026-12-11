@@ -71,19 +71,24 @@ public sealed partial class ProtectedCookieVault(string directory) : KeyedCookie
 
     private const int UiForbidden = 0x1;
 
-    private static byte[] Protect(byte[] plain) =>
-        Transform(plain, encrypt: true) ?? throw new InvalidOperationException($"CryptProtectData failed ({Marshal.GetLastPInvokeError()}).");
+    private static byte[] Protect(byte[] plain) => Protect(plain, Entropy);
 
-    private static byte[]? Unprotect(byte[] cipher) => Transform(cipher, encrypt: false);
+    private static byte[]? Unprotect(byte[] cipher) => Unprotect(cipher, Entropy);
 
-    private static byte[]? Transform(byte[] input, bool encrypt)
+    /// <summary>Encrypts with DPAPI for this Windows user; <paramref name="entropy"/> keeps each store's files apart.</summary>
+    internal static byte[] Protect(byte[] plain, byte[] entropy) =>
+        Transform(plain, entropy, encrypt: true) ?? throw new InvalidOperationException($"CryptProtectData failed ({Marshal.GetLastPInvokeError()}).");
+
+    internal static byte[]? Unprotect(byte[] cipher, byte[] entropy) => Transform(cipher, entropy, encrypt: false);
+
+    private static byte[]? Transform(byte[] input, byte[] entropy, bool encrypt)
     {
         var inHandle = GCHandle.Alloc(input, GCHandleType.Pinned);
-        var entHandle = GCHandle.Alloc(Entropy, GCHandleType.Pinned);
+        var entHandle = GCHandle.Alloc(entropy, GCHandleType.Pinned);
         try
         {
             var inBlob = new DataBlob { Size = input.Length, Data = inHandle.AddrOfPinnedObject() };
-            var entBlob = new DataBlob { Size = Entropy.Length, Data = entHandle.AddrOfPinnedObject() };
+            var entBlob = new DataBlob { Size = entropy.Length, Data = entHandle.AddrOfPinnedObject() };
             var ok = encrypt
                 ? CryptProtectData(ref inBlob, IntPtr.Zero, ref entBlob, IntPtr.Zero, IntPtr.Zero, UiForbidden, out var outBlob)
                 : CryptUnprotectData(ref inBlob, IntPtr.Zero, ref entBlob, IntPtr.Zero, IntPtr.Zero, UiForbidden, out outBlob);

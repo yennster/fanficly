@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     private enum SettingsRoute: Hashable {
         case login
+        case cloud
         case appearance
         case reader
         case hiddenWorks
@@ -57,6 +58,15 @@ struct SettingsView: View {
                                        ? String(localized: "Session expired for \(username)") : username)
                     } else {
                         Text("AO3 Login")
+                    }
+                }
+                NavigationLink(value: SettingsRoute.cloud) {
+                    LabeledContent("Fanficly Cloud") {
+                        if CloudSync.shared.isSignedIn {
+                            Text(CloudSync.shared.email ?? String(localized: "Signed in"))
+                        } else {
+                            Text("Off")
+                        }
                     }
                 }
             }
@@ -319,6 +329,8 @@ struct SettingsView: View {
             switch route {
             case .login:
                 LoginView()
+            case .cloud:
+                CloudSettingsView()
             case .appearance:
                 AppearanceSettingsView()
             case .reader:
@@ -583,7 +595,7 @@ struct PrivacyTransparencyView: View {
                 Text("What this app sees and stores")
                     .font(.title2).bold()
 
-                Text("Fanficly has no servers. Everything happens on your device.")
+                Text("Fanficly works on your device. Besides AO3, the only server it talks to is Fanficly Cloud, and only if you sign in to it.")
 
                 section(
                     "What we collect",
@@ -593,6 +605,7 @@ struct PrivacyTransparencyView: View {
                     "What's stored on your device",
                     """
                     • Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.
+                    • Your Fanficly Cloud sign-in (in the Keychain), if you signed in.
                     • Works you've saved offline, your notes and tags on them, and your reading position (in app storage).
                     • Your preferences (theme, font size).
                     • What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.
@@ -606,12 +619,13 @@ struct PrivacyTransparencyView: View {
                     • Your reader profiles, last-read progress and reading days, synced automatically through your own iCloud.
                     • An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.
                     • Images in stories, fetched from the author's image host, only if you turn on Show images in stories.
-                    Nothing is ever sent to us.
+                    • Your library's works with their AO3 details, your notes, tags, folders, stars and pins, reading places and reading time, to Fanficly Cloud, only if you sign in to it in Settings → Fanficly Cloud. Chapter text never leaves your device.
+                    Without a Fanficly Cloud account, nothing is ever sent to us.
                     """
                 )
                 section(
                     "How to delete everything",
-                    "Log out of AO3 first, clear your iCloud backup in Settings → iCloud Sync if you turned it on, then delete the app. Your device's own iCloud backups can still hold a copy until they're replaced. There's no server to wipe — there's no server."
+                    "Log out of AO3 first, clear your iCloud backup in Settings → iCloud Sync if you turned it on, then delete the app. Your device's own iCloud backups can still hold a copy until they're replaced. If you signed in to Fanficly Cloud, delete your account on cloud.fanficly.app (Account → Delete account), which erases everything it holds."
                 )
                 Link(destination: Self.policyURL) {
                     Label("Read the full privacy policy", systemImage: "arrow.up.right.square")

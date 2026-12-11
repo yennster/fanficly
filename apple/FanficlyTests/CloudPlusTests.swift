@@ -21,6 +21,7 @@ final class CloudPlusTests: XCTestCase {
         XCTAssertEqual(CloudPlus.groupName, "Fanficly Cloud+")
         XCTAssertEqual(CloudPlus.entitlement, "cloud_plus")
         XCTAssertEqual(CloudPlus.cacheKey, "app.cloudPlus")
+        XCTAssertEqual(CloudPlus.passKey, "cloud.pass")
         XCTAssertEqual(CloudPlus.badgeKey, "stats.cloudPlusBadge")
     }
 
@@ -28,6 +29,13 @@ final class CloudPlusTests: XCTestCase {
         XCTAssertTrue(CloudPlus.isFree(.purple))
         for theme in ColorTheme.allCases where theme != .purple {
             XCTAssertFalse(CloudPlus.isFree(theme), "\(theme)")
+        }
+    }
+
+    func test_onlyPurplesIconIsFree() {
+        XCTAssertTrue(CloudPlus.isFree(icon: .purple))
+        for icon in AppIconOption.allCases where icon != .purple {
+            XCTAssertFalse(CloudPlus.isFree(icon: icon), "\(icon)")
         }
     }
 
@@ -46,7 +54,9 @@ final class CloudPlusTests: XCTestCase {
         XCTAssertFalse(CloudPlus.unlocks(productID: "io.github.yennster.fanficly.supporter", revoked: false))
     }
 
-    func test_noAccountTokenUntilSigningInLands() {
+    func test_noAccountTokenSignedOut() {
+        // Signed in, it's the Fanficly Cloud account in the pass (CloudSyncTests).
+        CloudPlusStore.shared.applyPass(nil)
         XCTAssertNil(CloudPlus.appAccountToken)
     }
 

@@ -103,8 +103,11 @@ internal static class SubscriptionRows
 
         if (work.LastReadProgress is { } raw && raw > 0)
         {
-            var progress = Math.Clamp(raw, 0, 1);
-            var finished = progress >= 0.99 || (work.IsComplete && progress >= 0.95);
+            // The Library row's rule (#171): only a complete work is finished;
+            // the end of a work in progress is caught up.
+            var progress = ReadingCompletion.Progress(raw, work.LastReadChapter, work.ChapterCount);
+            var completion = ReadingCompletion.Of(progress, work.IsComplete);
+            var finished = completion == ReadingCompletionKind.Finished;
             var bar = new ProgressBar { Value = progress * 100, Maximum = 100, MinHeight = 3 }.A11yHidden();
             if (finished) bar.Foreground = Theme.Success;
             // At large text sizes the last-read date goes under the percentage.
@@ -116,6 +119,12 @@ internal static class SubscriptionRows
                 left.Children.Add(UI.UI.Icon("checkmark.circle.fill", 11, Theme.Success).Also(i => i.VerticalAlignment = VerticalAlignment.Center));
                 left.Children.Add(UI.UI.Text("Finished", Theme.Style.Caption2, Theme.Success));
                 parts.Add("Finished reading");
+            }
+            else if (completion == ReadingCompletionKind.CaughtUp)
+            {
+                left.Children.Add(UI.UI.Icon("checkmark.circle", 11, Theme.Accent).Also(i => i.VerticalAlignment = VerticalAlignment.Center));
+                left.Children.Add(UI.UI.Text(ReadingCompletion.CaughtUpText(work.ChapterCount, work.TotalChapters), Theme.Style.Caption2, Theme.Accent));
+                parts.Add(ReadingCompletion.CaughtUpAccessibilityLabel(work.ChapterCount, work.TotalChapters));
             }
             else
             {

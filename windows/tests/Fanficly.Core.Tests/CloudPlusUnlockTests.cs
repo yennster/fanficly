@@ -22,6 +22,17 @@ public class CloudPlusUnlockTests
     }
 
     [Fact]
+    public void OnlyPurplesIconIsFree_AndLockedIconsShowPurple()
+    {
+        foreach (var icon in AppIcons.All)
+        {
+            Assert.Equal(icon == AppIcon.Purple, CloudPlusUnlock.IsFree(icon));
+            Assert.Equal(icon, CloudPlusUnlock.Effective(icon, unlocked: true));
+            Assert.Equal(AppIcon.Purple, CloudPlusUnlock.Effective(icon, unlocked: false));
+        }
+    }
+
+    [Fact]
     public void Locked_ShowsPurple_Unlocked_ShowsTheChoice()
     {
         foreach (var theme in ColorThemes.All)

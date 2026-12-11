@@ -91,6 +91,8 @@ final class iCloudSyncManager {
 
     func queueBackup(context: ModelContext) {
         WidgetDataStore.updateAll(context: context)
+        // Every library change also reaches Fanficly Cloud, when signed in.
+        CloudSync.shared.queue(context: context)
         
         let iCloudEnabled = UserDefaults.standard.bool(forKey: "settings.iCloudSyncEnabled")
         guard iCloudEnabled else { return }
@@ -1143,7 +1145,8 @@ final class iCloudSyncManager {
             lastReadAt: max(local.lastReadAt, cloud.lastReadAt),
             totalSeconds: totalSeconds,
             daySeconds: daySeconds,
-            maxProgress: max(local.maxProgress ?? 0, cloud.maxProgress ?? 0),
+            maxProgress: ReadingCompletion.mergedProgress(local.maxProgress ?? 0, aComplete: local.workIsComplete,
+                                                          cloud.maxProgress ?? 0, bComplete: cloud.workIsComplete),
             workIsComplete: (local.workIsComplete == true) || (cloud.workIsComplete == true)
         )
     }
@@ -1546,7 +1549,9 @@ final class iCloudSyncManager {
                     existing.totalSeconds = max(existing.totalSeconds, st.totalSeconds)
                     existing.firstReadAt = min(existing.firstReadAt, st.firstReadAt)
                     existing.lastReadAt = max(existing.lastReadAt, st.lastReadAt)
-                    existing.maxProgress = max(existing.maxProgress, st.maxProgress ?? 0)
+                    existing.maxProgress = ReadingCompletion.mergedProgress(
+                        existing.maxProgress, aComplete: existing.workIsComplete,
+                        st.maxProgress ?? 0, bComplete: st.workIsComplete)
                     if st.workIsComplete == true { existing.workIsComplete = true }
                     var merged = existing.daySeconds
                     for (day, seconds) in st.daySeconds {
@@ -1837,7 +1842,7 @@ typealias BackupWrite = (outcome: BackupOutcome, appliedStamp: Date?)
 /// Asks iOS for time to finish a backup after the app leaves the screen,
 /// and gives it back when the backup ends or the time runs out.
 @MainActor
-private final class BackgroundAssertion {
+final class BackgroundAssertion {
     private var identifier = UIBackgroundTaskIdentifier.invalid
 
     init(name: String) {

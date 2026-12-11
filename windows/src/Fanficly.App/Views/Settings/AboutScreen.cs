@@ -35,7 +35,7 @@ public sealed class AboutScreen : Screen
         header.Children.Add(new Image
         {
             // The icon picked in App color & icon (#271), purple by default.
-            Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(ColorThemeSettings.Icon == ColorTheme.Purple
+            Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(ColorThemeSettings.Icon == AppIcon.Purple
                 ? "ms-appx:///Assets/Square44x44Logo.targetsize-64.png"
                 : "ms-appx:///" + ColorThemeSettings.Icon.PreviewPath().Replace('\\', '/'))),
             Width = 56,

@@ -82,7 +82,8 @@
     <Content Include="Assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\**\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Fanficly.ico" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The color themes' window icons (#271, scripts/make_theme_icons.py). -->
+    <!-- The other window icons (#271): the color themes' (scripts/make_theme_icons.py),
+         the cutesy and incognito ones (apple/bin/make-extra-icons.mjs). -->
     <Content Include="Assets\Themes\*.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Public\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

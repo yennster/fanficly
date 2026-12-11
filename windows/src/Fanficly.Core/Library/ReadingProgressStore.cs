@@ -177,9 +177,17 @@ public sealed record ReadingStatSnapshot(
     public double Progress => Math.Min(Math.Max(MaxProgress, 0), 1);
 
     /// <summary>Whether the reader finished the work — the same rule the Library
-    /// row uses for its "Finished" badge. Only finished works count toward
-    /// "stories read".</summary>
-    public bool IsFinished => Progress >= 0.99 || (WorkIsComplete && Progress >= 0.95);
+    /// row uses for its "Finished" badge (<see cref="ReadingCompletion"/>). Only
+    /// finished works count toward "stories read", the yearly goal and the rating
+    /// prompt; a work in progress read to its latest chapter is only caught up
+    /// (#171).</summary>
+    public bool IsFinished => Completion == ReadingCompletionKind.Finished;
+
+    /// <summary>Read to the end of what's posted: finished, or caught up on a
+    /// work in progress. Either is a fair sample of the reader's pace.</summary>
+    public bool ReachedEnd => Completion is not null;
+
+    public ReadingCompletionKind? Completion => ReadingCompletion.Of(Progress, WorkIsComplete);
 
     /// <summary>Words actually read: full length scaled by how far the reader
     /// got. Crediting the whole work for merely opening it was the bug.</summary>
@@ -443,8 +451,23 @@ public static class ReadingStatsStore
             var days = new Dictionary<string, double>(stat.DaySeconds);
             days[dayKey] = days.GetValueOrDefault(dayKey) + seconds;
             stat.DaySeconds = days;
-            stat.MaxProgress = Math.Max(stat.MaxProgress, clampedProgress);
-            if (isComplete) stat.WorkIsComplete = true;
+            if (isComplete && !stat.WorkIsComplete)
+            {
+                // A work in progress has just been completed. Its furthest point
+                // was measured against fewer chapters, so being caught up then
+                // isn't having read it now (#171): start again from where the
+                // reader is. A span still at the opening position reports no
+                // progress, so wait for one that has some.
+                if (clampedProgress > 0)
+                {
+                    stat.MaxProgress = clampedProgress;
+                    stat.WorkIsComplete = true;
+                }
+            }
+            else
+            {
+                stat.MaxProgress = Math.Max(stat.MaxProgress, clampedProgress);
+            }
             justFinished = !wasFinished && stat.Snapshot.IsFinished;
         }
         else
@@ -623,7 +646,7 @@ public static class ReadingSpeed
     public static double WordsPerMinute(IEnumerable<ReadingStatSnapshot> snapshots)
     {
         var paces = snapshots
-            .Where(s => s.IsFinished && s.TotalSeconds > 0 && s.WordsRead > 0)
+            .Where(s => s.ReachedEnd && s.TotalSeconds > 0 && s.WordsRead > 0)
             .Select(s => Math.Clamp(s.WordsRead / (s.TotalSeconds / 60), MinWordsPerMinute, MaxWordsPerMinute))
             .Order()
             .ToList();
@@ -721,5 +744,61 @@ public static class StatsFormat
         if (words >= 1_000_000) return (words / 1_000_000.0).ToString("0.0", CultureInfo.InvariantCulture) + "M";
         if (words >= 10_000) return $"{words / 1000}K";
         return words.ToString("N0", CultureInfo.CurrentCulture);
+    }
+}
+
+public enum ReadingCompletionKind { Finished, CaughtUp }
+
+/// <summary>How far a reader has got with a work once they reach the end of
+/// what's posted (#171; Swift: <c>ReadingCompletion</c>). Progress is measured
+/// against the chapters posted, so reading the latest chapter of a "10/40" work
+/// gives 1.0: that's being caught up, not finishing it. One rule for the Library
+/// row, search badges and Stats.</summary>
+public static class ReadingCompletion
+{
+    /// <summary>Finished: a complete work read to the end (95% is enough, for
+    /// end notes and comments). Caught up: a work in progress read to its latest
+    /// chapter, which doesn't count as a story read, toward the yearly goal or
+    /// for the rating prompt. Null while the reader is still partway.</summary>
+    public static ReadingCompletionKind? Of(double progress, bool isComplete)
+    {
+        if (!double.IsFinite(progress)) return null;
+        if (isComplete) return progress >= 0.95 ? ReadingCompletionKind.Finished : null;
+        return progress >= 0.99 ? ReadingCompletionKind.CaughtUp : null;
+    }
+
+    /// <summary>A saved position (0…1 of the chapters posted when it was saved),
+    /// capped at the share of today's chapters the reader has reached, so new
+    /// chapters posted since read as partway again instead of staying at 100%.
+    /// Progress within chapter n of N never passes n / N, so this only lowers
+    /// stale values.</summary>
+    public static double Progress(double raw, int? chapterReached, int chaptersPosted)
+    {
+        var p = double.IsFinite(raw) ? Math.Clamp(raw, 0, 1) : 0;
+        if (chapterReached is not { } chapter || chapter < 1 || chaptersPosted <= chapter) return p;
+        return Math.Min(p, (double)chapter / chaptersPosted);
+    }
+
+    /// <summary>Two devices' furthest points for one work, merged in sync. When
+    /// only one side knows the work is complete, its progress (restarted when
+    /// the work was completed) wins over the other side's, which was measured
+    /// against fewer chapters; otherwise the furthest point. Null (an older
+    /// backup without the flag) is unknown, so it falls back to the furthest
+    /// point.</summary>
+    public static double MergedProgress(double a, bool? aComplete, double b, bool? bComplete)
+    {
+        if (aComplete == true && bComplete == false) return a;
+        if (bComplete == true && aComplete == false) return b;
+        return Math.Max(a, b);
+    }
+
+    /// <summary>"Caught up (10/40)", or "(10/?)" while the total isn't known.</summary>
+    public static string CaughtUpText(int chaptersPosted, int? totalChapters) =>
+        $"Caught up ({chaptersPosted}/{(totalChapters is { } total ? total.ToString(System.Globalization.CultureInfo.InvariantCulture) : "?")})";
+
+    public static string CaughtUpAccessibilityLabel(int chaptersPosted, int? totalChapters)
+    {
+        var posted = chaptersPosted == 1 ? "1 chapter" : $"{chaptersPosted} chapters";
+        return totalChapters is { } total ? $"Caught up, {posted} of {total}" : $"Caught up, {posted} so far";
     }
 }
