@@ -1,4 +1,4 @@
-Fanficly is an ad-free reader for fanfiction. Read works from Archive of Our Own in a calm, comfortable reader that you can set up the way you like, keep a library that works offline, and pick up every story exactly where you left off. The same app is on iPhone, iPad and Mac.
+Fanficly is a free, ad-free reader for fanfiction. Read works from Archive of Our Own in a calm, comfortable reader that you can set up the way you like, keep a library that works offline, and pick up every story exactly where you left off. The same app is on iPhone, iPad and Mac.
 
 FIND YOUR NEXT STORY
 • Search the archive with keywords, and as you type, live tag suggestions for fandoms, ships, characters and tropes turn words into exact filters with one click.
@@ -28,6 +28,10 @@ STAY UP TO DATE
 MADE FOR WINDOWS
 • Keyboard shortcuts and arrow-key page turns, touch, pen and Xbox controller support.
 • Works with Narrator and other screen readers.
+
+MAKE IT YOURS
+• Pick an app color (Purple, Red, Blue, Green, Teal, Rose or Graphite) with a window icon to match.
+• Every reading feature is free. Fanficly Cloud+, the optional paid plan of Fanficly Cloud, makes your AI assistant's library edits unlimited, adds deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats. Purple comes with the app.
 
 PRIVATE BY DESIGN
 There is no Fanficly account and no Fanficly server. No analytics, no ads, no tracking. Your library, reading progress, stats and settings stay on your device. If you sign in to AO3, the only thing kept is AO3's own session cookie, stored securely on your PC. The source code is public on GitHub. Privacy policy: https://fanficly.app/privacy/windows

@@ -146,6 +146,7 @@ struct LibrarySort: Equatable, Sendable {
 /// bar, and is tinted while a non-default sort is active so a custom order is
 /// never a surprise.
 struct LibrarySortMenu: View {
+    @Environment(\.appAccent) private var accent
     @AppStorage(LibrarySort.keyStorageKey) private var keyRaw = LibrarySort.default.key.rawValue
     @AppStorage(LibrarySort.ascendingStorageKey) private var ascending = LibrarySort.default.ascending
     /// Grows with the text size so the symbol never crowds its circle.
@@ -173,11 +174,11 @@ struct LibrarySortMenu: View {
         } label: {
             Image(systemName: "arrow.up.arrow.down")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(sort.isDefault ? Color.primary : Color.accentColor)
+                .foregroundStyle(sort.isDefault ? Color.primary : accent)
                 .frame(width: buttonSize, height: buttonSize)
                 .background {
                     Circle()
-                        .fill(sort.isDefault ? Color(.secondarySystemFill) : Color.accentColor.opacity(0.14))
+                        .fill(sort.isDefault ? Color(.secondarySystemFill) : accent.opacity(0.14))
                 }
                 .contentShape(Circle())
         }

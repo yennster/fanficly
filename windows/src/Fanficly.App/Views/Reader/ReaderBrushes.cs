@@ -55,7 +55,7 @@ internal sealed class ReaderBrushes
         Fg12.Color = WithOpacity(fg, 0.12);
         Fg10.Color = WithOpacity(fg, 0.10);
         Fg06.Color = WithOpacity(fg, 0.06);
-        var accent = Scheme == ReaderColorScheme.Dark ? Theme.BrandDark : Theme.BrandLight;
+        var accent = Scheme == ReaderColorScheme.Dark ? Theme.AccentDark : Theme.AccentLight;
         Accent.Color = accent;
         AccentRule.Color = WithOpacity(accent, 0.3);
         Highlight.Color = WithOpacity(accent, 0.15);

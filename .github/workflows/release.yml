@@ -37,6 +37,8 @@ on:
           - tag_only        # tag vX.Y.Z on `sha` + GitHub release, no build or store step
           - attach_build    # an App Store version for a build already uploaded (`build`, `notes`, `art_run`), no archive
           - accessibility   # publish the App Store accessibility declarations (apple/fastlane/accessibility.json), no build
+          - subscriptions           # create/update the Fanficly Cloud+ subscriptions in App Store Connect (apple/fastlane/subscriptions.json)
+          - subscriptions_check     # the same as a dry run: lists what would change, changes nothing
       platform:
         description: Platform (all = iPhone, iPad, Mac and Windows)
         type: choice
@@ -286,6 +288,7 @@ jobs:
           done
           lane="${{ inputs.lane }}"
           [ "$lane" = attach_build ] && lane=release
+          if [ "$lane" = subscriptions_check ]; then lane=subscriptions; extra+=(dry_run:true); fi
           bundle exec fastlane ios "$lane" platform:"$p" "${extra[@]}"
 
       - name: Report the build number

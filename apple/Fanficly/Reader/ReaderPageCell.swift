@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ReaderPageCell: View {
+    @Environment(\.appAccent) private var accent
     let page: ChapterPage
     let chapter: AO3ChapterPayload
     let atoms: [ParagraphAtom]
@@ -127,7 +128,7 @@ struct ReaderPageCell: View {
                             // ideal height even if a parent proposes less.
                             .fixedSize(horizontal: false, vertical: true)
                             .background(
-                                highlightParagraph == block.originalParagraphIndex ? Color.accentColor.opacity(0.15) : Color.clear,
+                                highlightParagraph == block.originalParagraphIndex ? accent.opacity(0.15) : Color.clear,
                                 in: RoundedRectangle(cornerRadius: 5)
                             )
                     }

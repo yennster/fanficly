@@ -8,7 +8,8 @@ struct SafariView: UIViewControllerRepresentable {
         let config = SFSafariViewController.Configuration()
         config.entersReaderIfAvailable = false
         let vc = SFSafariViewController(url: url, configuration: config)
-        vc.preferredControlTintColor = UIColor(named: "AccentColor") ?? .systemPurple
+        // The color theme's accent (#271), purple by default.
+        vc.preferredControlTintColor = UIColor(context.environment.appAccent)
         return vc
     }
 

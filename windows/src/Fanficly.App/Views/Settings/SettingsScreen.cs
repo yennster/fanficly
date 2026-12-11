@@ -27,6 +27,7 @@ public sealed class SettingsScreen : Screen
     private Expander? _controllerExpander;
     private TextBlock? _controllerStatus;
     private Button? _syncRow;
+    private Button? _colorThemeRow;
     private bool _signingOut;
     private bool _appearing;
 
@@ -97,6 +98,7 @@ public sealed class SettingsScreen : Screen
             RefreshAccount();
             RefreshNotifications();
             RefreshSyncRow();
+            RefreshColorThemeRow();
             RefreshController();
             RefreshStorage();
         }
@@ -321,15 +323,53 @@ public sealed class SettingsScreen : Screen
 
     // MARK: - Appearance
 
-    private static StackPanel AppearanceSection()
+    private StackPanel AppearanceSection()
     {
         var combo = SettingsKit.Choice("App theme", AppearanceSettings.Options.Select(o => (o.Raw, o.Name)),
             AppearanceSettings.Current, raw => AppearanceSettings.Current = raw);
         AutomationProperties.SetAutomationId(combo, "settings.theme");
+        _colorThemeRow = ColorThemeRow();
         return UI.UI.Section("Appearance",
         [
             UI.UI.SettingsRow("App theme", combo, "Light or dark, or follow your Windows setting", "circle.lefthalf.filled"),
+            _colorThemeRow,
         ], footer: "Stories keep their own page theme, set in Theme & typography.");
+    }
+
+    /// <summary>Settings → Appearance → App color &amp; icon (#271), showing the current color.</summary>
+    private Button ColorThemeRow()
+    {
+        var color = ColorThemeSettings.Color.Title();
+        return SettingsKit.LinkRow("App color & icon", () => Navigator.Push(new ColorThemeScreen()), "paintpalette",
+            automationId: "settings.colorTheme", trailingText: color).A11y($"App color & icon, {color}");
+    }
+
+    /// <summary>Shows the color picked meanwhile, in place, so Back can still
+    /// return focus to the row.</summary>
+    private void RefreshColorThemeRow()
+    {
+        if (_colorThemeRow is null) return;
+        var color = ColorThemeSettings.Color.Title();
+        if (Descendants(_colorThemeRow).OfType<TextBlock>().LastOrDefault() is not { } trailing || trailing.Text == color) return;
+        trailing.Text = color;
+        _colorThemeRow.A11y($"App color & icon, {color}");
+    }
+
+    /// <summary>The row's own elements, in order (panels and the button's content;
+    /// not inside icons), so the last TextBlock is the trailing value.</summary>
+    private static IEnumerable<UIElement> Descendants(UIElement root)
+    {
+        var children = root switch
+        {
+            Microsoft.UI.Xaml.Controls.ContentControl { Content: UIElement content } => [content],
+            Panel panel => panel.Children,
+            _ => (IEnumerable<UIElement>)[],
+        };
+        foreach (var child in children)
+        {
+            yield return child;
+            foreach (var d in Descendants(child)) yield return d;
+        }
     }
 
     // MARK: - Sync

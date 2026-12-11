@@ -3,6 +3,7 @@ import SwiftData
 import UIKit
 
 struct LibraryRow: View {
+    @Environment(\.appAccent) private var accent
     let work: Work
     let downloaded: Bool
     /// The poller's last check of a followed work, shown in Subscriptions (#186).
@@ -126,7 +127,7 @@ struct LibraryRow: View {
             let completion = ReadingCompletion.of(progress: progress, isComplete: work.isComplete)
             VStack(alignment: .leading, spacing: 3) {
                 ProgressView(value: progress)
-                    .tint(completion == .finished ? .green : .accentColor)
+                    .tint(completion == .finished ? .green : accent)
                     .scaleEffect(x: 1, y: 0.7, anchor: .center)
                 // Stacked at accessibility sizes: one line truncated the date.
                 let stripLayout = isLargeText
@@ -148,7 +149,7 @@ struct LibraryRow: View {
                             Text(ReadingCompletion.caughtUpText(chaptersPosted: work.chapterCount,
                                                                 totalChapters: work.totalChapters))
                         }
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(accent)
                     case nil:
                         Text("\(Int(progress * 100))% read")
                         if let chapter = work.lastReadChapter, (work.totalChapters ?? 0) > 1 {
@@ -222,6 +223,7 @@ private struct LibraryStatusBadges: View {
 }
 
 private struct LibraryMetadataPill: View {
+    @Environment(\.appAccent) private var accent
     let text: String
     var isFolder = false
     var isPersonalTag = false
@@ -242,7 +244,7 @@ private struct LibraryMetadataPill: View {
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
         }
         .font(.caption2)
-        .foregroundStyle(isFolder ? Color.accentColor : isPersonalTag ? Color.purple : .secondary)
+        .foregroundStyle(isFolder ? accent : isPersonalTag ? Color.purple : .secondary)
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background {
@@ -251,7 +253,7 @@ private struct LibraryMetadataPill: View {
             // pill reads as inset from the flush title/author text. A near-
             // vertical left edge lines the pills up with the text.
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(isFolder ? Color.accentColor.opacity(0.12)
+                .fill(isFolder ? accent.opacity(0.12)
                       : isPersonalTag ? Color.purple.opacity(0.12)
                       : Color(.tertiarySystemFill))
         }

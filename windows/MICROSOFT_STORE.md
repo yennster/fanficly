@@ -134,7 +134,10 @@ These are set once in Partner Center and kept from one submission to the next.
   Under **Notes for certification**: "No sign-in is needed to review the app.
   Fanficly reads works published on Archive of Our Own (archiveofourown.org);
   it hosts no content of its own. Signing in to AO3 is optional (bookmarks,
-  subscriptions, comments)."
+  subscriptions, comments). Fanficly Cloud+, an optional
+  subscription sold on the Fanficly website, unlocks cosmetic extras only (the
+  app colors other than Purple, their window icons and a badge on the shared
+  Stats card); every reading feature is free without it."
 
 ### 5. An Entra ID app for CI
 

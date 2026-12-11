@@ -369,6 +369,7 @@ struct WorkFilterSheet: View {
 /// nothing is guessed from the search box. Picked fandoms go in
 /// `work_search[fandom_names]`, so a work must be in every one.
 struct FandomPickerSection: View {
+    @Environment(\.appAccent) private var accent
     @Binding var fandoms: [String]
     /// The field's text; the sheet adds it on Apply.
     @Binding var term: String
@@ -392,7 +393,7 @@ struct FandomPickerSection: View {
                     Label {
                         Text(name).foregroundStyle(.primary)
                     } icon: {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(accent)
                     }
                     Spacer(minLength: 8)
                     Button {
@@ -452,7 +453,7 @@ struct FandomPickerSection: View {
             Label {
                 Text("Any fandom").foregroundStyle(.primary)
             } icon: {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(accent)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Any fandom")
