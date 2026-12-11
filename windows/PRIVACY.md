@@ -6,9 +6,9 @@ This policy covers Fanficly for Windows, the app in the Microsoft Store. The iPh
 
 ## What we collect
 
-**Nothing.**
+**Nothing**, unless you choose to sign in to Fanficly Cloud, the optional account described [below](#fanficly-cloud-optional-account).
 
-Fanficly has no servers. It has no analytics, crash reporting, telemetry or advertising SDKs, and it logs no device identifiers anywhere off your PC.
+The app itself talks to no server of ours. It has no analytics, crash reporting, telemetry or advertising SDKs, and it logs no device identifiers anywhere off your PC.
 
 ## What is stored on your PC
 
@@ -27,12 +27,13 @@ Everything below lives in Fanficly's own app storage: the package's local data f
   - whether you confirmed you're 17 or older;
   - which works you've left kudos on, as work numbers only, deleted when you sign out;
   - the size and position of the window.
+- **Your Fanficly Cloud sign-in**, if you sign in: the access and refresh tokens Fanficly Cloud issues, encrypted with Windows Data Protection for your Windows account only (`Credentials\cloud_session.bin`), and a record of what was last synced, your account's email and plan and the Cloud+ pass (`FanficlyCloud\sync-state.json`). Signing out deletes both.
 - **Widget data.** The story you read last, your reading streak, your folders, saved searches, subscriptions and a recommendation are kept in a small file that Fanficly's own widgets read, so the Windows Widgets board can show them.
 - **A local diagnostic log** (`Logs\fanficly.log`). It records errors, which can include a work's title or number, an author, a fandom or tag name, a saved search's name, or a web address. It also records one line for each request to AO3 with only the kind of page (for example `/works/{id}`), the response code and how long it took, never which work, author, tag or search it was, and connection details such as whether a proxy is in use and which HTTP version AO3 answered with. It never records passwords or cookies. It's capped at 512 KB, Fanficly never sends it anywhere, and clearing Recently Viewed deletes it.
 - **The taskbar jump list.** Right-clicking Fanficly on the taskbar shows "Continue “title”" for the story you read last. Windows keeps that list on your PC.
 - **A cached Popular list.** This is the daily snapshot of popular fandoms, ships and characters.
 
-None of this is sent to us. There is no Fanficly server. On its own, the only way any of it leaves your PC is the optional sync described next. You can also choose to export your library as a file (Settings → Sync → Export Library File), as a spreadsheet of your works (Settings → Sync → Export Spreadsheet), or as EPUB files of your downloaded stories (Settings → Storage → Export All Downloaded EPUBs); those files are made on your PC and go only where you save them, and importing a library file only reads the file you pick.
+None of this is sent to us unless you sign in to Fanficly Cloud (below). Otherwise, the only way any of it leaves your PC is the optional sync described next. You can also choose to export your library as a file (Settings → Sync → Export Library File), as a spreadsheet of your works (Settings → Sync → Export Spreadsheet), or as EPUB files of your downloaded stories (Settings → Storage → Export All Downloaded EPUBs); those files are made on your PC and go only where you save them, and importing a library file only reads the file you pick.
 
 ## Sync (your folder, not ours)
 
@@ -53,6 +54,18 @@ Sync is **off** until you turn it on in Settings → Sync and choose a folder. T
   - your reading-streak days
 
 These files are as private as the folder you chose. They are governed by the terms of whichever service syncs that folder, which may be Microsoft for OneDrive, Google for Google Drive, Dropbox, Box or Apple for iCloud. We can't access, read or delete them. Turning sync off stops Fanficly from writing to the folder. **Clear Synced Data** in Settings → Sync deletes the library backup and its previous copy from the folder; delete `fanficly-settings-sync.json` yourself if you want that gone too. Uninstalling Fanficly doesn't touch the sync folder.
+
+## Fanficly Cloud (optional account)
+
+**Fanficly Cloud** ([cloud.fanficly.app](https://cloud.fanficly.app)) is an optional online account that keeps your library the same on all your devices (Windows, iPhone, iPad, Mac and the web) and lets an AI assistant such as Claude or ChatGPT read and update it when you ask. The app talks to it only after you sign in under Settings → Fanficly Cloud, and stops when you sign out.
+
+Signing in opens Fanficly Cloud's own sign-in page in your web browser, where you enter your email and the 6-digit code it sends you; there is no password. The page then hands the sign-in back to Fanficly through a one-time address on your own PC (`127.0.0.1`), which only Fanficly listens on and only while it waits. While you're signed in, the app syncs with Fanficly Cloud a few seconds after you change your library, when you open the app, when you come back to its window after a minute or more away, and every ten minutes while it's open:
+
+- **Sent to and received from Fanficly Cloud:** each AO3 work in your Library with its AO3 details (title, author, summary, tags, counts and dates), when you saved it, how far you've read, whether it's starred, pinned or followed, its folders, your notes and personal tags on it, and whether its text is downloaded on this PC; works you remove from your Library; your reading position in each work (chapter and paragraph); and your reading time per work per day with the work's title, author, fandoms, rating and word count, as the Stats tab keeps it
+- **Never sent:** the text of chapters, imported books, your AO3 login, saved searches, hidden works, blocked tags, settings, and anything else not listed above
+- **Received from Fanficly Cloud:** the same kinds of data from your other devices, the web and your assistant, which the app merges into your library, plus your account's email and plan and a signed **Cloud+ pass** that says whether your account has Cloud+, kept in app storage and checked on your PC
+
+Fanficly Cloud keeps this data under its own [privacy policy](https://cloud.fanficly.app/privacy), which says who processes it and for how long. You can see it there and delete it at any time: Account → Delete account erases your account and everything it holds.
 
 ## What your PC sends to AO3
 
@@ -84,7 +97,7 @@ Notifications about new chapters and new fics are created on your PC and shown b
   - With the setting off, the app never requests anything from a third-party image host.
 - **Export.** Exporting a work downloads AO3's own EPUB, AZW3, MOBI, PDF or HTML file into a temporary folder on your PC, then hands it to the Windows share sheet, or copies it to a location you pick with "Save a copy as". Where it goes from there is up to you.
 - **Listen.** Read-aloud uses Windows' on-device speech synthesis. No story text is sent anywhere to be spoken. While it plays, Windows' media controls show the chapter, author and work title, on your PC only.
-- **Reading position and time.** Where you are in each story, and how long you've spent reading, are recorded on your PC as described above. They leave the PC only through the optional sync.
+- **Reading position and time.** Where you are in each story, and how long you've spent reading, are recorded on your PC as described above. They leave the PC only through the optional sync and, if you signed in, Fanficly Cloud.
 - **Keep screen awake.** While you read, Fanficly asks Windows to keep the display on (you can turn this off in Settings). Nothing is recorded.
 
 ## Cookies
@@ -93,7 +106,7 @@ The only cookies Fanficly stores are AO3's own, set by AO3 when you sign in. Und
 
 ## Your rights under GDPR and CCPA
 
-Fanficly has no servers and collects no data, so we hold no copy of your information to give you, correct or delete. Your data is only on your PC and, if you turned sync on, in the folder you chose.
+The app collects no data, so unless you use Fanficly Cloud we hold no copy of your information to give you, correct or delete. Your data is only on your PC and, if you turned sync on, in the folder you chose. If you signed in to Fanficly Cloud, what it holds is covered by its [privacy policy](https://cloud.fanficly.app/privacy), and you can see it and delete it on cloud.fanficly.app yourself (Account → Delete account); signing out in the app only stops this PC syncing.
 
 **To delete everything Fanficly stored on your PC,** uninstall it. Windows then removes the app's local data folder, which holds the library, settings, downloads, log and encrypted sign-in. If you turned sync on, use **Clear Synced Data** first, or delete the Fanficly files from your sync folder yourself. If you ran a developer build, also delete `%LOCALAPPDATA%\Fanficly`.
 
@@ -105,7 +118,7 @@ AO3 requires its users to be at least 13. Fanficly is rated for ages 17 and up, 
 
 ## Fanficly Cloud+
 
-Settings → App color & icon has a "Get Fanficly Cloud+" button. It opens cloud.fanficly.app/plus in your web browser, where Fanficly Cloud+, a subscription to Fanficly's separate web service, is sold under that service's own terms and privacy policy. Opening the page sends nothing from the app. The app itself sells nothing and keeps only whether Cloud+ is unlocked, in its settings file.
+Settings → App color & icon has a "Get Fanficly Cloud+" button. It opens cloud.fanficly.app/plus in your web browser, where Fanficly Cloud+, a subscription to Fanficly Cloud, is sold under that service's own terms and privacy policy. Opening the page sends nothing from the app. The app itself sells nothing. Cloud+ unlocks here through the signed Cloud+ pass Fanficly Cloud sends while you're signed in (above), which the app checks on your PC; it keeps only the pass and whether Cloud+ is unlocked.
 
 ## The fanficly.app website
 

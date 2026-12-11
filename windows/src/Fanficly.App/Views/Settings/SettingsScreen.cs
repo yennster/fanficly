@@ -287,7 +287,10 @@ public sealed class SettingsScreen : Screen
                 : expired ? $"Session expired for {username}"
                 : AppHost.Auth.IsSessionSaved ? $"Signed in as {username}"
                 : $"Signed in as {username} for this session only", "person.crop.circle");
-        _accountHost.Children.Add(UI.UI.Section("Account", [row],
+        var cloud = CloudSync.Shared is { IsSignedIn: true } c ? c.Email ?? "Signed in" : "Off";
+        var cloudRow = SettingsKit.LinkRow("Fanficly Cloud", () => Navigator.Push(new CloudSettingsScreen()), "icloud",
+            automationId: "settings.cloud", trailingText: cloud);
+        _accountHost.Children.Add(UI.UI.Section("Account", [row, cloudRow],
             footer: username is null
                 ? "Sign in to subscribe to works on AO3, see your AO3 bookmarks and subscriptions, and comment. Credentials go directly to AO3 — Fanficly never stores your password, only the resulting session cookie, encrypted for your Windows account."
                 : expired

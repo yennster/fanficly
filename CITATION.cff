@@ -10,8 +10,9 @@ abstract: >-
   on-device voices, and turns pages from a keyboard or a Bluetooth page
   turner. It is free to download and read, needs no account and has no
   ads and no analytics. Fanficly Cloud, a separate and optional online
-  service, adds a web library and an AI assistant connector; Fanficly
-  Cloud+, its optional paid plan, adds unlimited AI assistant edits,
+  service, adds a web library, an AI assistant connector and library sync
+  across devices for readers who sign in from the app; Fanficly Cloud+,
+  its optional paid plan, adds unlimited AI assistant edits,
   deeper stats, a yearly recap and every app color and icon. It is not
   affiliated with AO3 or the Organization for Transformative Works.
 authors:

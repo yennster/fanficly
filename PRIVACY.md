@@ -6,9 +6,9 @@ This policy covers Fanficly for iPhone, iPad and Mac. Fanficly for Windows has [
 
 ## What we collect
 
-**Nothing.**
+**Nothing**, unless you choose to sign in to Fanficly Cloud, the optional account described [below](#fanficly-cloud-optional-account).
 
-Fanficly has no servers. There is no analytics, no crash reporting, no telemetry, no advertising SDKs, no device identifiers logged anywhere outside your device.
+The app itself talks to no server of ours. There is no analytics, no crash reporting, no telemetry, no advertising SDKs, no device identifiers logged anywhere outside your device.
 
 ## What is stored on your device
 
@@ -18,8 +18,9 @@ Fanficly has no servers. There is no analytics, no crash reporting, no telemetry
 - **Your searches** — recent searches stay on this device only (never synced or included in the iCloud library backup; clear them from the Search screen); saved searches, and for those with new-fic alerts on the ids of the works the alerts have already seen, are kept in app storage and included in the optional iCloud library backup
 - **Widget data**, kept in a private app-group container shared only between the app and its widgets: the story you read last and how far you got, your reading streak (the days you read), and short lists of your saved searches, folders, subscription updates and the works the recommendation widget picks from (title, author, a short summary and a few tags)
 - **The title, author, summary and tags of each work in your Library**, in your device's on-device Spotlight index so you can find them from system search; a work leaves the index when you remove it from your Library
+- **Your Fanficly Cloud sign-in**, if you sign in: the access and refresh tokens Fanficly Cloud issues, kept in the Keychain, and a record of what was last synced (in the app's private storage). Signing out deletes both
 
-None of this is ever sent to us — there is no Fanficly server. On its own, the only place any of it goes off-device is your own iCloud account, described next. Like any app's data, it is also included in your device's own iCloud or computer backup if you have one turned on. You can also choose to export your library as a file (Settings → Library File), as a spreadsheet of your works (Settings → Library File → Export Spreadsheet), or as EPUB files of your downloaded stories (Settings → Storage → Export All Downloaded EPUBs); those files are made on your device and go only where you send or save them, and importing a library file only reads the file you pick.
+None of this is sent to us unless you sign in to Fanficly Cloud (below). Otherwise, the only place any of it goes off-device is your own iCloud account, described next. Like any app's data, it is also included in your device's own iCloud or computer backup if you have one turned on. You can also choose to export your library as a file (Settings → Library File), as a spreadsheet of your works (Settings → Library File → Export Spreadsheet), or as EPUB files of your downloaded stories (Settings → Storage → Export All Downloaded EPUBs); those files are made on your device and go only where you send or save them, and importing a library file only reads the file you pick.
 
 ## iCloud sync (your iCloud, not ours)
 
@@ -28,7 +29,7 @@ If your device is signed into iCloud, Fanficly syncs some data between **your ow
 - **Library backups** (saved works with your notes and personal tags, folders, reading positions, preferences, and your AO3 subscriptions list tagged with the AO3 username it belongs to) — only if you turn on *Sync Library to iCloud* in Settings; the same screen lets you restore or delete the backup
 - **Reader settings profiles**, **last-read progress** (story, chapter, and paragraph — what the widget shows) and **the days you read** (the last 100, for your reading streak) — synced automatically via iCloud key-value storage, whether or not library sync is on
 
-This data lives in your private iCloud account and is covered by Apple's iCloud terms. We cannot access, read, or delete it — Fanficly has no servers and no access to your Apple ID. Signing out of iCloud on the device stops all syncing. The library backup can be deleted from Fanficly's settings at any time (Settings → iCloud Sync → Clear iCloud Data); the small key-value data stays in your iCloud account, managed by Apple.
+This data lives in your private iCloud account and is covered by Apple's iCloud terms. We cannot access, read, or delete it — we have no access to your iCloud or your Apple ID. Signing out of iCloud on the device stops all syncing. The library backup can be deleted from Fanficly's settings at any time (Settings → iCloud Sync → Clear iCloud Data); the small key-value data stays in your iCloud account, managed by Apple.
 
 ## The App Clip
 
@@ -52,9 +53,21 @@ We never store your AO3 password. Only your username and AO3's cookies are kept,
 
 Some authors embed images in their works, hosted on third-party sites of their choosing (not AO3). If you turn on **Show images in stories** (Settings → Reader — it is **off** by default), the app fetches those images directly from the author's image host, exactly as a web browser would — which exposes your IP address to that host. The app only ever loads `https` image URLs, never sends your AO3 session cookie to image hosts, and adds no identifying headers. iOS may keep a temporary cache of loaded images on your device. Works you download for offline reading stay text-only regardless of this setting. Leave the toggle off and no third-party image request is ever made.
 
+## Fanficly Cloud (optional account)
+
+**Fanficly Cloud** ([cloud.fanficly.app](https://cloud.fanficly.app)) is an optional online account that keeps your library the same on all your devices (iPhone, iPad, Mac, Windows and the web) and lets an AI assistant such as Claude or ChatGPT read and update it when you ask. The app talks to it only after you sign in under Settings → Fanficly Cloud, and stops when you sign out.
+
+Signing in opens Fanficly Cloud's own sign-in page in the system's web sign-in sheet, where you enter your email and the 6-digit code it sends you; the app never sees your email's password and there is none for Fanficly Cloud. While you're signed in, the app syncs with Fanficly Cloud a few seconds after you change your library, when you open the app, every ten minutes while it's open and when you leave it:
+
+- **Sent to and received from Fanficly Cloud:** each AO3 work in your Library with its AO3 details (title, author, summary, tags, counts and dates), when you saved it, how far you've read, whether it's starred, pinned or followed, its folders, your notes and personal tags on it, and whether its text is downloaded on this device; works you remove from your Library; your reading position in each work (chapter and paragraph); and your reading time per work per day with the work's title, author, fandoms, rating and word count, as the Stats tab keeps it
+- **Never sent:** the text of chapters, imported books, your AO3 login, saved searches, hidden works, blocked tags, settings, and anything else not listed above
+- **Received from Fanficly Cloud:** the same kinds of data from your other devices, the web and your assistant, which the app merges into your library, plus your account's email and plan and a signed **Cloud+ pass** that says whether your account has Cloud+, kept in app storage and checked on the device
+
+Fanficly Cloud keeps this data under its own [privacy policy](https://cloud.fanficly.app/privacy), which says who processes it and for how long. You can see it there and delete it at any time: Account → Delete account erases your account and everything it holds.
+
 ## Fanficly Cloud+ (optional subscription)
 
-Fanficly is free to read. **Fanficly Cloud+** is an optional subscription that unlocks the app's other colors and icons and a Cloud+ badge for the reading card you share from Stats. In the app it's an App Store subscription: Apple handles the purchase, the payment, renewals, cancellation and any refund under Apple's own privacy policy, and we never see your name, Apple Account or payment details. The app asks the App Store on your device whether a Cloud+ subscription is current (StoreKit) and remembers the answer in app storage; the app sends nothing about it to us. As the developer, Apple shows us only the anonymous totals it shows every developer (how many subscriptions there were, and where).
+Fanficly is free to read. **Fanficly Cloud+** is an optional subscription that unlocks the app's other colors and icons and a Cloud+ badge for the reading card you share from Stats. In the app it's an App Store subscription: Apple handles the purchase, the payment, renewals, cancellation and any refund under Apple's own privacy policy, and we never see your name, Apple Account or payment details. The app asks the App Store on your device whether a Cloud+ subscription is current (StoreKit) and remembers the answer in app storage; signed out of Fanficly Cloud, the app sends nothing about it to us. Signed in, the purchase carries your Fanficly Cloud account's id (as the App Store's app account token), and the app sends Fanficly Cloud the purchase's original transaction id, so Fanficly Cloud can confirm the subscription with Apple and turn Cloud+ on for your account everywhere. Cloud+ bought on the web reaches the app as the Cloud+ pass described above. As the developer, Apple shows us only the anonymous totals it shows every developer (how many subscriptions there were, and where).
 
 ## Clipboard, drag and drop, and sharing
 
@@ -70,13 +83,14 @@ We do not set any first-party cookies of our own.
 
 ## Your rights under GDPR / CCPA
 
-Because Fanficly has no servers and collects no data, there is no copy of your information held by us to provide, correct, or delete. Your data exists exclusively on your device and — if you use iCloud sync — in your own private iCloud account, which only you control.
+The app collects no data, so unless you use Fanficly Cloud there is no copy of your information held by us to provide, correct, or delete. Your data exists on your device and — if you use iCloud sync — in your own private iCloud account, which only you control. If you signed in to Fanficly Cloud, what it holds is covered by its [privacy policy](https://cloud.fanficly.app/privacy), and you can see it and delete it on cloud.fanficly.app yourself.
 
 **To delete everything Fanficly stored:**
 
 1. **Log out of AO3** in Fanficly (Settings → Account). This asks AO3 to end the session and deletes your username and AO3's cookies from the Keychain. iOS can keep an app's Keychain entries after the app is deleted; if you skip this step, Fanficly erases them the first time it opens after a reinstall.
 2. **Delete the iCloud backup** if you turned on library sync: Settings → iCloud Sync → Clear iCloud Data (the button shows while Sync Library to iCloud is on), or Fanficly's data in your device's iCloud storage settings.
-3. **Delete the app.** This removes all of its on-device storage and its widget data.
+3. **Delete your Fanficly Cloud account** if you made one: on cloud.fanficly.app, Account → Delete account. Signing out in the app (Settings → Fanficly Cloud) only stops this device syncing.
+4. **Delete the app.** This removes all of its on-device storage and its widget data.
 
 A copy can still exist in your device's own iCloud or computer backups until those are replaced or deleted, and the small iCloud key-value data (reader profiles, last-read progress, reading days) stays with your iCloud account.
 

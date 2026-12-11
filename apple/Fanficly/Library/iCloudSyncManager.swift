@@ -91,6 +91,8 @@ final class iCloudSyncManager {
 
     func queueBackup(context: ModelContext) {
         WidgetDataStore.updateAll(context: context)
+        // Every library change also reaches Fanficly Cloud, when signed in.
+        CloudSync.shared.queue(context: context)
         
         let iCloudEnabled = UserDefaults.standard.bool(forKey: "settings.iCloudSyncEnabled")
         guard iCloudEnabled else { return }
@@ -1840,7 +1842,7 @@ typealias BackupWrite = (outcome: BackupOutcome, appliedStamp: Date?)
 /// Asks iOS for time to finish a backup after the app leaves the screen,
 /// and gives it back when the backup ends or the time runs out.
 @MainActor
-private final class BackgroundAssertion {
+final class BackgroundAssertion {
     private var identifier = UIBackgroundTaskIdentifier.invalid
 
     init(name: String) {

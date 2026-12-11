@@ -10,4 +10,4 @@ Reading stats and a yearly wrap-up card
 EPUB, AZW3, MOBI, PDF and HTML export
 Keyboard, touch, pen and Xbox controller support
 App colors with matching icons (optional Fanficly Cloud+ subscription)
-No ads, no analytics, no Fanficly account
+No ads, no analytics, no account needed

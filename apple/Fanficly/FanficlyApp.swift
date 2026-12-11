@@ -73,7 +73,7 @@ struct FanficlyApp: App {
         }
     }
 
-    private static let sharedModelContainer: ModelContainer = {
+    static let sharedModelContainer: ModelContainer = {
         let schema = AppSchema.schema
         let config = ModelConfiguration(isStoredInMemoryOnly: isDemoMode, cloudKitDatabase: .none)
         return try! ModelContainer(for: schema, configurations: config)
@@ -301,6 +301,11 @@ struct FanficlyApp: App {
         }
         .onChange(of: scenePhase, initial: true) { oldPhase, newPhase in
             updateInAppPolling(for: newPhase)
+            // Fanficly Cloud (when signed in) syncs on coming back, every ten
+            // minutes while open, and once more on the way out.
+            if newPhase == .active {
+                CloudSync.shared.becameActive(context: Self.sharedModelContainer.mainContext)
+            }
             // A real move to the background, not the initial value: a launch
             // into the background for a refresh mustn't back up meanwhile.
             if newPhase == .background, oldPhase != newPhase {
@@ -310,6 +315,7 @@ struct FanficlyApp: App {
                 BackgroundRefresh.scheduleNext()
                 
                 let iCloudEnabled = UserDefaults.standard.bool(forKey: "settings.iCloudSyncEnabled")
+                CloudSync.shared.enteredBackground(context: Self.sharedModelContainer.mainContext)
                 if iCloudEnabled && !Self.isDemoMode {
                     // The snapshot and a background-task assertion now, the
                     // write off the main actor; it leaves the file alone when

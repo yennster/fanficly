@@ -37,6 +37,7 @@ final class LocalizationTests: XCTestCase {
             "Nothing. No analytics, no crash reports, no device IDs, no telemetry.",
             """
             • Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.
+            • Your Fanficly Cloud sign-in (in the Keychain), if you signed in.
             • Works you've saved offline, your notes and tags on them, and your reading position (in app storage).
             • Your preferences (theme, font size).
             • What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.

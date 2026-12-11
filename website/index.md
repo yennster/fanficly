@@ -78,7 +78,7 @@ When you sign in to AO3, your password goes to AO3 and nowhere else. The only th
 
 ## Your reading log, *in your AI assistant.*
 
-Fanficly Cloud is an optional online companion to the app: your library on the web, and a connector that lets your AI assistant search and organize it. You never need it to read. Start free, and add Cloud+ if you want more.
+Fanficly Cloud is an optional online companion to the app: your library on the web, and a connector that lets your AI assistant search and organize it. Sign in from the app and your library, notes and reading progress sync automatically between your devices, the web and your assistant. You never need it to read. Start free, and add Cloud+ if you want more.
 
 1. **Ask about your own reading**: Connect Claude, ChatGPT or any assistant that supports MCP connectors. Ask what you’re in the middle of, find that bakery AU from March, or get an idea for what to read next. It can save fic links, tag and file works, and add notes.
 2. **Your library on the web**: Browse your library from any browser, with reading stats and history, shelves you can share by link, and ratings and reviews. Bring your library over with the library file you export from the app.
@@ -89,6 +89,7 @@ Fanficly Cloud is an optional online companion to the app: your library on the w
 $0
 
 - A Fanficly Cloud account and the web app
+- Library sync with the Fanficly apps on every device
 - The AI assistant connector, with unlimited searches and questions
 - 30 assistant edits a month
 - Reading stats and your last 90 days of history
@@ -150,7 +151,7 @@ No. Fanficly needs no account, and it has no analytics, no ads and no tracking. 
 
 ### What is Fanficly Cloud?
 
-Fanficly Cloud is an optional online service at [cloud.fanficly.app](https://cloud.fanficly.app/), separate from the app: you never need it to read. It keeps your reading log on the web and connects it to AI assistants such as Claude and ChatGPT through an MCP connector, so you can ask about your own reading and have the assistant save, tag and organize works. It also has reading stats, shelves you can share, ratings, reviews and a reading profile, all private until you share them. A free account includes all of that with 30 assistant edits a month. Fanficly Cloud+, its paid plan, costs $2.99 a month or $24.99 a year on the web and adds unlimited assistant edits, deeper stats, a yearly recap, smart shelves, recommendations, a weekly digest and notes search. Fanficly Cloud never fetches or stores story text, and Cloud+ never sells or unlocks stories.
+Fanficly Cloud is an optional online service at [cloud.fanficly.app](https://cloud.fanficly.app/), separate from the app: you never need it to read. It keeps your reading log on the web and connects it to AI assistants such as Claude and ChatGPT through an MCP connector, so you can ask about your own reading and have the assistant save, tag and organize works. Sign in from the app (Settings → Fanficly Cloud) and your library, notes, folders, reading progress and reading time sync automatically between your devices, the web and your assistant. It also has reading stats, shelves you can share, ratings, reviews and a reading profile, all private until you share them. A free account includes all of that with 30 assistant edits a month. Fanficly Cloud+, its paid plan, costs $2.99 a month or $24.99 a year on the web and adds unlimited assistant edits, deeper stats, a yearly recap, smart shelves, recommendations, a weekly digest and notes search. Fanficly Cloud never fetches or stores story text, and Cloud+ never sells or unlocks stories.
 
 ### Is Fanficly affiliated with AO3?
 
