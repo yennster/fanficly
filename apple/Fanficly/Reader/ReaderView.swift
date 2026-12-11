@@ -48,10 +48,9 @@ struct ReaderView: View {
     @AppStorage("reader.keepScreenAwake") private var keepScreenAwake: Bool = true
     // Render images embedded in chapters (off = historical text-only reader).
     // Global, not per-device: it's a content/privacy choice, not typography.
-    // Every convertParagraphs/speechParagraphs call in the reader must pass
-    // this same flag or paragraph indices (anchors, TTS karaoke, progress)
-    // drift between modes.
-    @AppStorage("reader.showImages") private var showImages: Bool = false
+    // Never read directly: use `showImages`, which adds the rating gate.
+    @AppStorage("reader.showImages") private var showImagesSetting: Bool = false
+    @AppStorage(ContentControl.filterMatureKey) private var filterMature: Bool = true
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoToastHost) private var undoHost
@@ -419,6 +418,16 @@ struct ReaderView: View {
         self.authorUsername = payload.summary.authorUsername
         self.chapters = payload.chapters.map(ReaderChapterText.cleaned)
         self.summary = payload.summary
+    }
+
+    /// "Show images in stories", limited by the mature filter: with it on,
+    /// Mature and Explicit works stay text-only (#172, see
+    /// `ContentFilter.allowsStoryImages(rating:filterMature:)`).
+    /// Every convertParagraphs/speechParagraphs call in the reader must pass
+    /// this same flag or paragraph indices (anchors, TTS karaoke, progress)
+    /// drift between modes.
+    private var showImages: Bool {
+        showImagesSetting && ContentFilter.allowsStoryImages(rating: summary?.rating, filterMature: filterMature)
     }
 
     /// The chapter the reader is actually on: the visible one in continuous

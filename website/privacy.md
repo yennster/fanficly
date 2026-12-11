@@ -51,7 +51,7 @@ We never store your AO3 password. Only your username and AO3's cookies are kept,
 
 ## Embedded story images (optional)
 
-Some authors embed images in their works, hosted on third-party sites of their choosing (not AO3). If you turn on **Show images in stories** (Settings → Reader — it is **off** by default), the app fetches those images directly from the author's image host, exactly as a web browser would — which exposes your IP address to that host. The app only ever loads `https` image URLs, never sends your AO3 session cookie to image hosts, and adds no identifying headers. iOS may keep a temporary cache of loaded images on your device. Works you download for offline reading stay text-only regardless of this setting. Leave the toggle off and no third-party image request is ever made.
+Some authors embed images in their works, hosted on third-party sites of their choosing (not AO3). If you turn on **Show images in stories** (Settings → Reader — it is **off** by default), the app fetches those images directly from the author's image host, exactly as a web browser would — which exposes your IP address to that host. The app only ever loads `https` image URLs, never sends your AO3 session cookie to image hosts, and adds no identifying headers. iOS may keep a temporary cache of loaded images on your device. While **Filter mature & explicit works** is on, Mature and Explicit works stay text-only. Works you download for offline reading stay text-only regardless of this setting. Leave the toggle off and no third-party image request is ever made.
 
 ## Fanficly Cloud (optional account)
 
