@@ -57,7 +57,8 @@ App Store Connect → **Apps** → **+** → **New App**:
 
 ## 3. Pricing & availability  [portal]
 
-- Pricing → **Free**
+- Pricing → **Free** (the app's own price; Fanficly Cloud+ is an in-app
+  subscription, set up by the `subscriptions` lane in `docs/RELEASING.md`)
 - Availability → all territories (or your choice)
 
 ## 4. Age rating  [portal]
