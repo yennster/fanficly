@@ -1,8 +1,8 @@
 # Fanficly
 
-> Fanficly is a free, ad-free app for reading fanfiction from Archive of Our Own (AO3) on iPhone, iPhone Duo, iPad, Mac and Windows. It has no Fanficly account or server, no analytics and no ads. Everything for reading stays free; an optional subscription, Fanficly Cloud+, unlocks extra app colors and icons. It is an independent app, not affiliated with AO3 or the Organization for Transformative Works.
+> Fanficly is a free, ad-free app for reading fanfiction from Archive of Our Own (AO3) on iPhone, iPhone Duo, iPad, Mac and Windows. It needs no account and has no analytics and no ads. Fanficly Cloud, a separate and optional online service, adds a web library and an AI assistant connector. It is an independent app, not affiliated with AO3 or the Organization for Transformative Works.
 
-## Download
+## Get the app
 
 - [App Store (iPhone, iPhone Duo, iPad and Mac)](https://apps.apple.com/app/id6775897153): iOS 17 or later, macOS 14 Sonoma or later
 - [Microsoft Store (Windows)](https://apps.microsoft.com/detail/9PH24K7ZCZTX): Windows 10 version 2004 or later, Windows 11, on x64 and ARM64
@@ -15,11 +15,18 @@
 - Reading position saved to the paragraph; the library shows progress and a Finished badge.
 - Read aloud with the device's own voices, entirely on-device.
 - Works with Bluetooth page turners and scroll remotes (keyboard or touch mode, or volume mode with the opt-in "Volume buttons turn pages" setting) as well as hardware keyboards.
-- Library with folders, stars, pins, sorting and search; download works for offline reading; import EPUB files (AO3 downloads or any e-book); export as EPUB, MOBI, AZW3, PDF or HTML. Export All My Data saves a library spreadsheet and every downloaded EPUB at once.
+- Library with folders, stars, pins, sorting and search; keep works for offline reading.
 - Follow works and authors without an account and get notifications for new chapters and new works; turn on alerts for a saved search to hear about new fics that match it.
 - Reading stats (stories finished, time and words read, streak, top fandoms, ships and authors) with a yearly wrap-up card.
 - Optional AO3 sign-in for bookmarks, subscriptions, comments and kudos. The password goes only to AO3; only the AO3 username and AO3's sign-in cookies are kept, encrypted on the device (in the Keychain on Apple devices, with Windows Data Protection on PCs).
 - Widgets for the story you're reading on the iPhone and iPad home and lock screens and on Windows.
+
+## Fanficly Cloud (optional)
+
+- [Fanficly Cloud](https://cloud.fanficly.app/): an optional online service, separate from the app. It keeps a reading log on the web and connects it to AI assistants (Claude, ChatGPT or any assistant that supports MCP connectors) so they can search the library, answer questions about it, and save, tag and file works. Also reading stats, shareable shelves, ratings, reviews and a reading profile, all private until shared. It never fetches or stores story text.
+- Free: the web app, the assistant connector with unlimited questions, 30 assistant edits a month, stats and the last 90 days of history, 3 shelves.
+- [Fanficly Cloud+](https://cloud.fanficly.app/pricing), the paid plan ($2.99 a month or $24.99 a year on the web, 7-day trial): unlimited assistant edits, deeper stats, a yearly recap and shareable reading cards, the whole reading history, smart shelves, recommendations, a weekly digest, notes search and profile-picture extras. It never sells or unlocks stories; every reading feature in the app stays free.
+- [Fanficly Cloud privacy policy](https://cloud.fanficly.app/privacy)
 
 ## Links
 
@@ -32,3 +39,8 @@
 - [Release notes](https://github.com/yennster/fanficly/releases)
 - [Sponsor the developer on GitHub Sponsors](https://github.com/sponsors/yennster)
 - [Support: bug reports, feature requests and questions in GitHub Discussions](https://fanficly.app/support)
+
+## Optional
+
+- [This site as Markdown](https://fanficly.app/index.md): the landing page, FAQ included. The privacy, accessibility and support pages have Markdown copies at their address plus .md (for example https://fanficly.app/privacy.md), and all of these pages answer `Accept: text/markdown` with their copy.
+- [Everything in one file](https://fanficly.app/llms-full.txt): this summary followed by the landing page, privacy policies, accessibility guides and help page in full.

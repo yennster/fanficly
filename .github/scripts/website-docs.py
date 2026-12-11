@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds fanficly.app's privacy, accessibility and support pages from the repository's Markdown.
+"""Builds fanficly.app's privacy, accessibility and support pages from the repository's Markdown,
+and the Markdown copies AI assistants and agents read (the pages as .md, and llms-full.txt).
 
 The Markdown files stay the source of truth (the apps' docs and the stores link
 the website's copies): edit them, then run
@@ -9,6 +10,12 @@ the website's copies): edit them, then run
 
 from the repository root. The website workflow runs --check on every pull
 request that touches the Markdown, the pages or this script.
+
+For assistants and agents it also writes each page's Markdown next to it
+(website/privacy.md and so on, with links made absolute), website/index.md
+from the landing page's HTML, and website/llms-full.txt: website/llms.txt
+followed by every one of those pages. The worker (website/worker.js) serves
+the .md copy to a request that asks for text/markdown.
 
 Standard library only, so it runs anywhere. It understands the Markdown these
 files use (headings, paragraphs, nested bullet and numbered lists, bold,
@@ -22,7 +29,8 @@ import html
 import posixpath
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -214,6 +222,23 @@ TEMPLATE = """<!doctype html>
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#2C2170">
   <link rel="canonical" href="{site}{url}">
+  <link rel="alternate" type="text/markdown" href="{url}.md">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fanficly">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="{title}">
+  <meta property="og:description" content="{description}">
+  <meta property="og:url" content="{site}{url}">
+  <meta property="og:image" content="{site}/assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="675">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="Fanficly on Windows showing a story as a two-page spread">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{title}">
+  <meta name="twitter:description" content="{description}">
+  <meta name="twitter:image" content="{site}/assets/og.jpg">
+  <meta name="twitter:image:alt" content="Fanficly on Windows showing a story as a two-page spread">
   <link rel="icon" type="image/png" href="/assets/favicon-64.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
@@ -270,28 +295,252 @@ def build(page: Page) -> str:
     )
 
 
+# ---------- Markdown for assistants and agents ----------
+
+def absolute(href: str) -> str:
+    return SITE + href if href.startswith("/") else href
+
+
+def markdown_output(page: Page) -> str:
+    return re.sub(r"\.html$", ".md", page.output)
+
+
+def markdown_copy(page: Page) -> str:
+    """The page's own Markdown, with links that work outside the repository."""
+    text = (ROOT / page.source).read_text(encoding="utf-8")
+    def link(m: re.Match) -> str:
+        target = resolve_link(m.group(2), page.source)
+        # Same-page anchors too, so they still point somewhere inside llms-full.txt.
+        href = SITE + page.url + target if target.startswith("#") else absolute(target)
+        return f"[{m.group(1)}]({href})"
+    text = re.sub(r"\[([^\]]+)\]\(([^()\s]+)\)", link, text)
+    return (text.rstrip() + f"\n\n---\n\nThis is the Markdown version of {SITE}{page.url}, published from "
+            f"[{page.source}]({REPO_BLOB}{page.source}) in Fanficly's public repository.\n")
+
+
+@dataclass
+class Node:
+    tag: str
+    attrs: dict[str, str]
+    children: list["Node | str"] = field(default_factory=list)
+
+    @property
+    def classes(self) -> set[str]:
+        return set((self.attrs.get("class") or "").split())
+
+
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
+class Tree(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.root = Node("#root", {})
+        self.stack = [self.root]
+
+    def handle_starttag(self, tag, attrs):
+        node = Node(tag, {k: v or "" for k, v in attrs})
+        self.stack[-1].children.append(node)
+        if tag not in VOID:
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag, attrs):
+        self.stack[-1].children.append(Node(tag, {k: v or "" for k, v in attrs}))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, 0, -1):
+            if self.stack[i].tag == tag:
+                del self.stack[i:]
+                return
+
+    def handle_data(self, data):
+        self.stack[-1].children.append(data)
+
+
+def find(node: Node, test) -> Node | None:
+    for child in node.children:
+        if isinstance(child, Node):
+            if test(child):
+                return child
+            found = find(child, test)
+            if found:
+                return found
+    return None
+
+
+SKIPPED = {"script", "style", "nav", "header", "figure", "button", "svg", "template"}
+
+
+def skipped(node: Node) -> bool:
+    # "numeral": the landing page's chapter numbers (I., II., ...), decoration in Markdown.
+    return node.tag in SKIPPED or node.attrs.get("aria-hidden") == "true" or "numeral" in node.classes
+
+
+def text_of(node: Node) -> str:
+    """Inline Markdown for an element's content, on one line."""
+    parts: list[str] = []
+    for child in node.children:
+        if isinstance(child, str):
+            parts.append(re.sub(r"\s+", " ", child.replace("\xa0", " ")))
+        elif skipped(child) or child.tag == "img":
+            continue
+        elif child.tag == "br":
+            parts.append(" ")
+        elif child.tag in ("em", "i", "strong", "b") or child.tag == "code" or "mono" in child.classes:
+            inner = text_of(child)
+            mark = "`" if child.tag == "code" or "mono" in child.classes else "**" if child.tag in ("strong", "b") else "*"
+            core = inner.strip()
+            if core:
+                parts.append(inner[: len(inner) - len(inner.lstrip())] + mark + core + mark + inner[len(inner.rstrip()):])
+        elif child.tag == "a":
+            label = text_of(child).strip()
+            if not label:
+                img = find(child, lambda n: n.tag == "img")
+                label = img.attrs.get("alt", "") if img else ""
+            parts.append(f"[{label}]({absolute(child.attrs.get('href', ''))})")
+        else:
+            parts.append(text_of(child))
+    return "".join(parts)
+
+
+def list_item(li: Node) -> str:
+    """A list item; a leading <span> (the landing page's index lists) becomes its bold lead-in."""
+    spans = [c for c in li.children if isinstance(c, Node) and c.tag == "span" and not c.classes]
+    if spans:
+        rest = Node("li", {}, [c for c in li.children if c is not spans[0]])
+        return f"**{text_of(spans[0]).strip()}**: {text_of(rest).strip()}"
+    return text_of(li).strip()
+
+
+def blocks(node: Node, out: list[str]) -> None:
+    for child in node.children:
+        if isinstance(child, str):
+            if child.strip():
+                out.append(re.sub(r"\s+", " ", child.strip()))
+            continue
+        if skipped(child):
+            continue
+        tag = child.tag
+        if re.fullmatch(r"h[1-6]", tag):
+            level = max(2, int(tag[1]))  # the page's own h1 sits under the document's title
+            out.append("#" * level + " " + text_of(child).strip())
+        elif tag == "p" and child.children and all(
+                (isinstance(c, Node) and c.tag == "a") or (isinstance(c, str) and not c.strip()) for c in child.children):
+            # A row of links (the privacy section's) reads as a list.
+            out.append("\n".join(f"- {text_of(Node('p', {}, [c]))}" for c in child.children if isinstance(c, Node)))
+        elif tag == "p":
+            text = text_of(child).strip()
+            if text:
+                out.append(text)
+        elif tag in ("ul", "ol"):
+            items = [c for c in child.children if isinstance(c, Node) and c.tag == "li"]
+            out.append("\n".join(f"{f'{n}.' if tag == 'ol' else '-'} {list_item(li)}" for n, li in enumerate(items, 1)))
+        elif tag == "details":
+            summary = find(child, lambda n: n.tag == "summary")
+            if summary:
+                out.append("### " + text_of(summary).strip())
+            blocks(Node("div", {}, [c for c in child.children if c is not summary]), out)
+        elif "stores" in child.classes or "cards" in child.classes:
+            lines = []
+            for link in (c for c in child.children if isinstance(c, Node) and c.tag == "a"):
+                spans = {cls: text_of(s).strip() for s in link.children if isinstance(s, Node) for cls in s.classes}
+                href = absolute(link.attrs.get("href", ""))
+                if "card-k" in spans:
+                    lines.append(f"- **{spans['card-k']}** ([{spans.get('card-cta', 'Get it')}]({href})): {spans.get('card-t', '')}")
+                else:
+                    lines.append(f"- {text_of(Node('p', {}, [link]))}")
+            out.append("\n".join(lines))
+        elif tag in ("a", "span", "em", "strong", "code"):
+            out.append(text_of(Node("p", {}, [child])).strip())
+        else:
+            blocks(child, out)
+
+
+def landing_markdown() -> str:
+    """website/index.html as Markdown: its title and description, the page, and the footer's note."""
+    tree = Tree()
+    tree.feed((ROOT / "website/index.html").read_text(encoding="utf-8"))
+    title = find(tree.root, lambda n: n.tag == "title")
+    description = find(tree.root, lambda n: n.tag == "meta" and n.attrs.get("name") == "description")
+    main = find(tree.root, lambda n: n.tag == "main")
+    disclaimer = find(tree.root, lambda n: "disclaimer" in n.classes)
+    if not (title and description and main):
+        raise MarkdownError("website/index.html: no <title>, description or <main> to build index.md from")
+    out = [f"# {text_of(title).strip()}", f"> {description.attrs['content']}"]
+    blocks(main, out)
+    if disclaimer:
+        out.append(text_of(disclaimer).strip())
+    out.append(f"---\n\nThis is the Markdown version of {SITE}/. The privacy, accessibility and support pages "
+               f"are at the same addresses with .md on the end; {SITE}/llms-full.txt has all of them in one file.")
+    return "\n\n".join(out) + "\n"
+
+
+def llms_full(copies: list[tuple[str, str]]) -> str:
+    """llms.txt, then every page in full."""
+    parts = [(ROOT / "website/llms.txt").read_text(encoding="utf-8").rstrip()]
+    for url, text in copies:
+        parts.append(f"<!-- {SITE}{url} -->\n\n{text.rstrip()}")
+    return "\n\n---\n\n".join(parts) + "\n"
+
+
+def outputs() -> list[tuple[str, str, str]]:
+    """Every generated file: (path, content, what it's built from)."""
+    files: list[tuple[str, str, str]] = []
+    copies: list[tuple[str, str]] = []
+    index = landing_markdown()
+    files.append(("website/index.md", index, "website/index.html"))
+    copies.append(("/", index))
+    for page in PAGES:
+        files.append((page.output, build(page), page.source))
+        copy = markdown_copy(page)
+        files.append((markdown_output(page), copy, page.source))
+        copies.append((page.url, copy))
+    files.append(("website/llms-full.txt", llms_full(copies), "website/llms.txt and the pages"))
+    return files
+
+
+def worker_paths_problem() -> str | None:
+    """website/worker.js's map and wrangler.jsonc's run_worker_first must both name exactly the pages with a copy."""
+    expected = {"/": "/index.md", **{page.url: page.url + ".md" for page in PAGES}}
+    worker = (ROOT / "website/worker.js").read_text(encoding="utf-8")
+    block = re.search(r"const MARKDOWN = \{(.*?)\};", worker, re.S)
+    mapped = dict(re.findall(r"'([^']+)':\s*'([^']+)'", block.group(1))) if block else {}
+    if mapped != expected:
+        return f"website/worker.js MARKDOWN should be {expected}, is {mapped}"
+    config = (ROOT / "website/wrangler.jsonc").read_text(encoding="utf-8")
+    first = re.search(r'"run_worker_first":\s*\[([^\]]*)\]', config)
+    paths = set(re.findall(r'"([^"]+)"', first.group(1))) if first else set()
+    if paths != set(expected):
+        return f"website/wrangler.jsonc run_worker_first should be {sorted(expected)}, is {sorted(paths)}"
+    return None
+
+
 def main(argv: list[str]) -> int:
     check = "--check" in argv[1:]
     stale = []
-    for page in PAGES:
-        try:
-            content = build(page)
-        except MarkdownError as error:
-            print(f"error: {error}", file=sys.stderr)
-            return 2
-        output = ROOT / page.output
+    try:
+        files = outputs()
+    except MarkdownError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    problem = worker_paths_problem()
+    if problem:
+        print(f"error: {problem}", file=sys.stderr)
+        return 1
+    for path, content, source in files:
+        output = ROOT / path
         current = output.read_text(encoding="utf-8") if output.exists() else None
         if current == content:
             continue
         if check:
-            stale.append(page)
+            stale.append((path, source))
         else:
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(content, encoding="utf-8")
-            print(f"wrote {page.output} from {page.source}")
+            print(f"wrote {path} from {source}")
     if stale:
-        for page in stale:
-            print(f"error: {page.output} is out of date with {page.source}", file=sys.stderr)
+        for path, source in stale:
+            print(f"error: {path} is out of date with {source}", file=sys.stderr)
         print("Run: python3 .github/scripts/website-docs.py", file=sys.stderr)
         return 1
     return 0
