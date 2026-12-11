@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct WorkRow: View {
+    @Environment(\.appAccent) private var accent
     let work: AO3WorkSummary
     /// "In Library", "Finished" or a percent, from the list's one lookup per
     /// page (`.resultBadges(for:into:)`).
@@ -110,7 +111,7 @@ struct WorkRow: View {
         } label: {
             Image(systemName: isInLibrary ? "bookmark.fill" : "bookmark")
                 .font(.body)
-                .foregroundStyle(isInLibrary ? Color.accentColor : Color.secondary)
+                .foregroundStyle(isInLibrary ? accent : Color.secondary)
                 .contentTransition(.symbolEffect(.replace))
                 .padding(.vertical, 4)
                 .padding(.leading, 6)
@@ -126,6 +127,7 @@ struct WorkRow: View {
 /// It sits inside the row's combined text element, so VoiceOver reads its
 /// label as part of the row.
 struct ResultBadgeView: View {
+    @Environment(\.appAccent) private var accent
     let badge: ResultBadge
 
     var body: some View {
@@ -146,7 +148,7 @@ struct ResultBadgeView: View {
     }
 
     private var tint: Color {
-        badge == .finished ? .green : .accentColor
+        badge == .finished ? .green : accent
     }
 }
 
@@ -179,6 +181,7 @@ private struct ResultBadgesModifier: ViewModifier {
 }
 
 struct ChipView: View {
+    @Environment(\.appAccent) private var accent
     enum Kind { case include, exclude }
     let text: String
     let kind: Kind
@@ -203,14 +206,14 @@ struct ChipView: View {
 
     private var background: Color {
         switch kind {
-        case .include: Color.accentColor.opacity(0.18)
+        case .include: accent.opacity(0.18)
         case .exclude: Color.red.opacity(0.18)
         }
     }
 
     private var foreground: Color {
         switch kind {
-        case .include: Color.accentColor
+        case .include: accent
         case .exclude: Color.red
         }
     }

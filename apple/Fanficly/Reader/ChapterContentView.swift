@@ -3,6 +3,7 @@ import SwiftUI
 /// Renders one chapter as individual paragraphs, each a scroll anchor
 /// ("c<chapter>-p<index>") so the reader can restore the exact position.
 struct ChapterContentView: View {
+    @Environment(\.appAccent) private var accent
     let chapterIndex: Int
     let html: String
     let font: Font
@@ -66,7 +67,7 @@ struct ChapterContentView: View {
                                 // Karaoke highlight: a flush fill behind the paragraph's
                                 // existing frame, so toggling it never reflows the text.
                                 .background(
-                                    highlightParagraph == index ? Color.accentColor.opacity(0.15) : Color.clear,
+                                    highlightParagraph == index ? accent.opacity(0.15) : Color.clear,
                                     in: RoundedRectangle(cornerRadius: 5)
                                 )
                                 .animation(.easeInOut(duration: 0.2), value: highlightParagraph == index)

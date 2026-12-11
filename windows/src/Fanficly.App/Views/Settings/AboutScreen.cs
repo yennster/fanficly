@@ -2,6 +2,7 @@ using Fanficly.App.Platform;
 using Fanficly.App.Services;
 using Fanficly.App.Shell;
 using Fanficly.App.UI;
+using Fanficly.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -33,7 +34,10 @@ public sealed class AboutScreen : Screen
         var header = UI.UI.Grid("Auto,*", columnSpacing: 14);
         header.Children.Add(new Image
         {
-            Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/Square44x44Logo.targetsize-64.png")),
+            // The icon picked in App color & icon (#271), purple by default.
+            Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(ColorThemeSettings.Icon == ColorTheme.Purple
+                ? "ms-appx:///Assets/Square44x44Logo.targetsize-64.png"
+                : "ms-appx:///" + ColorThemeSettings.Icon.PreviewPath().Replace('\\', '/'))),
             Width = 56,
             Height = 56,
         }.A11yHidden().Col(0));

@@ -151,6 +151,60 @@ for review stays in App Store Connect.
 gh workflow run release.yml -f lane=attach_build -f platform=mac -f build=220 -f art_run=<run id> -f notes="$(cat notes.txt)"
 ```
 
+## Subscriptions (Fanficly Cloud+)
+
+The app sells one thing, Fanficly Cloud+ (RM-037): an auto-renewable
+subscription group, "Fanficly Cloud+", with a yearly plan
+(`io.github.yennster.fanficly.cloudplus.yearly`, $34.99 in the US) and a
+monthly one (`io.github.yennster.fanficly.cloudplus.monthly`, $3.99). In the
+app it unlocks the colors, their icons and the stats badge; the same Cloud+ is
+sold on the web for Fanficly Cloud. `fastlane/subscriptions.json` describes
+it: the group's reference name and display name per locale, and for each plan
+the product ID the app looks for, the reference name, the period, its level in
+the group (1 is the highest, the yearly plan), Family Sharing, the price in
+the base territory, the App Review note, each locale's display name and
+description, and the App Review screenshot's path. The `subscriptions` lane
+makes App Store Connect match it through the App Store Connect API (fastlane
+has no action for subscriptions, so `fastlane/subscriptions.rb` makes the
+calls, and CI runs its tests, which also check the file against
+`CloudPlus.storekit` and the product IDs in `CloudPlus.swift`):
+
+```bash
+gh workflow run release.yml -f lane=subscriptions_check -f platform=apple   # lists what would change
+gh workflow run release.yml -f lane=subscriptions -f platform=apple         # makes the changes
+```
+
+Locally, `bundle exec fastlane subscriptions dry_run:true`.
+
+Each run creates the group if it's missing, creates each plan if it's missing
+and keeps its reference name, period, level, review note and Family Sharing in
+step (Family Sharing can't be turned off once it's on). The group's display
+name and each plan's display name and description live in versions (App Store
+Connect API 4.4.1): the run writes them into the draft version, starts a new
+version only when the text changed, and waits while one is with App Review. It
+makes the up-front plan available everywhere, new territories included, when
+no availability is set yet (a later choice in App Store Connect is left
+alone). Prices: a territory with no price gets Apple's equalized price for the
+base territory's price; when the base price in the file changes, every
+territory not yet at its new equalized price gets it, the base territory last,
+so a run cut short is finished by the next. A price set by hand for one
+territory stays while the base price is unchanged. When a price rises, people
+already subscribed keep what they pay (`preserveCurrentPrice`); a lower price
+reaches them at renewal. It uploads the review screenshot when the file names
+one that exists and differs from the one there. Until a screenshot is there,
+App Store Connect lists the plan as Missing Metadata (any screenshot of
+Settings → App Color & Icon showing the plans will do; save it as
+`fastlane/subscriptions/cloud-plus-review.png`).
+
+It never submits. Apple reviews a group's **first** subscriptions only together
+with an app version, chosen on the website: open the version, and under
+**In-App Purchases and Subscriptions** select both Cloud+ plans before
+submitting the version. Before any of this works, the Account Holder must
+accept the Paid Apps Agreement (Business, in App Store Connect) and fill in tax
+and banking. App Store Connect also wants the app's privacy policy URL and,
+for subscriptions, the standard Terms of Use (EULA) linked in the app
+description; both are in `fastlane/metadata`.
+
 ## Accessibility declarations
 
 The App Store product page lists the accessibility features the app supports

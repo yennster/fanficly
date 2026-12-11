@@ -444,7 +444,13 @@ internal sealed partial class ReaderView
 
     private void OnAppThemeChanged()
     {
-        if (_removed || ReaderPrefs.Theme != ReaderTheme.System) return;
+        if (_removed) return;
+        if (ReaderPrefs.Theme != ReaderTheme.System)
+        {
+            // A fixed page theme keeps its scheme; only the app color can change (#271).
+            _brushes.Update(ReaderPrefs.Theme);
+            return;
+        }
         var before = _brushes.Scheme;
         ApplyTheme();
         if (_bodyBuilt && before != _brushes.Scheme)

@@ -565,6 +565,7 @@ struct SubscriptionRow: View {
 /// Subscriptions, since private bookmarks need the session cookie. Each row
 /// reuses `WorkRow` (with its inline save-to-Library button).
 struct BookmarksView: View {
+    @Environment(\.appAccent) private var accent
     @Environment(\.ao3Client) private var client
     @Environment(AuthState.self) private var auth
     @Query private var hiddenWorks: [HiddenWork]
@@ -641,7 +642,7 @@ struct BookmarksView: View {
                                 Button { editingNote = work } label: {
                                     Label(BookmarkNoteView.actionTitle(for: work), systemImage: "square.and.pencil")
                                 }
-                                .tint(.accentColor)
+                                .tint(accent)
                             }
                             // After a failure, the footer's Try Again loads on.
                             .onAppear {

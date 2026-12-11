@@ -205,6 +205,135 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Settings → App color &amp; icon (#271) for review, into
+    /// <c>color-themes/&lt;size&gt;</c> (not a folder the docs or Store art read):
+    /// purple, then Red picked (the offer to match the icon, accepted), then
+    /// Teal in dark mode. It also checks the pixels: the preview's built-in switch
+    /// turns red at once, and so does Settings' own switch behind the page, so
+    /// the accent reaches controls on screen and off it without a relaunch.
+    /// Demo mode's settings are in memory, so nothing carries over.</summary>
+    [Theory]
+    [InlineData("desktop")]
+    [InlineData("compact")]
+    public void CaptureColorThemes(string size)
+    {
+        var folder = Path.Combine(OutputRoot, "color-themes", size);
+        using (var s = AppSession.Launch(FormFactor.Named(size)))
+        {
+            OpenColorThemes(s);
+            s.Snap(folder, "1-purple");
+            Assert.False(HasRed(s.ById("settings.colorTheme.preview"), topOnly: true), "The purple preview already shows red.");
+            Assert.True(s.Tap(4, "settings.colorTheme.ao3Red"), "No Red swatch.");
+            Assert.True(s.ById("settings.colorTheme.offer.use", 8) is not null, "Picking Red didn't offer the matching icon.");
+            s.Settle(600);
+            s.Snap(folder, "2-offer-icon");
+            Assert.True(HasRed(s.ById("settings.colorTheme.preview"), topOnly: true), "The preview's built-in controls didn't take Red.");
+            Assert.True(s.Tap(4, "settings.colorTheme.offer.use"));
+            s.Settle(1000);
+            var icon = s.ById("settings.iconTheme.ao3Red");
+            Assert.True(icon?.Patterns.SelectionItem.PatternOrDefault?.IsSelected.Value == true, "The Red icon isn't selected.");
+            s.Snap(folder, "3-ao3-red");
+            // Alt+Left with a swatch focused goes back, not to the color on its left.
+            s.GoBack();
+            Assert.True(s.WaitForHeader("Settings"), $"Alt+Left left \"{s.HeaderTitle}\" up.");
+            s.Settle(800);
+            Assert.Contains(", Red", s.ById("settings.colorTheme")?.Name ?? "");
+            // Settings was off screen when the color changed. Its "Show reading
+            // progress" switch is on by default, so its fill is the accent.
+            var toggle = s.ById("settings.showReadingProgress");
+            Assert.True(HasRed(toggle), "Settings' own switch, off screen during the change, kept the old accent.");
+            s.Snap(folder, "4-settings");
+        }
+        using (var s = AppSession.Launch(FormFactor.Named(size), "-set", "app.theme=dark"))
+        {
+            OpenColorThemes(s);
+            Assert.True(s.Tap(4, "settings.colorTheme.teal"), "No Teal swatch.");
+            Assert.True(s.ById("settings.colorTheme.offer.use", 8) is not null, "Picking Teal didn't offer the matching icon.");
+            s.Settle(1000);
+            s.Snap(folder, "5-teal-dark");
+        }
+        // Without Fanficly Cloud+: Cloud+ is offered, locked icons can't
+        // be picked, and a locked color is only tried, gone again on leaving.
+        using (var s = AppSession.Launch(FormFactor.Named(size), "-set", "app.cloudPlus=false"))
+        {
+            OpenColorThemes(s);
+            Assert.True(s.ById("settings.cloudPlus.get", 8) is not null, "Locked, the screen didn't offer Fanficly Cloud+.");
+            Assert.True(s.ById("settings.iconTheme.ao3Red")?.IsEnabled == false, "A locked icon can be picked.");
+            Assert.True(s.Tap(4, "settings.colorTheme.ao3Red"), "No Red swatch.");
+            s.Settle(1000);
+            Assert.True(HasRed(s.ById("settings.colorTheme.preview"), topOnly: true), "Trying Red didn't show it.");
+            Assert.True(s.ById("settings.colorTheme.offer.use", 2) is null, "A color being tried offered its icon.");
+            s.Snap(folder, "6-locked-try");
+            var focused = s.Automation.FocusedElement();
+            var focus = focused is null ? "nothing" : $"{focused.Properties.AutomationId.ValueOrDefault} \"{focused.Properties.Name.ValueOrDefault}\"";
+            s.GoBack();
+            var back = s.WaitForHeader("Settings");
+            if (!back) s.Snap(folder, "7-locked-back-failed");
+            Assert.True(back, $"Alt+Left left \"{s.HeaderTitle}\" up (focus on {focus}).");
+            s.Settle(800);
+            Assert.DoesNotContain(", Red", s.ById("settings.colorTheme")?.Name ?? "");
+            Assert.False(HasRed(s.ById("settings.showReadingProgress")), "A color only tried stayed after leaving the screen.");
+            s.Snap(folder, "7-locked-back");
+        }
+
+        static void OpenColorThemes(AppSession s)
+        {
+            Assert.True(s.OpenTab("settings"));
+            Assert.True(s.Tap(5, "settings.colorTheme"), "No App color & icon row in Settings.");
+            Assert.True(s.WaitForHeader("App color & icon"), $"The row opened \"{s.HeaderTitle}\".");
+            s.Settle(800);
+        }
+
+        // Red's fills (#990000 and the switch's #890000) and nothing purple or
+        // grey. topOnly: the preview's first row (the built-in button, link and
+        // switch), not its tag chips, which are the app's own brushes.
+        static bool HasRed(FlaUI.Core.AutomationElements.AutomationElement? element, bool topOnly = false)
+        {
+            Assert.NotNull(element);
+            BringIntoView(element!, topOnly ? 120 : int.MaxValue);
+            using var bitmap = FlaUI.Core.Capturing.Capture.Element(element).Bitmap;
+            var height = topOnly ? Math.Min(bitmap.Height, 60) : bitmap.Height;
+            for (var y = 0; y < height; y += 2)
+                for (var x = 0; x < bitmap.Width; x += 2)
+                {
+                    var p = bitmap.GetPixel(x, y);
+                    if (p.R > 110 && p.G < 50 && p.B < 50) return true;
+                }
+            return false;
+        }
+
+        // The capture is of the screen, so the part checked must be on it. The
+        // preview sits below the Cloud+ section, under the fold. WinUI's
+        // bring-into-view scrolls with an animation, so wait for it, then check
+        // the element's top `needed` pixels really are inside the scroller and
+        // step the scroller until they are.
+        static void BringIntoView(FlaUI.Core.AutomationElements.AutomationElement element, int needed)
+        {
+            element.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+            Thread.Sleep(800);
+            var scroller = element.Parent;
+            while (scroller is not null && scroller.Patterns.Scroll.PatternOrDefault?.VerticallyScrollable.ValueOrDefault != true)
+                scroller = scroller.Parent;
+            if (scroller?.Patterns.Scroll.PatternOrDefault is not { } scroll) return;
+            bool Inside()
+            {
+                var view = scroller.BoundingRectangle;
+                var rect = element.BoundingRectangle;
+                var bottom = rect.Top + Math.Min(rect.Height, Math.Min(needed, view.Height));
+                return rect.Top >= view.Top && bottom <= view.Bottom;
+            }
+            for (var step = 0; step < 60 && !Inside(); step++)
+            {
+                var down = element.BoundingRectangle.Top >= scroller.BoundingRectangle.Top;
+                scroll.Scroll(FlaUI.Core.Definitions.ScrollAmount.NoAmount,
+                    down ? FlaUI.Core.Definitions.ScrollAmount.SmallIncrement : FlaUI.Core.Definitions.ScrollAmount.SmallDecrement);
+                Thread.Sleep(150);
+            }
+            Thread.Sleep(500);
+            Assert.True(Inside(), $"Couldn't scroll {element.AutomationId} into view.");
+        }
+    }
+
     /// <summary>The reader page by page, a page into the chapter: a two-page
     /// spread on a wide window, one page on an upright one. "store" and
     /// "store-tablet" feed the Store art (windows/scripts/make_store_art.py).</summary>

@@ -62,7 +62,7 @@ Fanficly is a calm, ad-free place to read fanfiction from AO3. Discover new stor
 - [Download on the App Store](https://apps.apple.com/app/id6775897153)
 - [Get it from Microsoft](https://apps.microsoft.com/detail/9PH24K7ZCZTX)
 
-Free. iPhone, iPhone Duo, iPad and Mac on the App Store; Windows 10 and 11 on the Microsoft Store.
+Free to read, with an optional Fanficly Cloud+ plan. iPhone, iPhone Duo, iPad and Mac on the App Store; Windows 10 and 11 on the Microsoft Store.
 
 One library, every screen.
 
@@ -173,7 +173,7 @@ Fanficly is an ad-free app for reading fanfiction from Archive of Our Own (AO3).
 
 ### Is Fanficly free?
 
-Yes. Fanficly is free on the App Store and the Microsoft Store, and it has no ads.
+Yes. Fanficly is free on the App Store and the Microsoft Store, and it has no ads. Everything for reading stays free. Fanficly Cloud+, the optional paid plan of Fanficly Cloud, makes your AI assistant's library edits unlimited, adds deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats.
 
 ### Which devices does Fanficly run on?
 
@@ -280,6 +280,10 @@ We never store your AO3 password. Only your username and AO3's cookies are kept,
 ## Embedded story images (optional)
 
 Some authors embed images in their works, hosted on third-party sites of their choosing (not AO3). If you turn on **Show images in stories** (Settings → Reader — it is **off** by default), the app fetches those images directly from the author's image host, exactly as a web browser would — which exposes your IP address to that host. The app only ever loads `https` image URLs, never sends your AO3 session cookie to image hosts, and adds no identifying headers. iOS may keep a temporary cache of loaded images on your device. Works you download for offline reading stay text-only regardless of this setting. Leave the toggle off and no third-party image request is ever made.
+
+## Fanficly Cloud+ (optional subscription)
+
+Fanficly is free to read. **Fanficly Cloud+** is an optional subscription that unlocks the app's other colors and icons and a Cloud+ badge for the reading card you share from Stats. In the app it's an App Store subscription: Apple handles the purchase, the payment, renewals, cancellation and any refund under Apple's own privacy policy, and we never see your name, Apple Account or payment details. The app asks the App Store on your device whether a Cloud+ subscription is current (StoreKit) and remembers the answer in app storage; the app sends nothing about it to us. As the developer, Apple shows us only the anonymous totals it shows every developer (how many subscriptions there were, and where).
 
 ## Clipboard, drag and drop, and sharing
 
@@ -435,6 +439,10 @@ Fanficly has no servers and collects no data, so we hold no copy of your informa
 ## Age
 
 AO3 requires its users to be at least 13. Fanficly is rated for ages 17 and up, because explicit works can be found through search, and it asks you to confirm your age the first time it starts. "Filter mature & explicit works" is on by default.
+
+## Fanficly Cloud+
+
+Settings → App color & icon has a "Get Fanficly Cloud+" button. It opens cloud.fanficly.app/plus in your web browser, where Fanficly Cloud+, a subscription to Fanficly's separate web service, is sold under that service's own terms and privacy policy. Opening the page sends nothing from the app. The app itself sells nothing and keeps only whether Cloud+ is unlocked, in its settings file.
 
 ## The fanficly.app website
 

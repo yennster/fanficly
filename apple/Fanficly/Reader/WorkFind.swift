@@ -151,6 +151,7 @@ enum WorkFind {
 /// The Find sheet: a search field and the paragraphs that match, by chapter.
 /// Choosing one hands its place to the reader, which shows it.
 struct WorkFindView: View {
+    @Environment(\.appAccent) private var accent
     let chapters: [AO3ChapterPayload]
     let includeImages: Bool
     /// Kept by the reader, so Find opens again on the last search.
@@ -276,7 +277,7 @@ struct WorkFindView: View {
         let lower = chars.index(chars.startIndex, offsetBy: match.highlight.lowerBound)
         let upper = chars.index(chars.startIndex, offsetBy: match.highlight.upperBound)
         text[lower..<upper].font = .callout.bold()
-        text[lower..<upper].backgroundColor = Color.accentColor.opacity(0.2)
+        text[lower..<upper].backgroundColor = accent.opacity(0.2)
         return text
     }
 

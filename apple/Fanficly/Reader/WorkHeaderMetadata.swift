@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct WorkHeaderMetadata: View {
+    @Environment(\.appAccent) private var accent
     let summary: AO3WorkSummary
     let foreground: Color
     @State private var showDetails = false
@@ -47,7 +48,7 @@ struct WorkHeaderMetadata: View {
                             .accessibilityHidden(true)
                     }
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(accent)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Shows the work's fandoms, relationships, characters, and tags.")
@@ -82,6 +83,7 @@ struct WorkHeaderMetadata: View {
 /// "Part 2 of <series> ›" (opens the series page) and, when there is one,
 /// "Next in series" (opens the following work).
 private struct SeriesPartRow: View {
+    @Environment(\.appAccent) private var accent
     let part: AO3SeriesPart
 
     var body: some View {
@@ -111,7 +113,7 @@ private struct SeriesPartRow: View {
             }
         }
         .font(.caption.weight(.medium))
-        .foregroundStyle(Color.accentColor)
+        .foregroundStyle(accent)
         .buttonStyle(.plain)
     }
 }
@@ -155,7 +157,7 @@ enum ChipKind {
         }
     }
 
-    var foreground: Color {
+    func foreground(accent: Color) -> Color {
         switch self {
         case .rating:       .white
         case .warning:      .red
@@ -163,14 +165,14 @@ enum ChipKind {
         case .fandom:       .blue
         case .relationship: .pink
         case .character:    .teal
-        case .tag:          .accentColor
+        case .tag:          accent
         }
     }
 
-    var background: Color {
+    func background(accent: Color) -> Color {
         switch self {
         case .rating: Color.red
-        default:      foreground.opacity(0.15)
+        default:      foreground(accent: accent).opacity(0.15)
         }
     }
 }
@@ -199,6 +201,7 @@ private struct TagChip: View {
 }
 
 private struct SmallChip: View {
+    @Environment(\.appAccent) private var accent
     let text: String
     let kind: ChipKind
 
@@ -210,8 +213,8 @@ private struct SmallChip: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(kind.background)
-            .foregroundStyle(kind.foreground)
+            .background(kind.background(accent: accent))
+            .foregroundStyle(kind.foreground(accent: accent))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

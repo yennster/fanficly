@@ -82,6 +82,9 @@ struct FanficlyApp: App {
     @AppStorage(ReaderProfile.deviceKey("reader.theme")) private var themeRaw: String = ReaderTheme.system.rawValue
     @AppStorage(ReaderProfile.deviceKey("reader.mode")) private var modeRaw: String = ReadingMode.continuous.rawValue
     @AppStorage("app.zoomScale") private var zoomScale: Double = UIZoom.actualSize
+    @AppStorage(ColorTheme.storageKey) private var colorThemeRaw: String = ColorTheme.defaultTheme.rawValue
+    /// Fanficly Cloud+ (#271): purple until a subscription is current.
+    @State private var cloudPlus = CloudPlusStore.shared
     @AppStorage(ReaderProfile.deviceKey("reader.fontSizePt")) private var fontSizePt: Double = ReaderMetrics.systemFontSize
 
     var body: some Scene {
@@ -90,19 +93,35 @@ struct FanficlyApp: App {
                 .readingSpeedFromStats()
                 .environment(\.ao3Client, client)
                 .environment(auth)
-                // Screenshots use the standard system blue accent (cleaner for
-                // the App Store) rather than the app's indigo brand tint, and
+                // The color theme (#271): purple unless the reader picked
+                // another in Settings → App Color & Icon. Screenshots use the
+                // standard system blue for controls (cleaner for the App
+                // Store) and the default purple accent everywhere else, and
                 // force light mode so they're deterministic regardless of the
-                // simulator's appearance. Demo mode only — the shipped app keeps
-                // its indigo AccentColor and follows the system light/dark setting.
-                .tint(Self.isDemoMode ? Color.blue : nil)
+                // simulator's appearance. Demo mode only — the shipped app
+                // follows the reader's theme and the system light/dark setting.
+                .colorTheme(Self.isDemoMode ? .defaultTheme
+                                : CloudPlus.effective(ColorTheme.stored(colorThemeRaw), unlocked: cloudPlus.isUnlocked),
+                          controlTint: Self.isDemoMode ? Color.blue : nil)
                 .preferredColorScheme(Self.isDemoMode ? .light : nil)
+                .onChange(of: cloudPlus.isUnlocked) { _, unlocked in
+                    if !Self.isDemoMode && !Self.isTestMode {
+                        AppIconChanger.applyDockIcon(unlocked: unlocked)
+                    }
+                }
                 .task {
                     // Demo mode: present a signed-in state so the login-gated
                     // screens (Bookmarks tab, the comment composer) render with
                     // the curated offline data for App Store screenshots. The
                     // DemoAO3Client serves all of this offline. Never ships.
                     if Self.isDemoMode { auth.username = "demo_reader" }
+
+                    // The Mac's Dock forgets a picked icon when the app quits
+                    // (a theme icon only while Fanficly Cloud+ is current).
+                    if !Self.isDemoMode && !Self.isTestMode {
+                        cloudPlus.start()
+                        if cloudPlus.isUnlocked { AppIconChanger.applySavedDockIcon() }
+                    }
 
                     // Older builds stored the email address a reader signed
                     // in with; swap it for the AO3 login name (#144) before a
