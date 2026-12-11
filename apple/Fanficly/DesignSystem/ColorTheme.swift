@@ -7,9 +7,8 @@ import UIKit
 /// progress and badges. It never changes the reader's own page themes (paper,
 /// sepia, dark), which stay in Reader settings. Purple, the original
 /// `AccentColor`, is the default and keeps the primary `AppIcon`; every other
-/// theme has an alternate icon `AppIcon-<assetName>` (made from the purple
-/// artwork by `bin/make-theme-icons.py`, which lists the same colors) and a
-/// 256 px `AppIconPreview-<assetName>` image for Settings and the Mac's Dock.
+/// theme has a matching icon (`AppIconOption(theme:)`, made from the purple
+/// artwork by `bin/make-theme-icons.py`, which lists the same colors).
 ///
 /// The Windows app has the same list, raw values and colors (`ColorTheme.cs`).
 enum ColorTheme: String, CaseIterable, Identifiable, Sendable {
@@ -23,8 +22,8 @@ enum ColorTheme: String, CaseIterable, Identifiable, Sendable {
 
     /// The color theme, in `UserDefaults` (this device only).
     static let storageKey = "app.colorTheme"
-    /// The theme whose icon was last picked. iOS keeps the icon itself, so
-    /// this is only what the Mac puts back in the Dock at launch.
+    /// The icon last picked (an `AppIconOption` raw value). iOS keeps the icon
+    /// itself, so this is only what the Mac puts back in the Dock at launch.
     static let iconStorageKey = "app.iconTheme"
     static let defaultTheme: ColorTheme = .purple
 
@@ -99,7 +98,8 @@ enum ColorTheme: String, CaseIterable, Identifiable, Sendable {
 
     var onAccentColor: Color { Color(uiColor: onAccentUIColor) }
 
-    /// The part of the asset names after `AppIcon-` / `AppIconPreview-`.
+    /// The part of the theme icon's asset names after `AppIcon-` /
+    /// `AppIconPreview-` (`AppIconOption.assetName`).
     var assetName: String {
         switch self {
         case .purple: "Purple"
@@ -110,21 +110,6 @@ enum ColorTheme: String, CaseIterable, Identifiable, Sendable {
         case .rose: "Rose"
         case .graphite: "Graphite"
         }
-    }
-
-    /// The name `UIApplication.setAlternateIconName` takes; nil for purple,
-    /// the primary icon. Every one is listed in `project.yml`
-    /// (`ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`).
-    var alternateIconName: String? {
-        self == .purple ? nil : "AppIcon-\(assetName)"
-    }
-
-    var previewImageName: String { "AppIconPreview-\(assetName)" }
-
-    /// The theme whose icon `UIApplication.alternateIconName` names; purple
-    /// for the primary icon or a name this version doesn't know.
-    init(alternateIconName: String?) {
-        self = ColorTheme.allCases.first { $0.alternateIconName == alternateIconName && alternateIconName != nil } ?? .purple
     }
 }
 
@@ -218,7 +203,7 @@ private struct WindowTintSetter: UIViewRepresentable {
 
 // MARK: - The app icon
 
-/// Changes the app icon to a theme's (#271).
+/// Changes the app icon (#271): a color theme's, a cutesy or an incognito one.
 ///
 /// iPhone and iPad use `setAlternateIconName`; iOS shows its own "You have
 /// changed the icon" alert, which can't be suppressed. Mac Catalyst has no
@@ -249,40 +234,41 @@ enum AppIconChanger {
         #endif
     }
 
-    /// The theme whose icon shows now.
-    static var currentIconTheme: ColorTheme {
+    /// The icon that shows now.
+    static var currentIcon: AppIconOption {
         #if targetEnvironment(macCatalyst)
-        ColorTheme.stored(UserDefaults.standard.string(forKey: ColorTheme.iconStorageKey))
+        AppIconOption.stored(UserDefaults.standard.string(forKey: ColorTheme.iconStorageKey))
         #else
-        ColorTheme(alternateIconName: UIApplication.shared.alternateIconName)
+        AppIconOption(alternateIconName: UIApplication.shared.alternateIconName)
         #endif
     }
 
-    static func setIcon(_ theme: ColorTheme) async throws {
+    static func setIcon(_ icon: AppIconOption) async throws {
         #if targetEnvironment(macCatalyst)
-        guard MacDockIcon.set(theme) else { throw Failure.unsupported }
+        guard MacDockIcon.set(icon) else { throw Failure.unsupported }
         #else
         guard UIApplication.shared.supportsAlternateIcons else { throw Failure.unsupported }
-        if UIApplication.shared.alternateIconName != theme.alternateIconName {
-            try await UIApplication.shared.setAlternateIconName(theme.alternateIconName)
+        if UIApplication.shared.alternateIconName != icon.alternateIconName {
+            try await UIApplication.shared.setAlternateIconName(icon.alternateIconName)
         }
         #endif
-        UserDefaults.standard.set(theme.rawValue, forKey: ColorTheme.iconStorageKey)
+        UserDefaults.standard.set(icon.rawValue, forKey: ColorTheme.iconStorageKey)
     }
 
     /// The Mac's Dock goes back to the bundle's icon when the app quits, so
     /// launch sets the picked one again. Nothing to do anywhere else.
     static func applySavedDockIcon() {
         #if targetEnvironment(macCatalyst)
-        let theme = currentIconTheme
-        if theme != .purple { _ = MacDockIcon.set(theme) }
+        let icon = currentIcon
+        if icon != .defaultIcon { _ = MacDockIcon.set(icon) }
         #endif
     }
 
     /// Fanficly Cloud+ came or went while the app runs (a subscription, a
     /// lapse or refund, the launch check correcting the cached answer): the
     /// Mac's Dock shows the picked icon, or purple. iOS keeps its icon either
-    /// way, since changing it shows the system's own alert; a reader whose
+    /// way, since changing it shows the system's own alert (and an incognito
+    /// icon turning back into the book would give it away); a reader whose
     /// subscription ended can pick purple again in Settings.
     static func applyDockIcon(unlocked: Bool) {
         #if targetEnvironment(macCatalyst)
@@ -300,29 +286,29 @@ enum AppIconChanger {
 @MainActor
 private enum MacDockIcon {
     /// Returns false when AppKit's classes can't be reached.
-    static func set(_ theme: ColorTheme) -> Bool {
+    static func set(_ icon: AppIconOption) -> Bool {
         guard let appClass = NSClassFromString("NSApplication") as? NSObject.Type,
               appClass.responds(to: NSSelectorFromString("sharedApplication")),
               let app = appClass.value(forKey: "sharedApplication") as? NSObject,
               app.responds(to: NSSelectorFromString("setApplicationIconImage:"))
         else { return false }
-        guard theme != .purple else {
+        guard icon != .defaultIcon else {
             // Nil puts the bundle's own icon back.
             app.setValue(nil, forKey: "applicationIconImage")
             return true
         }
-        guard let image = dockImage(for: theme) else { return false }
+        guard let image = dockImage(for: icon) else { return false }
         app.setValue(image, forKey: "applicationIconImage")
         return true
     }
 
-    /// An `NSImage` of the theme's light preview in the macOS icon shape:
+    /// An `NSImage` of the icon's light preview in the macOS icon shape:
     /// `[[NSImage alloc] initWithData:]`. macOS doesn't mask a runtime Dock
     /// icon, and the preview is a full-bleed square, so it is drawn on the Mac
     /// icon grid (824 of 1024 points, centered) inside its rounded square.
-    private static func dockImage(for theme: ColorTheme) -> NSObject? {
+    private static func dockImage(for icon: AppIconOption) -> NSObject? {
         let light = UITraitCollection(userInterfaceStyle: .light)
-        guard let preview = UIImage(named: theme.previewImageName, in: .main, compatibleWith: light),
+        guard let preview = UIImage(named: icon.previewImageName, in: .main, compatibleWith: light),
               let data = macShaped(preview).pngData(),
               let imageClass = NSClassFromString("NSImage") as? NSObject.Type,
               let allocated = imageClass.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject,

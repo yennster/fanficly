@@ -17,8 +17,10 @@ namespace Fanficly.App.Views.Settings;
 /// <summary>
 /// Settings → Appearance → App color &amp; icon (#271; the Swift
 /// <c>AppearanceSettingsView</c>): the color swatches, a live preview of the
-/// accent on real controls, and the window icon. Picking a color that isn't the
-/// icon's offers to switch the icon too; the two stay separate choices. The
+/// accent on real controls, and the window icon: the colors' own, cute ones and
+/// incognito ones (<see cref="AppIcon"/>), three groups that act as one choice.
+/// Picking a color that isn't the icon's offers to switch the icon too, while a
+/// color's icon is showing; the two stay separate choices. The
 /// offer is an InfoBar under the swatches, not a dialog (Apple's alert), since
 /// the arrow keys move a RadioButtons selection one color at a time.
 ///
@@ -33,7 +35,8 @@ public sealed class ColorThemeScreen : Screen
 {
     private readonly Dictionary<ColorTheme, SolidColorBrush> _swatches = [];
     private RadioButtons? _colors;
-    private RadioButtons? _icons;
+    /// <summary>One RadioButtons per icon group; picking in one clears the others.</summary>
+    private readonly Dictionary<AppIconGroup, RadioButtons> _icons = [];
     private InfoBar? _offer;
     private Reader.RegionGrid? _preview;
     private readonly Border _cloudPlus = new();
@@ -43,6 +46,7 @@ public sealed class ColorThemeScreen : Screen
     private bool _appearing;
 
     private static bool IsLocked(ColorTheme theme) => !CloudPlusStore.IsUnlocked && !CloudPlusUnlock.IsFree(theme);
+    private static bool IsLocked(AppIcon icon) => !CloudPlusStore.IsUnlocked && !CloudPlusUnlock.IsFree(icon);
 
     public ColorThemeScreen() => Title = "App color & icon";
 
@@ -51,7 +55,8 @@ public sealed class ColorThemeScreen : Screen
         foreach (var theme in ColorThemes.All) _swatches[theme] = new SolidColorBrush();
         UpdateSwatches();
 
-        _colors = Choices("App color", "settings.colorTheme", ColorThemeSettings.Color, theme => theme.Title(), theme =>
+        _colors = Choices("App color", "settings.colorTheme", ColorThemes.All, ColorThemeSettings.Color,
+                          theme => theme.RawValue(), theme => theme.Title(), theme =>
         {
             var dot = new Ellipse { Width = 20, Height = 20, Fill = _swatches[theme] }.A11yHidden();
             return SwatchLabel(dot, theme.Title());
@@ -78,19 +83,32 @@ public sealed class ColorThemeScreen : Screen
                 _offer),
             UI.UI.Section("Preview", [_preview]));
 
-        _icons = Choices("App icon", "settings.iconTheme", ColorThemeSettings.Icon, theme => $"{theme.Title()} icon", theme =>
+        foreach (var (group, accessibleName, listId) in new[]
         {
-            var picture = new Image
+            (AppIconGroup.Colors, "App icon", "settings.iconTheme.list"),
+            (AppIconGroup.Cutesy, "Cute icons", "settings.iconTheme.cute"),
+            (AppIconGroup.Incognito, "Incognito icons", "settings.iconTheme.incognito"),
+        })
+        {
+            var current = ColorThemeSettings.Icon;
+            _icons[group] = Choices(accessibleName, "settings.iconTheme", AppIcons.In(group), current,
+                                    icon => icon.RawValue(), icon => $"{icon.Title()} icon", icon =>
             {
-                Width = 32,
-                Height = 32,
-                Source = new BitmapImage(new Uri("ms-appx:///" + theme.PreviewPath().Replace('\\', '/'))),
-            }.A11yHidden();
-            return SwatchLabel(picture, theme.Title());
-        }, OnIconPicked);
-        page.Children.Add(UI.UI.Section("App icon", [_icons],
-            footer: "Changes Fanficly's window icon: the title bar, Alt+Tab and, where Windows allows, its taskbar button while open. "
-                + "Start, a pinned taskbar icon and the Microsoft Store keep the purple icon: Windows doesn't let apps change those."));
+                var picture = new Image
+                {
+                    Width = 32,
+                    Height = 32,
+                    Source = new BitmapImage(new Uri("ms-appx:///" + icon.PreviewPath().Replace('\\', '/'))),
+                }.A11yHidden();
+                return SwatchLabel(picture, icon.Title());
+            }, OnIconPicked, listId);
+        }
+        page.Children.Add(UI.UI.Section("App icon", [_icons[AppIconGroup.Colors]]));
+        page.Children.Add(UI.UI.Section("Cute icons", [_icons[AppIconGroup.Cutesy]]));
+        page.Children.Add(UI.UI.Section("Incognito icons", [_icons[AppIconGroup.Incognito]],
+            footer: "Incognito icons don't look like a reading app. Each icon changes Fanficly's window icon: the title bar, Alt+Tab and, "
+                + "where Windows allows, its taskbar button while open. Start, a pinned taskbar icon and the Microsoft Store keep the "
+                + "purple icon: Windows doesn't let apps change those."));
         UpdateLocks();
 
         return SettingsKit.Page(page, "settings.colorTheme.page");
@@ -171,7 +189,7 @@ public sealed class ColorThemeScreen : Screen
             MainWindow.Current?.Announce("Fanficly Cloud+ unlocked");
         }
         Select(_colors, _previewing ?? ColorThemeSettings.Color);
-        Select(_icons, ColorThemeSettings.Icon);
+        SelectIcon(ColorThemeSettings.Icon);
         UpdateLocks();
         UpdatePreviewName();
         UpdateOffer();
@@ -180,15 +198,14 @@ public sealed class ColorThemeScreen : Screen
     /// <summary>Locked colors say so; locked icons can't be picked.</summary>
     private void UpdateLocks()
     {
-        foreach (var (radios, icon) in new[] { (_colors, false), (_icons, true) })
+        foreach (var (radios, icon) in _icons.Values.Select(r => ((RadioButtons?)r, true)).Prepend((_colors, false)))
         {
             if (radios is null) continue;
             foreach (var item in radios.Items.OfType<RadioButton>())
             {
                 if (item.Tag is not string raw) continue;
-                var theme = ColorThemes.FromRaw(raw);
-                var locked = IsLocked(theme);
-                var name = icon ? $"{theme.Title()} icon" : theme.Title();
+                var locked = icon ? IsLocked(AppIcons.FromRaw(raw)) : IsLocked(ColorThemes.FromRaw(raw));
+                var name = icon ? $"{AppIcons.FromRaw(raw).Title()} icon" : ColorThemes.FromRaw(raw).Title();
                 AutomationProperties.SetName(item, locked ? $"{name}, locked" : name);
                 if (icon) item.IsEnabled = !locked;
                 if (item.Content is Grid label)
@@ -226,32 +243,39 @@ public sealed class ColorThemeScreen : Screen
 
     private const string LockTag = "lock";
 
-    private RadioButtons Choices(string accessibleName, string automationId, ColorTheme selected,
-                                 Func<ColorTheme, string> name, Func<ColorTheme, UIElement> content, Action<ColorTheme> onPicked)
+    /// <summary>A RadioButtons of <paramref name="items"/>, each tagged with its
+    /// raw value (and automation id <c>&lt;automationId&gt;.&lt;raw&gt;</c>); nothing
+    /// is selected when <paramref name="selected"/> isn't one of them.</summary>
+    private RadioButtons Choices<T>(string accessibleName, string automationId, IReadOnlyList<T> items, T selected,
+                                    Func<T, string> raw, Func<T, string> name, Func<T, UIElement> content, Action<string> onPicked,
+                                    string? listId = null)
+        where T : struct, Enum
     {
         var radios = new RadioButtons { MaxColumns = 2, Margin = new Thickness(14, 6, 14, 10) };
-        foreach (var theme in ColorThemes.All)
+        foreach (var item in items)
         {
-            var rb = new RadioButton { Content = content(theme), Tag = theme.RawValue(), MinWidth = 150 };
-            AutomationProperties.SetName(rb, name(theme));
-            AutomationProperties.SetAutomationId(rb, $"{automationId}.{theme.RawValue()}");
+            var rb = new RadioButton { Content = content(item), Tag = raw(item), MinWidth = 150 };
+            AutomationProperties.SetName(rb, name(item));
+            AutomationProperties.SetAutomationId(rb, $"{automationId}.{raw(item)}");
             radios.Items.Add(rb);
         }
-        radios.SelectedIndex = IndexOf(selected);
+        radios.SelectedIndex = IndexOf(radios, raw(selected));
         AutomationProperties.SetName(radios, accessibleName);
-        AutomationProperties.SetAutomationId(radios, $"{automationId}.list");
+        AutomationProperties.SetAutomationId(radios, listId ?? $"{automationId}.list");
         radios.SelectionChanged += (_, _) =>
         {
-            if (_updating || radios.SelectedItem is not RadioButton { Tag: string raw }) return;
-            onPicked(ColorThemes.FromRaw(raw));
+            if (_updating || radios.SelectedItem is not RadioButton { Tag: string picked }) return;
+            onPicked(picked);
         };
         return radios;
     }
 
-    private static int IndexOf(ColorTheme theme) => ColorThemes.All.ToList().IndexOf(theme);
+    private static int IndexOf(RadioButtons radios, string raw) =>
+        radios.Items.OfType<RadioButton>().ToList().FindIndex(item => item.Tag as string == raw);
 
-    private void OnColorPicked(ColorTheme theme)
+    private void OnColorPicked(string raw)
     {
+        var theme = ColorThemes.FromRaw(raw);
         if (IsLocked(theme))
         {
             // Tried, not kept: shown until the screen goes, with the unlock offered.
@@ -295,7 +319,10 @@ public sealed class ColorThemeScreen : Screen
             return;
         }
         var color = ColorThemeSettings.Color;
-        if (color == ColorThemeSettings.Icon)
+        var matching = AppIcons.For(color);
+        var icon = ColorThemeSettings.Icon;
+        // Only while a color's icon shows: a cute or incognito icon stays put.
+        if (matching == icon || icon.Group() != AppIconGroup.Colors)
         {
             _offer.IsOpen = false;
             return;
@@ -305,8 +332,8 @@ public sealed class ColorThemeScreen : Screen
         AutomationProperties.SetAutomationId(use, "settings.colorTheme.offer.use");
         use.Click += (_, _) =>
         {
-            ColorThemeSettings.SetIcon(color);
-            Select(_icons, color);
+            ColorThemeSettings.SetIcon(matching);
+            SelectIcon(matching);
             _offer.IsOpen = false;
             MainWindow.Current?.Announce($"App icon: {title}");
         };
@@ -323,11 +350,14 @@ public sealed class ColorThemeScreen : Screen
             $"Preview of {(_previewing ?? ColorThemeSettings.Color).Title()} on a button, a link, a switch, a progress bar and tags");
     }
 
-    private void OnIconPicked(ColorTheme theme)
+    private void OnIconPicked(string raw)
     {
-        if (theme == ColorThemeSettings.Icon || IsLocked(theme)) return;
-        ColorThemeSettings.SetIcon(theme);
-        MainWindow.Current?.Announce($"App icon: {theme.Title()}");
+        var icon = AppIcons.FromRaw(raw);
+        // Picking in one group clears the others (or puts a locked pick back).
+        SelectIcon(IsLocked(icon) ? ColorThemeSettings.Icon : icon);
+        if (icon == ColorThemeSettings.Icon || IsLocked(icon)) return;
+        ColorThemeSettings.SetIcon(icon);
+        MainWindow.Current?.Announce($"App icon: {icon.Title()}");
         UpdateOffer();
     }
 
@@ -335,7 +365,15 @@ public sealed class ColorThemeScreen : Screen
     {
         if (radios is null) return;
         _updating = true;
-        radios.SelectedIndex = IndexOf(theme);
+        radios.SelectedIndex = IndexOf(radios, theme.RawValue());
+        _updating = false;
+    }
+
+    /// <summary>Selects the icon in its group and clears the other groups.</summary>
+    private void SelectIcon(AppIcon icon)
+    {
+        _updating = true;
+        foreach (var radios in _icons.Values) radios.SelectedIndex = IndexOf(radios, icon.RawValue());
         _updating = false;
     }
 

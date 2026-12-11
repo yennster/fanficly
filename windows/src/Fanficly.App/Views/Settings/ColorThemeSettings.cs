@@ -13,7 +13,8 @@ namespace Fanficly.App.Views.Settings;
 /// The app color and window icon (#271), stored under <c>app.colorTheme</c> and
 /// <c>app.iconTheme</c> (the same keys and values as the Apple app). Purple is
 /// the default for both. The color is the app-wide accent and never touches
-/// the reader's page themes; the icon is the window's own (title bar, Alt+Tab,
+/// the reader's page themes; the icon (a color's, a cutesy or an incognito
+/// one, <see cref="AppIcon"/>) is the window's own (title bar, Alt+Tab,
 /// the taskbar button while open, where Windows allows). Demo mode keeps its in-memory store, so
 /// screenshots always start purple. Every color and icon but purple comes
 /// with Fanficly Cloud+ (<see cref="CloudPlusStore"/>): while it's locked
@@ -27,8 +28,8 @@ public static class ColorThemeSettings
         ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.StorageKey)), CloudPlusStore.IsUnlocked);
 
     /// <summary>The window icon in use, by the same rule as <see cref="Color"/>.</summary>
-    public static ColorTheme Icon => CloudPlusUnlock.Effective(
-        ColorThemes.FromRaw(KeyValueStores.Default.GetString(ColorThemes.IconStorageKey)), CloudPlusStore.IsUnlocked);
+    public static AppIcon Icon => CloudPlusUnlock.Effective(
+        AppIcons.FromRaw(KeyValueStores.Default.GetString(ColorThemes.IconStorageKey)), CloudPlusStore.IsUnlocked);
 
     /// <summary>Installs the stored color's accent before the window exists, so
     /// every control is built with it (App.OnLaunched, after AppHost.Initialize).</summary>
@@ -67,10 +68,10 @@ public static class ColorThemeSettings
     }
 
     /// <summary>Stores the icon and puts it on the window.</summary>
-    public static void SetIcon(ColorTheme theme)
+    public static void SetIcon(AppIcon icon)
     {
-        KeyValueStores.Default.SetString(ColorThemes.IconStorageKey, theme.RawValue());
-        MainWindow.Current?.SetAppIcon(theme);
+        KeyValueStores.Default.SetString(ColorThemes.IconStorageKey, icon.RawValue());
+        MainWindow.Current?.SetAppIcon(icon);
     }
 
     /// <summary>

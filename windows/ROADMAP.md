@@ -155,17 +155,25 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 - **Done when:** `CloudPlusUnlockTests`; `ScreenshotTests.CaptureColorThemes`' locked run (Cloud+ offered, icons disabled, a tried color gone after Back). A person checks the unlock once signing in to Fanficly Cloud lands.
 - **Store setup:** none in Partner Center (Microsoft lets a non-game app sell its own subscription on the web).
 
-### RM-134 — Sign in to Fanficly Cloud and sync the library
+### RM-134 — Cute and incognito window icons
+- **Status:** done · **Size:** S · **Validation:** unit + windows
+- **Why:** The Apple app's RM-038: more window icons with Fanficly Cloud+: cute ones (cherry blossoms, flowers, a crown, a spellbook…) and incognito ones that don't look like a reading app.
+- **Scope:** Core's `AppIcon` / `AppIcons` (the Swift `AppIconOption`: same list, groups and raw values, stored under `app.iconTheme`); App color & icon shows three RadioButtons groups (App icon, Cute icons, Incognito icons) that act as one choice; the matching-icon offer shows only while a color's icon is up. The pictures come from `apple/bin/make-extra-icons.mjs` into `Assets/Themes/`.
+- **Done when:** `AppIconTests` and `CloudPlusUnlockTests`' icon case pass; on Windows a cute and an incognito icon show in the title bar and Alt+Tab.
+- **Parity exception:** RM-132's: only the window's own icon changes.
+
+### RM-135 — Sign in to Fanficly Cloud and sync the library
 - **Status:** done · **Size:** L · **Validation:** unit + windows
-- **Why:** the maintainer's ask (2026-12-10): everything should sync between the apps and Fanficly Cloud on its own, instead of exporting a spreadsheet and uploading it. Ports the Apple app's RM-038, built in the same PR.
+- **Why:** the maintainer's ask (2026-12-10): everything should sync between the apps and Fanficly Cloud on its own, instead of exporting a spreadsheet and uploading it. Ports the Apple app's RM-039, built in the same PR.
 - **Scope:** Settings → Fanficly Cloud signs in (OAuth with PKCE in the default browser, back through a one-time listener on `127.0.0.1`, client `https://fanficly.app/oauth/windows.json`) and syncs AO3 works with their details, saved date, place, star, pin, follow, folders, note and tags, deletions, reading positions and reading stats both ways through `POST /api/v1/sync`, automatically (Core's `Cloud/`; see AGENTS.md, Fanficly Cloud). Each sync brings the Cloud+ pass (Ed25519, checked offline), which calls `CloudPlusStore.Update`, so Cloud+ bought on the web unlocks RM-133's colors.
 - **Done when:** `CloudSyncTests`. A person checks on Windows: sign in, a first sync of an existing library, an edit on the web or an iPhone reaching the PC, a delete both ways, and Cloud+ bought on the web unlocking the colors.
 
-### RM-135 — Saved searches, hidden works, blocked tags and settings through Fanficly Cloud
+### RM-136 — Saved searches, hidden works, blocked tags and settings through Fanficly Cloud
 - **Status:** open · **Size:** M · **Validation:** unit
-- **Why:** RM-134 syncs the library, reading positions and stats; these still sync only through the sync folder (and iCloud on Apple devices), so they don't reach an iPhone or the web from Windows.
+- **Why:** RM-135 syncs the library, reading positions and stats; these still sync only through the sync folder (and iCloud on Apple devices), so they don't reach an iPhone or the web from Windows.
 - **Scope:** new record kinds in the sync protocol (server first, fanficly-cloud's roadmap item of the same name), with deletion markers like works'.
-- **Apple counterpart:** RM-039.
+- **Apple counterpart:** RM-040.
+
 
 ### RM-124 — Volume buttons turn pages
 - **Status:** claimed · **Size:** S · **Validation:** windows

@@ -312,18 +312,27 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line the t
 - **Store setup (the maintainer's):** the subscription group and both plans in App Store Connect, submitted with the first version that has them.
 - **Windows counterpart:** RM-133 in `windows/ROADMAP.md`, built in the same PR.
 
-### RM-038 — Sign in to Fanficly Cloud and sync the library (iPhone, iPad, Mac)
+### RM-038 — Cute and incognito app icons (iPhone, iPad, Mac)
+- **Status:** done · **Size:** S · **Validation:** unit + device
+- **Why:** The maintainer's ask (2026-12-10): more icons with Fanficly Cloud+ than the colors' own: cute ones (cherry blossoms, flowers, a crown…) and incognito ones that don't look like a reading app.
+- **Scope:** `AppIconOption` (`DesignSystem/AppIconOption.swift`) lists every icon in three groups: the seven color themes' (raw values shared with `ColorTheme`, so `app.iconTheme` reads the same), six cute ones (Cherry Blossom, Flowers, Crown, Hearts, Sparkle, Spellbook: the Fanficly book dressed up; Spellbook's magic stays generic, nothing from any story) and five incognito ones (Memo, Sunny, Shapes, Moon, Plant: nothing about books, and nothing copied from another app's icon or a brand, App Review 4.1). App Color & Icon shows them as App Icon, Cute Icons and Incognito Icons; picking a color offers its icon only while a color's icon shows, so a cute or incognito pick stays. All but purple need Cloud+. `bin/make-extra-icons.mjs` draws them (SVG through Playwright's Chromium) with light, dark and tinted versions and the Windows copies. iOS still shows "Fanficly" under the icon (Settings says so; Large home screen icons hide names).
+- **Done when:** `AppIconOptionTests` (raw values shared with Windows and the color themes, groups, names both ways, every preview image and alternate icon in the bundle) and `CloudPlusTests`' icon case pass. A person sets a cute and an incognito icon on iPhone and iPad, and the Mac's Dock.
+- **Touches:** `DesignSystem/AppIconOption.swift`, `DesignSystem/ColorTheme.swift` (`AppIconChanger`), `Settings/AppearanceSettingsView.swift`, `Settings/CloudPlus.swift`, `Assets.xcassets`, `project.yml`, `bin/make-extra-icons.mjs`, `Localizable.xcstrings`.
+- **Parity exception (Mac icon):** RM-036's: the Mac shows the pick in the Dock while open.
+- **Windows counterpart:** RM-134 in `windows/ROADMAP.md`, built in the same PR.
+
+### RM-039 — Sign in to Fanficly Cloud and sync the library (iPhone, iPad, Mac)
 - **Status:** done · **Size:** L · **Validation:** unit + device
 - **Why:** the maintainer's ask (2026-12-10): everything should sync between the apps and Fanficly Cloud on its own, instead of exporting a spreadsheet and uploading it.
 - **Scope:** Settings → Fanficly Cloud signs in (OAuth with PKCE, `webAuthenticationSession`, client `https://fanficly.app/oauth/apple.json`) and syncs AO3 works with their details, saved date, place, star, pin, follow, folders, note and tags, deletions, reading positions and reading stats both ways through `POST /api/v1/sync`, automatically (`Cloud/`; see AGENTS.md, Fanficly Cloud sync). Each sync brings the Cloud+ pass, a second source of `CloudPlusStore.isUnlocked`; a purchase carries the account as its `appAccountToken` and is linked to it.
 - **Done when:** `CloudSyncTests`. A person checks on a device: sign in, a first sync of an existing library, an edit on the web and from an assistant reaching the app, a delete both ways, and Cloud+ bought on the web unlocking the colors.
-- **Windows counterpart:** RM-134 in `windows/ROADMAP.md`, built in the same PR.
+- **Windows counterpart:** RM-135 in `windows/ROADMAP.md`, built in the same PR.
 
-### RM-039 — Saved searches, hidden works, blocked tags and settings through Fanficly Cloud
+### RM-040 — Saved searches, hidden works, blocked tags and settings through Fanficly Cloud
 - **Status:** open · **Size:** M · **Validation:** unit
-- **Why:** RM-038 syncs the library, reading positions and stats; these still sync only through iCloud (and the Windows sync folder), so they don't reach Windows from an iPhone or the web.
+- **Why:** RM-039 syncs the library, reading positions and stats; these still sync only through iCloud (and the Windows sync folder), so they don't reach Windows from an iPhone or the web.
 - **Scope:** new record kinds in the sync protocol (server first, fanficly-cloud's roadmap item of the same name), with deletion markers like works'.
-- **Windows counterpart:** RM-135.
+- **Windows counterpart:** RM-136.
 
 ## Engineering health (any release)
 
