@@ -397,7 +397,8 @@ internal sealed partial class ReaderView
 
     private void OnSettingChanged(string key)
     {
-        if (!ReaderPrefs.IsReaderKey(key)) return;
+        // The mature filter decides story images too (#172), so it re-lays out the reader.
+        if (!ReaderPrefs.IsReaderKey(key) && key != Fanficly.Core.ContentControl.FilterMatureKey) return;
         _dispatcher.TryEnqueue(() =>
         {
             if (_removed) return;
