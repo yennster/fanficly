@@ -53,23 +53,6 @@ APP_ENTITLEMENTS = [ROOT / "Fanficly" / "Fanficly.entitlements", ROOT / "Fanficl
 CLIP_ENTITLEMENTS = ROOT / "FanficlyClip" / "FanficlyClip.entitlements"
 
 APP_TARGET = "Fanficly"
-
-
-def aasa_served_as_json(headers: str) -> bool:
-    """Whether Cloudflare's _headers file gives the association file's exact
-    path a Content-Type of application/json. Rules are a path line followed
-    by indented `Name: value` lines; `#` lines are comments."""
-    path = None
-    for line in headers.splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        if not line[0].isspace():
-            path = line.strip()
-        elif path == "/.well-known/apple-app-site-association":
-            name, _, value = line.strip().partition(":")
-            if name.strip().lower() == "content-type" and value.strip() == "application/json":
-                return True
-    return False
 CLIP_TARGET = "FanficlyClip"
 # The paths the app opens as universal links, in order (Apple takes the first
 # match): WorkLink accepts only /works/<id>, so deeper paths stay on the web.
@@ -82,6 +65,35 @@ TEAM_RE = re.compile(r"^[A-Z0-9]{10}$")
 
 
 # ------------------------------------------------------------------ project
+
+
+def aasa_served_as_json(headers: str) -> bool:
+    """Whether Cloudflare would serve the association file with exactly
+    `Content-Type: application/json` under website/_headers. A rule is a path
+    line (it may use `*` and `:name`, or start with https://fanficly.app) and
+    indented `Name: value` lines; every matching rule applies, values set
+    twice are joined, and `! Name` removes a header set by an earlier rule."""
+    path = "/.well-known/apple-app-site-association"
+    values, matches = [], False
+    for line in headers.lstrip("\ufeff").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            pattern = line.strip().removeprefix("https://fanficly.app")
+            regex = "".join(".*" if c == "*" else ("[^/]+" if c == ":" else re.escape(c))
+                            for c in re.sub(r":[A-Za-z]\w*", ":", pattern))
+            matches = re.fullmatch(regex, path) is not None
+        elif matches:
+            rule = line.strip()
+            if rule.startswith("!"):
+                if rule[1:].strip().lower() == "content-type":
+                    values = []
+                continue
+            name, _, value = rule.partition(":")
+            if name.strip().lower() == "content-type":
+                values.append(value.strip())
+    return values == ["application/json"]
+
 
 def bundle_ids() -> dict[str, str]:
     """PRODUCT_BUNDLE_IDENTIFIER of each top-level target in project.yml.
