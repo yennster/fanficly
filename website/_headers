@@ -1,4 +1,4 @@
-# Response headers for fanficly.app on Cloudflare (the same as vercel.json's).
+# Response headers for fanficly.app on Cloudflare.
 
 /.well-known/apple-app-site-association
   Content-Type: application/json

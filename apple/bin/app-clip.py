@@ -6,7 +6,7 @@ click in App Store Connect:
                        the app's universal links (fanficly.app/works/*) and
                        the clip, from the bundle IDs in project.yml
   aasa --check         CI: the committed file (when there is one), project.yml,
-                       the entitlements, WorkLink.swift and website/vercel.json
+                       the entitlements, WorkLink.swift and website/_headers
                        all name the same host, bundle IDs and team
   identifiers [--apply]
                        App Store Connect API: the bundle IDs' capabilities
@@ -47,7 +47,7 @@ PROJECT_YML = ROOT / "project.yml"
 CONFIG = ROOT / "appclip" / "experiences.json"
 HEADER_ART = ROOT / "screenshots" / "creative" / "header-3840x1646.png"
 AASA = REPO / "website" / ".well-known" / "apple-app-site-association"
-VERCEL = REPO / "website" / "vercel.json"
+HEADERS = REPO / "website" / "_headers"
 WORK_LINK = ROOT / "Fanficly" / "WorkLink.swift"
 APP_ENTITLEMENTS = [ROOT / "Fanficly" / "Fanficly.entitlements", ROOT / "Fanficly" / "FanficlyMac.entitlements"]
 CLIP_ENTITLEMENTS = ROOT / "FanficlyClip" / "FanficlyClip.entitlements"
@@ -65,6 +65,35 @@ TEAM_RE = re.compile(r"^[A-Z0-9]{10}$")
 
 
 # ------------------------------------------------------------------ project
+
+
+def aasa_served_as_json(headers: str) -> bool:
+    """Whether Cloudflare would serve the association file with exactly
+    `Content-Type: application/json` under website/_headers. A rule is a path
+    line (it may use `*` and `:name`, or start with https://fanficly.app) and
+    indented `Name: value` lines; every matching rule applies, values set
+    twice are joined, and `! Name` removes a header set by an earlier rule."""
+    path = "/.well-known/apple-app-site-association"
+    values, matches = [], False
+    for line in headers.lstrip("\ufeff").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            pattern = line.strip().removeprefix("https://fanficly.app")
+            regex = "".join(".*" if c == "*" else ("[^/]+" if c == ":" else re.escape(c))
+                            for c in re.sub(r":[A-Za-z]\w*", ":", pattern))
+            matches = re.fullmatch(regex, path) is not None
+        elif matches:
+            rule = line.strip()
+            if rule.startswith("!"):
+                if rule[1:].strip().lower() == "content-type":
+                    values = []
+                continue
+            name, _, value = rule.partition(":")
+            if name.strip().lower() == "content-type":
+                values.append(value.strip())
+    return values == ["application/json"]
+
 
 def bundle_ids() -> dict[str, str]:
     """PRODUCT_BUNDLE_IDENTIFIER of each top-level target in project.yml.
@@ -159,11 +188,8 @@ def check() -> None:
     if f"$(AppIdentifierPrefix){ids[APP_TARGET]}<" not in parents:
         problems.append(f"{CLIP_ENTITLEMENTS.relative_to(REPO)}'s parent-application-identifiers isn't the app ({ids[APP_TARGET]})")
 
-    vercel = json.loads(VERCEL.read_text())
-    served = [h for h in vercel.get("headers", []) if h.get("source") == "/.well-known/apple-app-site-association"]
-    if not any(x.get("key", "").lower() == "content-type" and x.get("value") == "application/json"
-               for h in served for x in h.get("headers", [])):
-        problems.append("website/vercel.json doesn't serve /.well-known/apple-app-site-association as application/json")
+    if not aasa_served_as_json(HEADERS.read_text()):
+        problems.append("website/_headers doesn't serve /.well-known/apple-app-site-association as application/json")
 
     if AASA.exists():
         try:
