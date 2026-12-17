@@ -307,7 +307,7 @@ secrets; without "apply" each step only reports. In order, once:
 2. Task `website-association`: writes
    `website/.well-known/apple-app-site-association` with the team ID and the
    bundle IDs from `project.yml`, and pushes it to an `app-clip/aasa-run-N`
-   branch; merge it with a PR and Vercel serves it at fanficly.app.
+   branch; merge it with a PR and Cloudflare serves it at fanficly.app.
    CI (`ci.yml`'s tooling job) runs `bin/app-clip.py aasa --check`, so the
    file can't drift from `project.yml` and the entitlements.
 3. After a **Release** (or `beta`) build with the clip is in App Store

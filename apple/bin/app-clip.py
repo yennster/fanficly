@@ -6,7 +6,7 @@ click in App Store Connect:
                        the app's universal links (fanficly.app/works/*) and
                        the clip, from the bundle IDs in project.yml
   aasa --check         CI: the committed file (when there is one), project.yml,
-                       the entitlements, WorkLink.swift and website/vercel.json
+                       the entitlements, WorkLink.swift and website/_headers
                        all name the same host, bundle IDs and team
   identifiers [--apply]
                        App Store Connect API: the bundle IDs' capabilities
@@ -47,12 +47,29 @@ PROJECT_YML = ROOT / "project.yml"
 CONFIG = ROOT / "appclip" / "experiences.json"
 HEADER_ART = ROOT / "screenshots" / "creative" / "header-3840x1646.png"
 AASA = REPO / "website" / ".well-known" / "apple-app-site-association"
-VERCEL = REPO / "website" / "vercel.json"
+HEADERS = REPO / "website" / "_headers"
 WORK_LINK = ROOT / "Fanficly" / "WorkLink.swift"
 APP_ENTITLEMENTS = [ROOT / "Fanficly" / "Fanficly.entitlements", ROOT / "Fanficly" / "FanficlyMac.entitlements"]
 CLIP_ENTITLEMENTS = ROOT / "FanficlyClip" / "FanficlyClip.entitlements"
 
 APP_TARGET = "Fanficly"
+
+
+def aasa_served_as_json(headers: str) -> bool:
+    """Whether Cloudflare's _headers file gives the association file's exact
+    path a Content-Type of application/json. Rules are a path line followed
+    by indented `Name: value` lines; `#` lines are comments."""
+    path = None
+    for line in headers.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            path = line.strip()
+        elif path == "/.well-known/apple-app-site-association":
+            name, _, value = line.strip().partition(":")
+            if name.strip().lower() == "content-type" and value.strip() == "application/json":
+                return True
+    return False
 CLIP_TARGET = "FanficlyClip"
 # The paths the app opens as universal links, in order (Apple takes the first
 # match): WorkLink accepts only /works/<id>, so deeper paths stay on the web.
@@ -159,11 +176,8 @@ def check() -> None:
     if f"$(AppIdentifierPrefix){ids[APP_TARGET]}<" not in parents:
         problems.append(f"{CLIP_ENTITLEMENTS.relative_to(REPO)}'s parent-application-identifiers isn't the app ({ids[APP_TARGET]})")
 
-    vercel = json.loads(VERCEL.read_text())
-    served = [h for h in vercel.get("headers", []) if h.get("source") == "/.well-known/apple-app-site-association"]
-    if not any(x.get("key", "").lower() == "content-type" and x.get("value") == "application/json"
-               for h in served for x in h.get("headers", [])):
-        problems.append("website/vercel.json doesn't serve /.well-known/apple-app-site-association as application/json")
+    if not aasa_served_as_json(HEADERS.read_text()):
+        problems.append("website/_headers doesn't serve /.well-known/apple-app-site-association as application/json")
 
     if AASA.exists():
         try:

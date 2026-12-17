@@ -1,5 +1,0 @@
-# Cloudflare's config files, which Vercel would otherwise serve as pages.
-.assetsignore
-_headers
-_redirects
-wrangler.jsonc
