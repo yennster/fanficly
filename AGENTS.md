@@ -18,9 +18,9 @@ windows/      the Windows app: Fanficly.Windows.slnx, src/, tests/, store/, ROAD
               docs/screenshots/ (README pictures, written by windows-screenshots.yml)
 website/      fanficly.app; Cloudflare Workers Builds deploys it from main when website/ changes. Its
               privacy, accessibility and support pages are generated (rule below)
-changelog/    whats-new.json: every release's What's New, bundled into both apps (the pop-up
-              after an update, Settings → About → What's New) and the source of the store
-              notes; changelog/README.md
+changelog/    whats-new.json: every release's What's New, bundled into both apps (Settings →
+              About → What's New; neither pops it up after an update) and the source of
+              the store notes; changelog/README.md
 CITATION.cff  machine-readable app summary (GitHub's "Cite this repository", search and AI indexes)
 PRIVACY.md    the Apple app's privacy policy. The website publishes it, windows/PRIVACY.md and
               both apps' ACCESSIBILITY.md at fanficly.app/privacy, /privacy/windows,
