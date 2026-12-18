@@ -78,12 +78,12 @@ the Microsoft Store, and a refresh of every platform's screenshots and docs.
    top whose `version` is the new `MARKETING_VERSION`, with its `date` (the
    apps hide an entry without one, so add it in the version bump) and
    three to five short themes (an icon, a title, one line; `platforms` for a
-   theme only one app has). Both apps show it once after the update and keep
-   it in Settings → About → What's New, and the store notes come from it
+   theme only one app has). Both apps list it in Settings → About →
+   What's New, and the store notes come from it
    (`• Title: detail` per theme), so the stores and the apps say the same
    thing. Keep it short and grouped by theme, not every merged PR.
-3. Without an entry, the What's New text writes itself (and the apps show no
-   pop-up for the release): the Release run's first job runs
+3. Without an entry, the What's New text writes itself (and the apps list
+   nothing new for the release): the Release run's first job runs
    `apple/bin/release-notes.py`, which reads everything that landed on `main`
    since the last `v*` tag (every merged PR, any commit pushed without one,
    and every issue closed as completed) and writes into

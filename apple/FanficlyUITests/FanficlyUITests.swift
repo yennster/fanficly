@@ -1210,10 +1210,9 @@ enum DuoHinge {
 }
 #endif
 
-/// Pictures of What's New (#422) for review: the sheet an update shows
-/// (`-demoWhatsNew` puts it up in demo mode with the changelog's newest
-/// entry), the history it opens and the Settings row. Saved beside the reader
-/// layout pictures, so CI uploads them in the same artifact.
+/// Pictures of What's New (#422) for review: the Settings row and the history
+/// it opens (the app doesn't pop it up after an update). Saved beside the
+/// reader layout pictures, so CI uploads them in the same artifact.
 final class WhatsNewScreenshotTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -1225,31 +1224,7 @@ final class WhatsNewScreenshotTests: XCTestCase {
         #endif
     }
 
-    func test_whatsNew_sheetHistoryAndSettings() throws {
-        app.launchArguments = ["-demoMode", "-demoWhatsNew",
-                               "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
-                               "-app.selectedTabRaw", "library", "-app.zoomScale", "1.0"]
-        app.launch()
-        let cont = app.buttons["whatsNew.continue"].firstMatch
-        XCTAssertTrue(cont.waitForExistence(timeout: 10), "the What's New sheet")
-        usleep(1_000_000)
-        capture("whats-new-1-popup")
-
-        let history = app.buttons["whatsNew.history"].firstMatch
-        if app.scrollUntilOnScreen(history, maxSwipes: 4) {
-            capture("whats-new-2-popup-end")
-            history.tap()
-            XCTAssertTrue(app.navigationBars["What's New"].waitForExistence(timeout: 5), "the history")
-            usleep(800_000)
-            capture("whats-new-3-history")
-            app.swipeUp()
-            usleep(800_000)
-            capture("whats-new-4-history-older")
-        } else {
-            XCTFail("See All Updates")
-        }
-
-        app.terminate()
+    func test_whatsNew_settingsRowAndHistory() throws {
         app.launchArguments = ["-demoMode",
                                "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
                                "-app.selectedTabRaw", "settings", "-app.zoomScale", "1.0"]
@@ -1261,8 +1236,17 @@ final class WhatsNewScreenshotTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings")
         let whatsNew = app.buttons["What's New"].firstMatch
         let found = app.scrollUntilOnScreen(whatsNew, maxSwipes: 16)
-        capture("whats-new-5-settings-row")
+        capture("whats-new-1-settings-row")
         XCTAssertTrue(found, "Settings → About → What's New")
+        guard found else { return }
+
+        whatsNew.tap()
+        XCTAssertTrue(app.navigationBars["What's New"].waitForExistence(timeout: 5), "the history")
+        usleep(800_000)
+        capture("whats-new-2-history")
+        app.swipeUp()
+        usleep(800_000)
+        capture("whats-new-3-history-older")
     }
 
     private func capture(_ name: String) {
