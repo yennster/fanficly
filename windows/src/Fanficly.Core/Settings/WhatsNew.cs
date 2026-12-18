@@ -24,9 +24,10 @@ public sealed record WhatsNewRelease(string Version, DateOnly? Date, IReadOnlyLi
 
 /// <summary>
 /// What's New (#422; the Swift <c>WhatsNew</c>): Settings → About → What's New
-/// with every release (the app doesn't pop it up after an update). The text is the repository's changelog/whats-new.json, shared with
-/// the Apple app and embedded in this assembly, so nothing is fetched. The
-/// release workflow's store notes come from the same entry.
+/// with every release (the app doesn't pop it up after an update). The text
+/// is the repository's changelog/whats-new.json, shared with the Apple app and
+/// embedded in this assembly, so nothing is fetched. The release workflow's
+/// store notes come from the same entry.
 /// </summary>
 public static class WhatsNew
 {
@@ -70,9 +71,9 @@ public static class WhatsNew
             ? list.EnumerateArray().Select(p => p.GetString() ?? "").ToList()
             : null;
 
-    /// <summary>The releases Settings lists: the embedded changelog's shipped ones. An entry gets its date when
-    /// its release goes out, so one written ahead of a release stays hidden
-    /// from builds shipped before it.</summary>
+    /// <summary>The releases Settings lists: the embedded changelog's shipped
+    /// ones. An entry gets its date when its release goes out, so one written
+    /// ahead of a release stays hidden from builds shipped before it.</summary>
     public static IReadOnlyList<WhatsNewRelease> Releases => _releases ??= Released(AllReleases);
     private static IReadOnlyList<WhatsNewRelease>? _releases;
 
