@@ -28,6 +28,17 @@ enum ContentFilter {
             return true
         }
     }
+
+    /// Whether the reader may show the images authors embed in a work with this
+    /// rating, with "Show images in stories" on (#172). Images follow the same
+    /// rule as the lists: with "Filter mature & explicit works" on, Mature and
+    /// Explicit works stay text-only (their text is unaffected); with it off,
+    /// every rating shows images. Windows uses the same rule.
+    static func allowsStoryImages(rating: String?, filterMature: Bool) -> Bool {
+        guard filterMature else { return true }
+        let rating = rating?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return !matureRatings.contains(rating)
+    }
 }
 
 /// The user's blocked tags and authors (RM-006), folded for matching. Tags
