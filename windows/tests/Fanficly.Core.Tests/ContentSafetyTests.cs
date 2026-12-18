@@ -150,15 +150,18 @@ public sealed class ContentSafetyTests
     // MARK: Story images
 
     [Theory]
-    [InlineData("General Audiences", true)]
-    [InlineData("Teen And Up Audiences", true)]
-    [InlineData("Mature", false)]
-    [InlineData("Explicit", false)]
-    [InlineData("Not Rated", false)]
-    [InlineData("", false)]
-    [InlineData(null, false)]
-    public void StoryImagesOnlyForGeneralAndTeenWorks(string? rating, bool allowed) =>
-        Assert.Equal(allowed, ContentFilter.AllowsStoryImages(rating));
+    [InlineData("General Audiences", true, true)]
+    [InlineData(" Teen And Up Audiences ", true, true)]
+    [InlineData("Not Rated", true, true)]
+    [InlineData("", true, true)]
+    [InlineData(null, true, true)]
+    [InlineData("Mature", true, false)]
+    [InlineData(" Explicit", true, false)]
+    [InlineData("Mature", false, true)]
+    [InlineData("Explicit", false, true)]
+    [InlineData(null, false, true)]
+    public void StoryImagesFollowTheMatureFilter(string? rating, bool filterMature, bool allowed) =>
+        Assert.Equal(allowed, ContentFilter.AllowsStoryImages(rating, filterMature));
 
     // MARK: ContentFilter
 
