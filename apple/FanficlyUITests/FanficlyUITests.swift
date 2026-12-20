@@ -578,8 +578,11 @@ final class ReaderLayoutTests: XCTestCase {
             XCUIDevice.shared.orientation = .portrait
             #endif
             var arguments = base.map { $0 == "pageByPage" ? mode : $0 }
+            // The light theme, whatever the simulator's appearance: the
+            // top-of-screen check looks for dark text on a light page.
             for device in ["phone", "pad", "mac"] {
-                arguments += ["-reader.twoPageSpread.\(device)", spread ? "<true/>" : "<false/>"]
+                arguments += ["-reader.twoPageSpread.\(device)", spread ? "<true/>" : "<false/>",
+                              "-reader.theme.\(device)", "light"]
             }
             app.launchArguments = arguments
             app.launch()
@@ -625,9 +628,9 @@ final class ReaderLayoutTests: XCTestCase {
     /// side in full screen; its pictures are still saved.
     /// Returns how far the text starts from the window's left edge with the
     /// controls up (nil without story text).
-    @discardableResult
     /// `checksTop`: in the scrolling modes, also check from a screenshot
-    /// that full screen's text runs up to the top of the screen.
+    /// that full screen's text runs up into the bars' band at the top.
+    @discardableResult
     private func assertFullScreenCentresTheText(_ context: String, shot: String, pageByPage: Bool,
                                                 checksTop: Bool = false,
                                                 file: StaticString = #filePath, line: UInt = #line) throws -> CGFloat? {
@@ -645,6 +648,11 @@ final class ReaderLayoutTests: XCTestCase {
             try waitForTextToStop(above: screen)
         }
         capture("\(shot)-controls")
+        // The bottom of the bar across the top (not iPhone Duo's upright
+        // strip), the band full screen's text should run up into.
+        let barBottom = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+            .filter { $0.width > window.width / 2 && $0.minY < window.midY }
+            .map { $0.maxY - window.minY }.max() ?? 0
         // The tap goes to the middle of the text, which is the middle of the
         // reader beside a sidebar too.
         let shown = try storyTexts(above: screen).filter {
@@ -660,12 +668,16 @@ final class ReaderLayoutTests: XCTestCase {
         if checksTop && !pageByPage {
             // Swipe by chapter's text stopped under a blank band where the
             // bar had been (125 pt on an iPhone 18 Pro Max), while continuous
-            // scroll's ran to the top. Lines and paragraph gaps are well
-            // under 40 pt apart.
+            // scroll's ran to the top. Some text shows in that band, clear of
+            // its last few points: the band is several lines tall, so a
+            // heading or a paragraph gap can't leave it empty. At least 40 pt
+            // where there's no bar across the top.
+            let band = max(40, barBottom - 8)
             let top = try XCTUnwrap(firstInkFromTop(app.windows.firstMatch.screenshot(), width: window.width),
                                     "\(context): text in the full screen screenshot", file: file, line: line)
-            XCTAssertLessThanOrEqual(top, 40, "\(context): in full screen the text starts \(top) pt below the top of the screen",
-                                     file: file, line: line)
+            XCTAssertLessThan(top, band,
+                              "\(context): in full screen the text starts \(top) pt below the top of the screen, under the bar's \(barBottom) pt band",
+                              file: file, line: line)
         }
         let paragraphs = try storyTexts(above: screen).filter {
             $0.text.count > 80 && $0.frame.maxY > window.minY && $0.frame.minY < window.maxY
@@ -689,7 +701,8 @@ final class ReaderLayoutTests: XCTestCase {
     /// How far below the top of an upright screenshot of the window (`width`
     /// points across) its first dark pixel is, in points, looking across the
     /// middle half of the width (the text, clear of any corner controls).
-    /// The reader runs in light mode here: dark text on a light page.
+    /// The reader runs in the light theme here: dark text on a light page
+    /// (nil if the top row isn't light, so a dark page can't pass).
     private func firstInkFromTop(_ shot: XCUIScreenshot, width points: CGFloat) -> CGFloat? {
         guard let image = shot.image.cgImage, points > 0 else { return nil }
         let width = image.width, height = image.height
@@ -703,7 +716,7 @@ final class ReaderLayoutTests: XCTestCase {
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
-        guard drawn else { return nil }
+        guard drawn, pixels[0] > 200, pixels[width - 1] > 200 else { return nil }
         let scale = CGFloat(width) / points
         for row in 0..<height {
             let start = row * width

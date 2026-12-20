@@ -206,23 +206,26 @@ struct PagingClipsOff: UIViewRepresentable {
 
     func updateUIView(_ uiView: FinderView, context: Context) {
         uiView.active = active
-        uiView.apply()
+        uiView.apply(mayRestore: true)
     }
 
     final class FinderView: UIView {
         var active = false
 
+        // A page coming back on screen may still hold an old `active` (its
+        // last update was with the controls up): only updates put the
+        // clipping back, or such a page could undo it for every page.
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            apply()
+            apply(mayRestore: false)
         }
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            apply()
+            apply(mayRestore: false)
         }
 
-        func apply() {
+        func apply(mayRestore: Bool) {
             guard window != nil else { return }
             var view = superview
             while let current = view {
@@ -230,9 +233,12 @@ struct PagingClipsOff: UIViewRepresentable {
                 view = current.superview
             }
             guard let scroll = view as? UIScrollView, let container = scroll.superview else { return }
+            // Never over a mask that isn't ours.
+            guard container.layer.mask == nil || container.layer.mask is BandMask else { return }
             let mask = container.layer.mask as? BandMask
             if active {
-                let band = mask ?? BandMask(containerClipped: container.clipsToBounds)
+                let band = mask ?? BandMask(containerClipped: container.clipsToBounds,
+                                            scrollClipped: scroll.clipsToBounds)
                 let bounds = container.bounds
                 // Three heights tall, from a height above: well past the bars.
                 let frame = CGRect(x: bounds.minX, y: bounds.minY - bounds.height,
@@ -246,27 +252,31 @@ struct PagingClipsOff: UIViewRepresentable {
                 if mask == nil { container.layer.mask = band }
                 container.clipsToBounds = false
                 scroll.clipsToBounds = false
-            } else if let mask {
+            } else if mayRestore, let mask {
                 container.layer.mask = nil
                 container.clipsToBounds = mask.containerClipped
-                scroll.clipsToBounds = true
+                scroll.clipsToBounds = mask.scrollClipped
             }
         }
     }
 
     /// The mask: opaque, so everything inside its frame shows. Remembers
-    /// whether the container clipped before, to put that back.
+    /// whether the container and the scroll view clipped before, to put that
+    /// back.
     final class BandMask: CALayer {
         let containerClipped: Bool
+        let scrollClipped: Bool
 
-        init(containerClipped: Bool) {
+        init(containerClipped: Bool, scrollClipped: Bool) {
             self.containerClipped = containerClipped
+            self.scrollClipped = scrollClipped
             super.init()
             backgroundColor = UIColor.black.cgColor
         }
 
         override init(layer: Any) {
             containerClipped = (layer as? BandMask)?.containerClipped ?? false
+            scrollClipped = (layer as? BandMask)?.scrollClipped ?? true
             super.init(layer: layer)
         }
 
