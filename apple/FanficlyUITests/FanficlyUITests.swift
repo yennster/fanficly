@@ -600,9 +600,12 @@ final class ReaderLayoutTests: XCTestCase {
                 }
                 #endif
                 let context = orientation.isEmpty ? name : "\(name) in \(orientation)"
+                // Screenshots come out upright only in portrait (and the
+                // unfolded Duo's not at all).
                 let left = try assertFullScreenCentresTheText(context,
                                                               shot: "\(shots)30-\(name)\(orientation.isEmpty ? "" : "-\(orientation)")",
-                                                              pageByPage: mode == "pageByPage")
+                                                              pageByPage: mode == "pageByPage",
+                                                              checksTop: orientation == "portrait")
                 if mode == "continuous" {
                     continuousLeft[orientation] = left
                 } else if !spread, let expected = continuousLeft[orientation], let left {
@@ -623,7 +626,10 @@ final class ReaderLayoutTests: XCTestCase {
     /// Returns how far the text starts from the window's left edge with the
     /// controls up (nil without story text).
     @discardableResult
+    /// `checksTop`: in the scrolling modes, also check from a screenshot
+    /// that full screen's text runs up to the top of the screen.
     private func assertFullScreenCentresTheText(_ context: String, shot: String, pageByPage: Bool,
+                                                checksTop: Bool = false,
                                                 file: StaticString = #filePath, line: UInt = #line) throws -> CGFloat? {
         let items = readerToolbarItem
         XCTAssertTrue(items.waitForExistence(timeout: 10), "\(context): the reader's controls", file: file, line: line)
@@ -651,6 +657,16 @@ final class ReaderLayoutTests: XCTestCase {
         XCTAssertTrue(waitForAbsence(items, timeout: 8), "\(context): full screen", file: file, line: line)
         if pageByPage { settle() } else { try waitForTextToStop(above: screen) }
         capture("\(shot)-full-screen")
+        if checksTop && !pageByPage {
+            // Swipe by chapter's text stopped under a blank band where the
+            // bar had been (125 pt on an iPhone 18 Pro Max), while continuous
+            // scroll's ran to the top. Lines and paragraph gaps are well
+            // under 40 pt apart.
+            let top = try XCTUnwrap(firstInkFromTop(app.windows.firstMatch.screenshot(), width: window.width),
+                                    "\(context): text in the full screen screenshot", file: file, line: line)
+            XCTAssertLessThanOrEqual(top, 40, "\(context): in full screen the text starts \(top) pt below the top of the screen",
+                                     file: file, line: line)
+        }
         let paragraphs = try storyTexts(above: screen).filter {
             $0.text.count > 80 && $0.frame.maxY > window.minY && $0.frame.minY < window.maxY
         }
@@ -668,6 +684,34 @@ final class ReaderLayoutTests: XCTestCase {
         XCTAssertTrue(items.waitForExistence(timeout: 8), "\(context): the controls came back", file: file, line: line)
         if pageByPage { settle() }
         return controlsLeft
+    }
+
+    /// How far below the top of an upright screenshot of the window (`width`
+    /// points across) its first dark pixel is, in points, looking across the
+    /// middle half of the width (the text, clear of any corner controls).
+    /// The reader runs in light mode here: dark text on a light page.
+    private func firstInkFromTop(_ shot: XCUIScreenshot, width points: CGFloat) -> CGFloat? {
+        guard let image = shot.image.cgImage, points > 0 else { return nil }
+        let width = image.width, height = image.height
+        var pixels = [UInt8](repeating: 255, count: width * height)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height,
+                                          bitsPerComponent: 8, bytesPerRow: width,
+                                          space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            // The buffer's first row is the image's top.
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        let scale = CGFloat(width) / points
+        for row in 0..<height {
+            let start = row * width
+            if pixels[(start + width / 4)..<(start + width * 3 / 4)].contains(where: { $0 < 100 }) {
+                return CGFloat(row) / scale
+            }
+        }
+        return nil
     }
 
     /// iPhone Duo folded: it has a hinge but its window is a phone's.

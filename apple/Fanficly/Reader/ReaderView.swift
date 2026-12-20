@@ -1604,6 +1604,10 @@ struct ReaderView: View {
                             // with the controls up on the unfolded Duo).
                             .ignoresSafeArea(.container, edges: sideColumn.edges)
                             .background(PagingInsetsOff(active: !sideColumn.edges.isEmpty))
+                            // Full screen: edge to edge, as continuous scroll
+                            // runs (the page's own scrollClipDisabled isn't
+                            // enough, since the TabView clips its pages).
+                            .background(PagingClipsOff(active: isUIMinimized && !speech.isActive))
                             .tag(chapter.index)
                     } else {
                         Color.clear
