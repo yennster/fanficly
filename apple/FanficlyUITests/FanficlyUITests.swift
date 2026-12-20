@@ -650,7 +650,7 @@ final class ReaderLayoutTests: XCTestCase {
         capture("\(shot)-controls")
         // The bottom of the bar across the top (not iPhone Duo's upright
         // strip), the band full screen's text should run up into.
-        let barBottom = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        let barBottom = app.navigationBars.allElementsBoundByIndex.map { $0.frame }
             .filter { $0.width > window.width / 2 && $0.minY < window.midY }
             .map { $0.maxY - window.minY }.max() ?? 0
         // The tap goes to the middle of the text, which is the middle of the
