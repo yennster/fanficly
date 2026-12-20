@@ -569,6 +569,9 @@ final class ReaderLayoutTests: XCTestCase {
         #else
         let orientations = unfold ? [""] : ["portrait", "landscape"]
         #endif
+        // Where continuous mode's text starts with the controls up, in each
+        // pose: swipe by chapter and one page place their text the same way.
+        var continuousLeft: [String: CGFloat] = [:]
         for (mode, spread, name) in modes {
             app.terminate()
             #if !targetEnvironment(macCatalyst)
@@ -596,9 +599,18 @@ final class ReaderLayoutTests: XCTestCase {
                     sleep(2)
                 }
                 #endif
-                try assertFullScreenCentresTheText(orientation.isEmpty ? name : "\(name) in \(orientation)",
-                                                   shot: "\(shots)30-\(name)\(orientation.isEmpty ? "" : "-\(orientation)")",
-                                                   pageByPage: mode == "pageByPage")
+                let context = orientation.isEmpty ? name : "\(name) in \(orientation)"
+                let left = try assertFullScreenCentresTheText(context,
+                                                              shot: "\(shots)30-\(name)\(orientation.isEmpty ? "" : "-\(orientation)")",
+                                                              pageByPage: mode == "pageByPage")
+                if mode == "continuous" {
+                    continuousLeft[orientation] = left
+                } else if !spread, let expected = continuousLeft[orientation], let left {
+                    // Swipe by chapter drew its text 42 pt to the left beside
+                    // the unfolded Duo's strip.
+                    XCTAssertEqual(left, expected, accuracy: 2,
+                                   "\(context): with the controls up the text starts \(left) pt from the left edge, continuous's \(expected) pt")
+                }
             }
         }
     }
@@ -608,8 +620,11 @@ final class ReaderLayoutTests: XCTestCase {
     /// even, then shows the controls again. Not on the folded iPhone Duo,
     /// whose outer display keeps its text clear of the camera's column on one
     /// side in full screen; its pictures are still saved.
+    /// Returns how far the text starts from the window's left edge with the
+    /// controls up (nil without story text).
+    @discardableResult
     private func assertFullScreenCentresTheText(_ context: String, shot: String, pageByPage: Bool,
-                                                file: StaticString = #filePath, line: UInt = #line) throws {
+                                                file: StaticString = #filePath, line: UInt = #line) throws -> CGFloat? {
         let items = readerToolbarItem
         XCTAssertTrue(items.waitForExistence(timeout: 10), "\(context): the reader's controls", file: file, line: line)
         let window = app.windows.firstMatch.frame
@@ -626,7 +641,10 @@ final class ReaderLayoutTests: XCTestCase {
         capture("\(shot)-controls")
         // The tap goes to the middle of the text, which is the middle of the
         // reader beside a sidebar too.
-        let shown = try storyTexts(above: screen).filter { $0.text.count > 80 }
+        let shown = try storyTexts(above: screen).filter {
+            $0.text.count > 80 && $0.frame.maxY > window.minY && $0.frame.minY < window.maxY
+        }
+        let controlsLeft = shown.map(\.frame.minX).min().map { $0 - window.minX }
         let middle = shown.isEmpty ? window.midX
             : (shown.map(\.frame.minX).min()! + shown.map(\.frame.maxX).max()!) / 2
         tap(CGPoint(x: middle, y: window.midY))
@@ -649,6 +667,7 @@ final class ReaderLayoutTests: XCTestCase {
         tap(CGPoint(x: window.midX, y: window.midY))
         XCTAssertTrue(items.waitForExistence(timeout: 8), "\(context): the controls came back", file: file, line: line)
         if pageByPage { settle() }
+        return controlsLeft
     }
 
     /// iPhone Duo folded: it has a hinge but its window is a phone's.

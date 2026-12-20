@@ -1595,6 +1595,15 @@ struct ReaderView: View {
                 ForEach(chapters, id: \.index) { chapter in
                     if activeChapterIndexes.contains(chapter.index) {
                         paginatedPage(chapter, fg: fg)
+                            // Runs under iPhone Duo's side column like the rest
+                            // of the reader, as page-by-page's cells do: the page
+                            // TabView is UIKit-hosted and offered each chapter
+                            // only the room beside the column, so the wider
+                            // page overflowed and SwiftUI centred it, drawing
+                            // the text 42 pt to the left (22 pt from the edge
+                            // with the controls up on the unfolded Duo).
+                            .ignoresSafeArea(.container, edges: sideColumn.edges)
+                            .background(PagingInsetsOff(active: !sideColumn.edges.isEmpty))
                             .tag(chapter.index)
                     } else {
                         Color.clear
