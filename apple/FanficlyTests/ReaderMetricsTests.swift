@@ -57,27 +57,42 @@ final class ReaderMetricsTests: XCTestCase {
     /// The unfolded iPhone Duo in landscape, 951 pt wide with its 84 pt strip
     /// on the right, at a 16 pt text size (the 40 em cap, 640 pt): with the
     /// controls up the text is centred beside the strip; in full screen,
-    /// where the strip is gone, it keeps its width and is centred on the
-    /// whole screen. Left beside the strip, it sat 114 pt from the left edge
+    /// where the strip is gone (though the window still reports its column),
+    /// it keeps its width and sits in the middle of the screen, still clear
+    /// of the column. Left beside the strip, it sat 114 pt from the left edge
     /// and 197 pt from the right.
-    func test_duoFullScreen_centresTheTextOnTheWholeScreen() {
-        let up = ReaderMetrics.textColumnPlacement(containerWidth: 951, widthPercent: 90, fontSize: 16,
-                                                   limitLineLength: true, reservedTrailing: 84)
-        XCTAssertEqual(up.width, 640)
-        XCTAssertEqual(up.leading, 113.5, "centred beside the strip")
-        let hidden = ReaderMetrics.centredPlacement(width: up.width, containerWidth: 951)
-        XCTAssertEqual(hidden.width, up.width, "the same width, so nothing reflows")
-        XCTAssertEqual(hidden.leading, 951 - hidden.leading - hidden.width, "even margins")
+    func test_duoFullScreen_centresACappedColumnOnTheWholeScreen() {
+        for fontSize in [16.0, 18] {
+            let up = ReaderMetrics.textColumnPlacement(containerWidth: 951, widthPercent: 90, fontSize: fontSize,
+                                                       limitLineLength: true, reservedTrailing: 84)
+            XCTAssertEqual(up.width, CGFloat(fontSize * ReaderMetrics.maxLineLengthEm))
+            XCTAssertEqual(up.leading, (867 - up.width) / 2, "centred beside the strip")
+            let hidden = ReaderMetrics.centredPlacement(width: up.width, containerWidth: 951, reservedTrailing: 84)
+            XCTAssertEqual(hidden.width, up.width, "the same width, so nothing reflows")
+            XCTAssertEqual(hidden.leading, 951 - hidden.leading - hidden.width, "even margins at \(fontSize) pt")
+            XCTAssertLessThanOrEqual(hidden.leading + hidden.width, 951 - 84 - ReaderMetrics.minimumGutter,
+                                     "clear of the column")
+        }
     }
 
-    /// The folded Duo's outer display still reports its camera's column in
-    /// full screen: centred beside it, the text stays where it was.
-    func test_duoFullScreen_staysBesideAColumnStillReported() {
+    /// Text too wide to sit in the middle clear of the column goes as near
+    /// it as it can: the folded Duo's outer display (466 pt, the camera's
+    /// 84 pt column) at 70%.
+    func test_duoFullScreen_movesAsNearTheMiddleAsTheColumnAllows() {
         let up = ReaderMetrics.textColumnPlacement(containerWidth: 466, widthPercent: 70, fontSize: 18,
                                                    limitLineLength: true, reservedTrailing: 84)
+        XCTAssertEqual(up.leading, 57.5)
         let hidden = ReaderMetrics.centredPlacement(width: up.width, containerWidth: 466, reservedTrailing: 84)
-        XCTAssertEqual(hidden.leading, up.leading)
         XCTAssertEqual(hidden.width, up.width)
+        XCTAssertEqual(hidden.leading, 466 - 84 - ReaderMetrics.minimumGutter - up.width, "the column's gutter")
+        // At Full the text already fills the room beside the column.
+        let full = ReaderMetrics.textColumnPlacement(containerWidth: 466, widthPercent: 100, fontSize: 18,
+                                                     limitLineLength: true, reservedTrailing: 84)
+        XCTAssertEqual(ReaderMetrics.centredPlacement(width: full.width, containerWidth: 466, reservedTrailing: 84).leading,
+                       full.leading)
+        // A column on the left keeps the text clear of it the same way.
+        let left = ReaderMetrics.centredPlacement(width: up.width, containerWidth: 466, reservedLeading: 84)
+        XCTAssertEqual(left.leading, 84 + ReaderMetrics.minimumGutter)
     }
 
     /// However wide the text, centring keeps the minimum gutter.

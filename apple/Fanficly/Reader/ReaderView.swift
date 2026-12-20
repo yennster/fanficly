@@ -1797,14 +1797,13 @@ struct ReaderView: View {
     /// The text column in a page `containerWidth` wide, clear of the Duo's
     /// side column (`column`; the reader's own unless given).
     /// In full screen one page's text (and the scrolling modes') keeps that
-    /// width but is centred in the room the window still reports
-    /// (`SideColumn.whileHidden`): with the status bar and the toolbar strip
-    /// gone, text left centred beside them had a wide blank band on the
-    /// strip's side (the unfolded Duo in landscape: 114 pt from the left edge,
-    /// 197 pt from the right). The width doesn't change, so nothing reflows or
-    /// re-paginates; the text only moves sideways at the tap. The folded Duo's
-    /// outer display still reports its camera's column, so the text stays put
-    /// there. A spread's pages already keep the column on both outer sides.
+    /// width but moves as near the middle of the page as it can while it
+    /// stays clear of the column (`ReaderMetrics.centredPlacement`): left
+    /// centred beside the column, the unfolded Duo's text had a wide blank
+    /// band where the strip had been (114 pt from the left edge, 197 pt from
+    /// the right in landscape). Nothing reflows or re-paginates; the text only
+    /// moves sideways at the tap. A spread's pages already keep the column on
+    /// both outer sides.
     private func placement(_ containerWidth: CGFloat, widthPercent percent: Double? = nil,
                            column: SideColumn? = nil,
                            gutterSide: HorizontalEdge? = nil) -> (leading: CGFloat, width: CGFloat) {
