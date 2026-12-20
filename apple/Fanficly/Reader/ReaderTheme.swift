@@ -111,6 +111,25 @@ enum ReaderMetrics {
         return (reservedLeading + leading, width)
     }
 
+    /// Where full screen puts a text column `width` wide on iPhone Duo: as
+    /// near the middle of the whole page as it can be while it stays
+    /// `minimumGutter` clear of the side column (`reservedLeading` /
+    /// `reservedTrailing`). With the controls hidden the toolbar strip is
+    /// gone, but the window still reports its column (the unfolded Duo in
+    /// Xcode 27.1's simulator), and the folded Duo's camera sits in it, so
+    /// the text can't simply take the column's room. Centred beside the
+    /// column as with the controls up, the unfolded Duo's text sat 114 pt
+    /// from the left edge and 197 pt from the right once the strip had gone;
+    /// a capped column (40 em) is narrow enough to sit in the middle, clear
+    /// of the column. The width is the one placed with the controls up, so
+    /// nothing reflows or re-paginates.
+    static func centredPlacement(width: CGFloat, containerWidth: CGFloat, reservedLeading: CGFloat = 0,
+                                 reservedTrailing: CGFloat = 0) -> (leading: CGFloat, width: CGFloat) {
+        let lowest = reservedLeading + minimumGutter
+        let highest = max(lowest, containerWidth - reservedTrailing - minimumGutter - width)
+        return (min(max((containerWidth - width) / 2, lowest), highest), width)
+    }
+
     static let maxLineLengthEm: Double = 40
 
     /// The reader's size at the standard system text size. A device that
