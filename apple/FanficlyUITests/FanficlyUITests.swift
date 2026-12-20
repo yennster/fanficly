@@ -640,10 +640,11 @@ final class ReaderLayoutTests: XCTestCase {
         if let first = paragraphs.map(\.frame.minX).min(), let last = paragraphs.map(\.frame.maxX).max(),
            !isFoldedDuo {
             let left = first - window.minX, right = window.maxX - last
-            // Lines end ragged, so the right margin runs a little wider.
-            XCTAssertEqual(left, right, accuracy: 24,
-                           "\(context): in full screen the text is \(left) pt from the left edge and \(right) pt from the right",
-                           file: file, line: line)
+            // Lines end ragged, so the right margin may run a little wider,
+            // never narrower.
+            let message = "\(context): in full screen the text is \(left) pt from the left edge and \(right) pt from the right"
+            XCTAssertGreaterThanOrEqual(right, left - 2, message, file: file, line: line)
+            XCTAssertLessThanOrEqual(right - left, 24, message, file: file, line: line)
         }
         tap(CGPoint(x: window.midX, y: window.midY))
         XCTAssertTrue(items.waitForExistence(timeout: 8), "\(context): the controls came back", file: file, line: line)
@@ -669,7 +670,9 @@ final class ReaderLayoutTests: XCTestCase {
                 .filter { $0.frame.minY > window.minY + 150 && $0.text.count > 40 }
                 .sorted { $0.frame.minY < $1.frame.minY }
                 .prefix(3)
-                .map { "\($0.text.prefix(40))@\(Int($0.frame.minY))" }
+                // x too: full screen can move the text sideways (centred
+                // once iPhone Duo's strip or an iPad's sidebar has gone).
+                .map { "\($0.text.prefix(40))@\(Int($0.frame.minX)),\(Int($0.frame.minY))" }
                 .joined(separator: "|")
         }
         var last = try top()
