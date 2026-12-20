@@ -111,6 +111,21 @@ enum ReaderMetrics {
         return (reservedLeading + leading, width)
     }
 
+    /// A text column `width` wide centred in the page beside
+    /// `reservedLeading` / `reservedTrailing`: full screen's text on iPhone
+    /// Duo, which keeps the width it was given beside the side column (the
+    /// scrolling modes always, page-by-page where dropping the column wouldn't
+    /// widen it, see ReaderView.pageTextColumn) but not its place there. Left
+    /// beside the column once the status bar and the toolbar strip had gone,
+    /// the unfolded Duo's text sat 114 pt from the left edge and 197 pt from
+    /// the right. Never closer than `minimumGutter` to the edge, whatever
+    /// width it's given.
+    static func centredPlacement(width: CGFloat, containerWidth: CGFloat, reservedLeading: CGFloat = 0,
+                                 reservedTrailing: CGFloat = 0) -> (leading: CGFloat, width: CGFloat) {
+        let free = max(0, containerWidth - reservedLeading - reservedTrailing)
+        return (reservedLeading + max(minimumGutter, (free - width) / 2), width)
+    }
+
     static let maxLineLengthEm: Double = 40
 
     /// The reader's size at the standard system text size. A device that
