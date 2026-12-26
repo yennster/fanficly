@@ -67,8 +67,7 @@ public sealed class SyncSettingsScreen : Screen
         AutomationProperties.SetAutomationId(toggle, "settings.sync.toggle");
         var rows = new List<UIElement>
         {
-            UI.UI.SettingsRow("Sync across devices", toggle,
-                "Back up your library and reader settings to a sync folder", "arrow.triangle.2.circlepath"),
+            UI.UI.SettingsRow("Sync across devices", toggle, sfSymbol: "arrow.triangle.2.circlepath"),
         };
 
         if (enabled)
@@ -100,7 +99,7 @@ public sealed class SyncSettingsScreen : Screen
         }
 
         return UI.UI.Section("Sync", rows,
-            footer: "This syncs through a folder you already sync: OneDrive, Google Drive, Dropbox, iCloud Drive or any other. Your library — saved works, downloaded chapters, your notes and tags, folders, reading positions and stats — and your reader profiles are written there, and that service's app carries them to your other devices. Point an iPhone, iPad or Mac and this PC at the same backup and they share one library. Backups merge with what's already in the folder and restores only ever move things forward, so a device with less can never erase another's.");
+            footer: "Point every device at the same synced folder, such as OneDrive or iCloud Drive, to share one library.");
     }
 
     private Button RestoreRow(string title, bool enableAfter)
@@ -147,8 +146,7 @@ public sealed class SyncSettingsScreen : Screen
             rows.Add(SettingsKit.ActionRow("Open Sync Folder", () => _ = OpenFolderAsync(folder), "arrow.up.right.square",
                 automationId: "settings.sync.openFolder"));
         }
-        return UI.UI.Section("Sync folder", rows,
-            footer: "Any folder that a sync app keeps up to date works: OneDrive, Google Drive, Dropbox, Box, iCloud Drive or another. Fanficly lists the ones it finds on this PC; Choose… picks any other. To share a library with an iPhone, iPad or Mac, use the same service on every device. The backup is library_backup.json; reader profiles and your last-read story go in fanficly-settings-sync.json beside it.");
+        return UI.UI.Section("Sync folder", rows);
     }
 
     /// <summary>Export and import a library file: SettingsView's "Library File"
@@ -166,7 +164,7 @@ public sealed class SyncSettingsScreen : Screen
                 automationId: "settings.sync.exportSpreadsheet"),
         };
         return UI.UI.Section("Library file", rows,
-            footer: "The library file saves your library, reading progress, stats and settings as a file you can keep anywhere, or opens one from another device, including Fanficly on an iPhone, iPad or Mac. Importing adds the file's works to your library without moving reading progress backwards, and keeps the settings you've chosen on this PC. The spreadsheet lists every work with its AO3 link and details, for Excel, Google Sheets or a reading tracker; it can't be imported back.");
+            footer: "Library files also open in Fanficly on iPhone, iPad and Mac.");
     }
 
     /// <summary>Saves the library as a CSV spreadsheet where the user picks
@@ -525,7 +523,7 @@ public sealed class SyncSettingsScreen : Screen
         var dialog = new ContentDialog
         {
             Title = "Clear Synced Data?",
-            Content = UI.UI.Text("This deletes your library backup from the sync folder. Your other devices that sync use the same backup, so they won't get changes from it until one of them backs up again. Your library on this PC isn't affected. If sync stays on, this PC starts a new backup with its next change."),
+            Content = UI.UI.Text("This deletes your library backup from the sync folder. The library on this PC stays."),
             PrimaryButtonText = "Clear and Turn Off Sync",
             SecondaryButtonText = "Clear and Keep Syncing",
             CloseButtonText = "Cancel",

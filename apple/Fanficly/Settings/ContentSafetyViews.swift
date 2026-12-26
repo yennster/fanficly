@@ -228,7 +228,7 @@ struct BlockedTermsView: View {
                         .disabled(Blocklist.fold(newValue).isEmpty)
                 }
             } footer: {
-                Text("Works with a blocked tag or by a blocked author are left out of search and browse results. They still open from links, your Library, and your AO3 subscriptions and bookmarks. You can also long-press a tag or byline on a work to block it.")
+                Text("Blocked works are left out of search and browse.")
             }
             ForEach(BlockedTermKind.allCases, id: \.self) { kind in
                 let items = terms.filter { $0.kind == kind.rawValue }

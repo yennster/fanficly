@@ -72,8 +72,6 @@ struct AppearanceSettingsView: View {
             } footer: {
                 if let previewTheme {
                     Text("Previewing \(String(localized: previewTheme.title)). Fanficly Cloud+ unlocks it.")
-                } else {
-                    Text("Colors buttons, links, switches and badges everywhere in the app. The reader's page themes stay as they are.")
                 }
             }
 
@@ -100,9 +98,7 @@ struct AppearanceSettingsView: View {
                     Text("Incognito Icons")
                 } footer: {
                     #if targetEnvironment(macCatalyst)
-                    Text("Incognito icons don't look like a reading app. The Dock shows the icon you pick while Fanficly is open. Finder and Launchpad keep the purple icon, because macOS doesn't let an app change them.")
-                    #else
-                    Text("Incognito icons don't look like a reading app. The name under the icon still reads Fanficly, because iOS doesn't let an app change it; Large home screen icons hide names. iOS confirms a new icon with its own message.")
+                    Text("Finder and Launchpad keep the purple icon.")
                     #endif
                 }
             }
@@ -178,7 +174,7 @@ struct AppearanceSettingsView: View {
                 Toggle("Cloud+ Badge on Shared Stats", isOn: $showsCloudPlusBadge)
                 Link("Manage Subscription", destination: CloudPlus.manageURL)
             } else {
-                Text("Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. It also upgrades Fanficly Cloud, which connects your library to AI assistants like Claude and ChatGPT: ask what to read next, paste an AO3 link to save a fic, and update, organize and review your library just by asking. Cloud+ makes those edits unlimited and adds deeper reading stats and a yearly recap on the web. Everything for reading stays free.")
+                Text("Every color and app icon, a badge for shared stats, unlimited AI assistant edits, deeper stats and a yearly recap on Fanficly Cloud. Reading stays free.")
                     .font(.subheadline)
                     .id(Self.plansID)
                 ForEach(cloudPlus.products, id: \.id) { product in
@@ -200,16 +196,16 @@ struct AppearanceSettingsView: View {
         } header: {
             Text("Fanficly Cloud+")
         } footer: {
-            if cloudPlus.isUnlocked {
-                Text("Shows “Fanficly Cloud+” on the reading card you share from Stats.")
-            } else if cloudPlus.productUnavailable {
-                Text("The App Store can't be reached right now. Try again later.")
-            } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Payment is charged to your Apple Account. A subscription renews automatically unless you cancel it at least 24 hours before the end of the period, in your Apple Account settings.")
-                    HStack(spacing: 16) {
-                        Link("Terms of Use", destination: CloudPlus.termsURL)
-                        Link("Privacy Policy", destination: CloudPlus.privacyURL)
+            if !cloudPlus.isUnlocked {
+                if cloudPlus.productUnavailable {
+                    Text("The App Store can't be reached right now. Try again later.")
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Payment is charged to your Apple Account. A subscription renews automatically unless you cancel it at least 24 hours before the end of the period, in your Apple Account settings.")
+                        HStack(spacing: 16) {
+                            Link("Terms of Use", destination: CloudPlus.termsURL)
+                            Link("Privacy Policy", destination: CloudPlus.privacyURL)
+                        }
                     }
                 }
             }

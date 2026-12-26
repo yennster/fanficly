@@ -36,7 +36,7 @@ struct CloudSettingsView: View {
                 LabeledContent("Plan") { Text(plan) }
             }
         } footer: {
-            Text("Your library, notes, tags, folders, stars, reading places and reading time sync with Fanficly Cloud and your other devices automatically. Chapter text stays on this device.")
+            Text("Chapter text stays on this device.")
         }
         Section {
             Button {
@@ -76,7 +76,7 @@ struct CloudSettingsView: View {
 
     @ViewBuilder private var signedOut: some View {
         Section {
-            Text("Fanficly Cloud is an optional account. Signed in, your library, notes, tags, folders, stars, reading places and reading time sync on their own between this device, your other Fanficly apps on iPhone, iPad, Mac and Windows, and the web, and an AI assistant like Claude or ChatGPT can find and update your library when you ask it to. Chapter text stays on your device.")
+            Text("Sync your library with your other devices, the web and AI assistants like Claude and ChatGPT. Chapter text stays on your device.")
             Button {
                 Task { await signIn() }
             } label: {
@@ -92,7 +92,7 @@ struct CloudSettingsView: View {
                     .foregroundStyle(.orange)
             }
         } footer: {
-            Text("Signing in sends a 6-digit code to your email; there's no password. A new account starts free. Without signing in, Fanficly never talks to any server but AO3.")
+            Text("No password: you get a 6-digit code by email.")
         }
         Section {
             Link(destination: FanficlyCloud.origin) {

@@ -50,8 +50,7 @@ public static class ContentSafetyViews
                 UI.UI.NavRow(UI.UI.Text("Hidden works"), OpenHiddenWorks, "Hidden works").Id("settings.hiddenWorks"),
                 UI.UI.NavRow(UI.UI.Text("Blocked tags & authors"), OpenBlockedTerms, "Blocked tags & authors").Id("settings.blockedTerms"),
                 UI.UI.NavRow(UI.UI.Text("Content policy"), OpenContentPolicy, "Content policy").Id("settings.contentPolicy"),
-            ],
-            footer: "Fanficly shows works from Archive of Our Own, which are created by other users. Filtering hides Mature- and Explicit-rated works; hiding removes individual works from your results; blocking a tag or author removes every work that has it.");
+            ]);
     }
 
     public static void OpenHiddenWorks() => MainWindow.Current.Navigator.Push(new HiddenWorksScreen());
@@ -416,7 +415,7 @@ public sealed class BlockedTermsScreen : Screen
 
         var page = UI.UI.VStack(16,
             UI.UI.Section(null, [row],
-                footer: "Works with a blocked tag or by a blocked author are left out of search and browse results. They still open from links, your Library, and your AO3 subscriptions and bookmarks. You can also right-click a tag or byline on a work to block it."),
+                footer: "Blocked works are left out of search and browse."),
             _lists);
         Render();
         return UI.UI.Scroll(page, maxWidth: 860);
