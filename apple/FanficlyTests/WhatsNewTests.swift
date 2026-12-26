@@ -2,8 +2,8 @@ import XCTest
 import UIKit
 @testable import Fanficly
 
-/// What's New (#422): the shared changelog's releases for this app, and when
-/// the sheet shows after an update.
+/// What's New (#422): the shared changelog's releases for this app, which
+/// Settings → About → What's New lists.
 final class WhatsNewTests: XCTestCase {
     private let sample = Data("""
     {
@@ -70,39 +70,5 @@ final class WhatsNewTests: XCTestCase {
         // A build older than an entry (a hotfix, a beta) doesn't show it.
         XCTAssertEqual(WhatsNew.released(dated, appVersion: "2.0.3").map(\.version), ["2.0.0"])
         XCTAssertEqual(WhatsNew.released(dated, appVersion: "2.10.0").map(\.version), ["2.1.0", "2.0.0"])
-    }
-
-    private func release(_ version: String) -> WhatsNewRelease {
-        WhatsNewRelease(version: version, themes: [.init(icon: "sparkles", title: "T", detail: "D")])
-    }
-
-    func test_updateShowsTheNewestRelease() {
-        let newest = release("2.1.0")
-        XCTAssertEqual(WhatsNew.launchDecision(newest: newest, lastSeen: "2.0.0", isExistingUser: true, openedIntoContent: false),
-                       .show(newest))
-        // Updating from a version before What's New existed shows it too.
-        XCTAssertEqual(WhatsNew.launchDecision(newest: newest, lastSeen: nil, isExistingUser: true, openedIntoContent: false),
-                       .show(newest))
-    }
-
-    func test_onlyOncePerRelease() {
-        XCTAssertEqual(WhatsNew.launchDecision(newest: release("2.1.0"), lastSeen: "2.1.0", isExistingUser: true, openedIntoContent: false),
-                       .nothing)
-    }
-
-    func test_freshInstallRecordsWithoutShowing() {
-        XCTAssertEqual(WhatsNew.launchDecision(newest: release("2.1.0"), lastSeen: nil, isExistingUser: false, openedIntoContent: false),
-                       .record("2.1.0"))
-        XCTAssertEqual(WhatsNew.launchDecision(newest: release("2.1.0"), lastSeen: nil, isExistingUser: false, openedIntoContent: true),
-                       .record("2.1.0"))
-    }
-
-    func test_launchIntoAStoryWaitsForTheNextLaunch() {
-        XCTAssertEqual(WhatsNew.launchDecision(newest: release("2.1.0"), lastSeen: "2.0.0", isExistingUser: true, openedIntoContent: true),
-                       .nothing)
-    }
-
-    func test_noChangelogDoesNothing() {
-        XCTAssertEqual(WhatsNew.launchDecision(newest: nil, lastSeen: nil, isExistingUser: true, openedIntoContent: false), .nothing)
     }
 }

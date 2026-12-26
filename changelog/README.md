@@ -3,16 +3,12 @@
 `whats-new.json` is every release's highlights, written once for every Fanficly app
 (#422). Both apps bundle it, so nothing is fetched:
 
-- **The pop-up.** The first time someone opens the app after an update, it shows the
-  newest release's theme titles once, in a small box (each theme's line is in See All
-  Updates), with Continue and See All Updates. Keep titles short: they're one line there. A fresh install shows nothing, and a
-  launch that opened a story or a link waits for the next ordinary launch. Each device
-  remembers the newest release it has shown under `whatsNew.lastSeenVersion`.
-- **Settings → About → What's New** lists every release, newest first.
+- **Settings → About → What's New** lists every release, newest first. Neither app pops
+  it up after an update; readers find it there.
 - **The store notes.** `apple/bin/release-notes.py` turns the entry whose `version` is
   `MARKETING_VERSION` into the App Store and Microsoft Store notes, one `• Title: detail`
   line per theme, while that version has no `v*` tag yet.
-- **On Windows** the dialog and the list go by date, not version: the entries carry the
+- **On Windows** the list goes by date, not version: the entries carry the
   Apple app's version numbers, and the Windows app's own differ.
 
 ## Writing an entry

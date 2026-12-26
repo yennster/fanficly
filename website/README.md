@@ -39,12 +39,10 @@ the zone's automatic RUM injection off, and `work.html` free of analytics:
 Fight Mode off too: it sets cookies, and the privacy policy says the site sets none.
 
 `www.fanficly.app` redirects to `fanficly.app` with a Redirect Rule on the
-Cloudflare zone (`_redirects` can't match a host). The old
-`fanficly.jennyspeelman.dev` redirects from the Vercel project.
-
-`vercel.json` and `.vercelignore` are left from the Vercel hosting and go once
-the Vercel project no longer serves `fanficly.app`; until then keep a header or
-rewrite change in step in both files.
+Cloudflare zone (`_redirects` can't match a host). The old address
+`fanficly.jennyspeelman.dev` still points at the retired Vercel project, whose
+last deployment redirects it to `fanficly.app`; that project no longer builds
+(its ignored build step is `exit 0`).
 
 ## Shared work links and the App Clip
 

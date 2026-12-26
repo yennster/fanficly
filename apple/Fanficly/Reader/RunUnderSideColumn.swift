@@ -182,6 +182,110 @@ struct PagingInsetsOff: UIViewRepresentable {
     }
 }
 
+/// Lets swipe by chapter's text run edge to edge in full screen, as
+/// continuous scroll's does (`scrollClipDisabled`). Each chapter sits in a
+/// page TabView, which is UIKit underneath: its paging scroll view clips the
+/// chapters to its frame, inside the safe area, so with the controls hidden
+/// the text stopped under a blank band where the bar had been (125 pt on an
+/// iPhone 18 Pro Max in portrait) and above the home indicator. While
+/// `active` it turns that clipping off and masks the scroll view's container
+/// to its own width instead, reaching far above and below it, so the
+/// chapters either side still never show beside the page (an iPhone in
+/// landscape has bands of safe area at the sides). Placed in a chapter's
+/// background, it finds the paging scroll view among its superviews, as
+/// PagingInsetsOff does.
+struct PagingClipsOff: UIViewRepresentable {
+    let active: Bool
+
+    func makeUIView(context: Context) -> FinderView {
+        let view = FinderView()
+        view.isUserInteractionEnabled = false
+        view.active = active
+        return view
+    }
+
+    func updateUIView(_ uiView: FinderView, context: Context) {
+        uiView.active = active
+        uiView.apply(mayRestore: true)
+    }
+
+    final class FinderView: UIView {
+        var active = false
+
+        // A page coming back on screen may still hold an old `active` (its
+        // last update was with the controls up): only updates put the
+        // clipping back, or such a page could undo it for every page.
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            apply(mayRestore: false)
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            apply(mayRestore: false)
+        }
+
+        func apply(mayRestore: Bool) {
+            guard window != nil else { return }
+            var view = superview
+            while let current = view {
+                if let scroll = current as? UIScrollView, scroll.isPagingEnabled { break }
+                view = current.superview
+            }
+            guard let scroll = view as? UIScrollView, let container = scroll.superview else { return }
+            // Never over a mask that isn't ours.
+            guard container.layer.mask == nil || container.layer.mask is BandMask else { return }
+            let mask = container.layer.mask as? BandMask
+            if active {
+                let band = mask ?? BandMask(containerClipped: container.clipsToBounds,
+                                            scrollClipped: scroll.clipsToBounds)
+                let bounds = container.bounds
+                // Three heights tall, from a height above: well past the bars.
+                let frame = CGRect(x: bounds.minX, y: bounds.minY - bounds.height,
+                                   width: bounds.width, height: bounds.height * 3)
+                if band.frame != frame {
+                    CATransaction.begin()
+                    CATransaction.setDisableActions(true)
+                    band.frame = frame
+                    CATransaction.commit()
+                }
+                if mask == nil { container.layer.mask = band }
+                container.clipsToBounds = false
+                scroll.clipsToBounds = false
+            } else if mayRestore, let mask {
+                container.layer.mask = nil
+                container.clipsToBounds = mask.containerClipped
+                scroll.clipsToBounds = mask.scrollClipped
+            }
+        }
+    }
+
+    /// The mask: opaque, so everything inside its frame shows. Remembers
+    /// whether the container and the scroll view clipped before, to put that
+    /// back.
+    final class BandMask: CALayer {
+        let containerClipped: Bool
+        let scrollClipped: Bool
+
+        init(containerClipped: Bool, scrollClipped: Bool) {
+            self.containerClipped = containerClipped
+            self.scrollClipped = scrollClipped
+            super.init()
+            backgroundColor = UIColor.black.cgColor
+        }
+
+        override init(layer: Any) {
+            containerClipped = (layer as? BandMask)?.containerClipped ?? false
+            scrollClipped = (layer as? BandMask)?.scrollClipped ?? true
+            super.init(layer: layer)
+        }
+
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) is not used")
+        }
+    }
+}
+
 extension View {
     /// Sets the reader's text at `placement` (ReaderMetrics.textColumnPlacement)
     /// in a page `containerWidth` wide.

@@ -523,6 +523,219 @@ final class ReaderLayoutTests: XCTestCase {
         XCTAssertTrue(items.waitForExistence(timeout: 8), "the controls came back")
     }
 
+    func test_fullScreen_evenMarginsInEveryReadingMode() throws {
+        // Every reading mode (continuous, swipe by chapter, one page and two
+        // pages), in portrait and in landscape: in full screen the text sits
+        // in the middle of the screen, its margins even. The unfolded iPhone
+        // Duo's text stayed centred beside its toolbar strip once the strip
+        // had gone (114 pt from the left edge, 197 pt from the right). Each
+        // step saves a picture, controls up and hidden, for a person to check.
+        try assertEvenMarginsInEveryReadingMode(shots: "", unfold: false)
+    }
+
+    func test_unfoldedDuo_fullScreen_evenMarginsInEveryReadingMode() throws {
+        // The same on iPhone Duo's inner display, which is where the margins
+        // came out uneven. The test unfolds it itself (see
+        // test_unfoldedDuo_fullWidthMargins_keepEveryLineOnThePage).
+        #if targetEnvironment(macCatalyst)
+        throw XCTSkip("Not an iPhone Duo.")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .phone, let before = DuoHinge.angle() else {
+            throw XCTSkip("Not an iPhone Duo (no hinge to read).")
+        }
+        app.terminate()
+        if before < 170 {
+            poseToRestore = before
+            XCTAssertTrue(DuoHinge.set(180), "the hinge opened to 180° (it was \(before)°)")
+            sleep(3)
+        }
+        try assertEvenMarginsInEveryReadingMode(shots: "unfolded-", unfold: true)
+        #endif
+    }
+
+    /// Launches each reading mode in turn and checks its text is centred in
+    /// full screen, in portrait and then landscape (one pose where the device
+    /// can't turn: the Mac, and the unfolded Duo, which XCUITest can't turn
+    /// upright). `unfold`: wait for iPhone Duo's inner display after each
+    /// launch.
+    private func assertEvenMarginsInEveryReadingMode(shots: String, unfold: Bool) throws {
+        let base = app.launchArguments
+        let modes: [(mode: String, spread: Bool, name: String)] = [
+            ("continuous", false, "continuous"), ("paginated", false, "swipe-by-chapter"),
+            ("pageByPage", false, "one-page"), ("pageByPage", true, "two-pages"),
+        ]
+        #if targetEnvironment(macCatalyst)
+        let orientations = [""]
+        #else
+        let orientations = unfold ? [""] : ["portrait", "landscape"]
+        #endif
+        // Where continuous mode's text starts with the controls up, in each
+        // pose: swipe by chapter and one page place their text the same way.
+        var continuousLeft: [String: CGFloat] = [:]
+        for (mode, spread, name) in modes {
+            app.terminate()
+            #if !targetEnvironment(macCatalyst)
+            XCUIDevice.shared.orientation = .portrait
+            #endif
+            var arguments = base.map { $0 == "pageByPage" ? mode : $0 }
+            // The light theme, whatever the simulator's appearance: the
+            // top-of-screen check looks for dark text on a light page.
+            for device in ["phone", "pad", "mac"] {
+                arguments += ["-reader.twoPageSpread.\(device)", spread ? "<true/>" : "<false/>",
+                              "-reader.theme.\(device)", "light"]
+            }
+            app.launchArguments = arguments
+            app.launch()
+            if unfold {
+                let unfolded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.isDuoUnfolded }, object: nil)
+                if XCTWaiter.wait(for: [unfolded], timeout: 20) != .completed {
+                    capture("\(shots)30-unfold-failed")
+                    XCTFail("iPhone Duo didn't unfold: the window is \(app.windows.firstMatch.frame)")
+                    return
+                }
+            }
+            _ = openReader(pageByPage: mode == "pageByPage")
+            for orientation in orientations {
+                #if !targetEnvironment(macCatalyst)
+                if orientation == "landscape" {
+                    XCUIDevice.shared.orientation = .landscapeLeft
+                    sleep(2)
+                }
+                #endif
+                let context = orientation.isEmpty ? name : "\(name) in \(orientation)"
+                // Screenshots come out upright only in portrait (and the
+                // unfolded Duo's not at all).
+                let left = try assertFullScreenCentresTheText(context,
+                                                              shot: "\(shots)30-\(name)\(orientation.isEmpty ? "" : "-\(orientation)")",
+                                                              pageByPage: mode == "pageByPage",
+                                                              checksTop: orientation == "portrait")
+                if mode == "continuous" {
+                    continuousLeft[orientation] = left
+                } else if !spread, let expected = continuousLeft[orientation], let left {
+                    // Swipe by chapter drew its text 42 pt to the left beside
+                    // the unfolded Duo's strip.
+                    XCTAssertEqual(left, expected, accuracy: 2,
+                                   "\(context): with the controls up the text starts \(left) pt from the left edge, continuous's \(expected) pt")
+                }
+            }
+        }
+    }
+
+    /// Moves into the story (a middle page, or a swipe on), hides the
+    /// controls and checks the text's margins from the window's edges are
+    /// even, then shows the controls again. Not on the folded iPhone Duo,
+    /// whose outer display keeps its text clear of the camera's column on one
+    /// side in full screen; its pictures are still saved.
+    /// Returns how far the text starts from the window's left edge with the
+    /// controls up (nil without story text).
+    /// `checksTop`: in the scrolling modes, also check from a screenshot
+    /// that full screen's text runs up into the bars' band at the top.
+    @discardableResult
+    private func assertFullScreenCentresTheText(_ context: String, shot: String, pageByPage: Bool,
+                                                checksTop: Bool = false,
+                                                file: StaticString = #filePath, line: UInt = #line) throws -> CGFloat? {
+        let items = readerToolbarItem
+        XCTAssertTrue(items.waitForExistence(timeout: 10), "\(context): the reader's controls", file: file, line: line)
+        let window = app.windows.firstMatch.frame
+        let screen = CGRect(x: window.minX, y: window.maxY, width: window.width, height: 0)
+        if pageByPage {
+            let footer = app.descendants(matching: .any).matching(identifier: "reader.pageFooter").firstMatch
+            XCTAssertTrue(footer.waitForExistence(timeout: 10), "\(context): the page footer", file: file, line: line)
+            settle()
+            turnToMiddlePage(footer)
+        } else {
+            app.swipeUp()
+            try waitForTextToStop(above: screen)
+        }
+        capture("\(shot)-controls")
+        // The bottom of the bar across the top (not iPhone Duo's upright
+        // strip), the band full screen's text should run up into.
+        let barBottom = app.navigationBars.allElementsBoundByIndex.map { $0.frame }
+            .filter { $0.width > window.width / 2 && $0.minY < window.midY }
+            .map { $0.maxY - window.minY }.max() ?? 0
+        // The tap goes to the middle of the text, which is the middle of the
+        // reader beside a sidebar too.
+        let shown = try storyTexts(above: screen).filter {
+            $0.text.count > 80 && $0.frame.maxY > window.minY && $0.frame.minY < window.maxY
+        }
+        let controlsLeft = shown.map(\.frame.minX).min().map { $0 - window.minX }
+        let middle = shown.isEmpty ? window.midX
+            : (shown.map(\.frame.minX).min()! + shown.map(\.frame.maxX).max()!) / 2
+        tap(CGPoint(x: middle, y: window.midY))
+        XCTAssertTrue(waitForAbsence(items, timeout: 8), "\(context): full screen", file: file, line: line)
+        if pageByPage { settle() } else { try waitForTextToStop(above: screen) }
+        capture("\(shot)-full-screen")
+        if checksTop && !pageByPage {
+            // Swipe by chapter's text stopped under a blank band where the
+            // bar had been (125 pt on an iPhone 18 Pro Max), while continuous
+            // scroll's ran to the top. Some text shows in that band, clear of
+            // its last few points: the band is several lines tall, so a
+            // heading or a paragraph gap can't leave it empty. At least 40 pt
+            // where there's no bar across the top.
+            let band = max(40, barBottom - 8)
+            let top = try XCTUnwrap(firstInkFromTop(app.windows.firstMatch.screenshot(), width: window.width),
+                                    "\(context): text in the full screen screenshot", file: file, line: line)
+            XCTAssertLessThan(top, band,
+                              "\(context): in full screen the text starts \(top) pt below the top of the screen, under the bar's \(barBottom) pt band",
+                              file: file, line: line)
+        }
+        let paragraphs = try storyTexts(above: screen).filter {
+            $0.text.count > 80 && $0.frame.maxY > window.minY && $0.frame.minY < window.maxY
+        }
+        XCTAssertFalse(paragraphs.isEmpty, "\(context): story text on screen in full screen", file: file, line: line)
+        if let first = paragraphs.map(\.frame.minX).min(), let last = paragraphs.map(\.frame.maxX).max(),
+           !isFoldedDuo {
+            let left = first - window.minX, right = window.maxX - last
+            // Lines end ragged, so the right margin may run a little wider,
+            // never narrower.
+            let message = "\(context): in full screen the text is \(left) pt from the left edge and \(right) pt from the right"
+            XCTAssertGreaterThanOrEqual(right, left - 2, message, file: file, line: line)
+            XCTAssertLessThanOrEqual(right - left, 24, message, file: file, line: line)
+        }
+        tap(CGPoint(x: window.midX, y: window.midY))
+        XCTAssertTrue(items.waitForExistence(timeout: 8), "\(context): the controls came back", file: file, line: line)
+        if pageByPage { settle() }
+        return controlsLeft
+    }
+
+    /// How far below the top of an upright screenshot of the window (`width`
+    /// points across) its first dark pixel is, in points, looking across the
+    /// middle half of the width (the text, clear of any corner controls).
+    /// The reader runs in the light theme here: dark text on a light page
+    /// (nil if the top row isn't light, so a dark page can't pass).
+    private func firstInkFromTop(_ shot: XCUIScreenshot, width points: CGFloat) -> CGFloat? {
+        guard let image = shot.image.cgImage, points > 0 else { return nil }
+        let width = image.width, height = image.height
+        var pixels = [UInt8](repeating: 255, count: width * height)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height,
+                                          bitsPerComponent: 8, bytesPerRow: width,
+                                          space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            // The buffer's first row is the image's top.
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn, pixels[0] > 200, pixels[width - 1] > 200 else { return nil }
+        let scale = CGFloat(width) / points
+        for row in 0..<height {
+            let start = row * width
+            if pixels[(start + width / 4)..<(start + width * 3 / 4)].contains(where: { $0 < 100 }) {
+                return CGFloat(row) / scale
+            }
+        }
+        return nil
+    }
+
+    /// iPhone Duo folded: it has a hinge but its window is a phone's.
+    private var isFoldedDuo: Bool {
+        #if targetEnvironment(macCatalyst)
+        false
+        #else
+        UIDevice.current.userInterfaceIdiom == .phone && !isDuoUnfolded && DuoHinge.angle() != nil
+        #endif
+    }
+
     /// Waits until the scrolling modes' text holds still: two looks 0.5 s
     /// apart find the same paragraphs (story-length texts clear of the bars,
     /// as the test's marker is) at the same places.
@@ -533,7 +746,9 @@ final class ReaderLayoutTests: XCTestCase {
                 .filter { $0.frame.minY > window.minY + 150 && $0.text.count > 40 }
                 .sorted { $0.frame.minY < $1.frame.minY }
                 .prefix(3)
-                .map { "\($0.text.prefix(40))@\(Int($0.frame.minY))" }
+                // x too: full screen can move the text sideways (centred
+                // once iPhone Duo's strip or an iPad's sidebar has gone).
+                .map { "\($0.text.prefix(40))@\(Int($0.frame.minX)),\(Int($0.frame.minY))" }
                 .joined(separator: "|")
         }
         var last = try top()
@@ -1210,10 +1425,9 @@ enum DuoHinge {
 }
 #endif
 
-/// Pictures of What's New (#422) for review: the sheet an update shows
-/// (`-demoWhatsNew` puts it up in demo mode with the changelog's newest
-/// entry), the history it opens and the Settings row. Saved beside the reader
-/// layout pictures, so CI uploads them in the same artifact.
+/// Pictures of What's New (#422) for review: the Settings row and the history
+/// it opens (the app doesn't pop it up after an update). Saved beside the
+/// reader layout pictures, so CI uploads them in the same artifact.
 final class WhatsNewScreenshotTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -1225,31 +1439,7 @@ final class WhatsNewScreenshotTests: XCTestCase {
         #endif
     }
 
-    func test_whatsNew_sheetHistoryAndSettings() throws {
-        app.launchArguments = ["-demoMode", "-demoWhatsNew",
-                               "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
-                               "-app.selectedTabRaw", "library", "-app.zoomScale", "1.0"]
-        app.launch()
-        let cont = app.buttons["whatsNew.continue"].firstMatch
-        XCTAssertTrue(cont.waitForExistence(timeout: 10), "the What's New sheet")
-        usleep(1_000_000)
-        capture("whats-new-1-popup")
-
-        let history = app.buttons["whatsNew.history"].firstMatch
-        if app.scrollUntilOnScreen(history, maxSwipes: 4) {
-            capture("whats-new-2-popup-end")
-            history.tap()
-            XCTAssertTrue(app.navigationBars["What's New"].waitForExistence(timeout: 5), "the history")
-            usleep(800_000)
-            capture("whats-new-3-history")
-            app.swipeUp()
-            usleep(800_000)
-            capture("whats-new-4-history-older")
-        } else {
-            XCTFail("See All Updates")
-        }
-
-        app.terminate()
+    func test_whatsNew_settingsRowAndHistory() throws {
         app.launchArguments = ["-demoMode",
                                "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
                                "-app.selectedTabRaw", "settings", "-app.zoomScale", "1.0"]
@@ -1261,8 +1451,17 @@ final class WhatsNewScreenshotTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings")
         let whatsNew = app.buttons["What's New"].firstMatch
         let found = app.scrollUntilOnScreen(whatsNew, maxSwipes: 16)
-        capture("whats-new-5-settings-row")
+        capture("whats-new-1-settings-row")
         XCTAssertTrue(found, "Settings → About → What's New")
+        guard found else { return }
+
+        whatsNew.tap()
+        XCTAssertTrue(app.navigationBars["What's New"].waitForExistence(timeout: 5), "the history")
+        usleep(800_000)
+        capture("whats-new-2-history")
+        app.swipeUp()
+        usleep(800_000)
+        capture("whats-new-3-history-older")
     }
 
     private func capture(_ name: String) {
