@@ -338,8 +338,8 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line the t
 - **Status:** done · **Size:** S · **Validation:** unit + device
 - **Why:** the maintainer's ask (2026-12-26): open Fanficly again from the Home Screen for a second window, or more, as many as the system allows.
 - **Scope:** `UIApplicationSupportsMultipleScenes` in `project.yml`; each window keeps its own tab (`RootView`), a saved search's route stays in its window (`SearchSession.pendingQuery`), launch work runs once per process, and one reader at a time holds the volume buttons. See AGENTS.md, More than one window.
-- **Done when:** `TabStateTests.test_appSupportsMoreThanOneWindow` and `VolumeButtonTurnTests.test_oneReaderAtATimeHoldsTheButtons`. A person checks on a device: a second window on iPad and the unfolded iPhone Duo, File → New Window on the Mac, and switching tabs in one window leaving the other alone.
-- **Open:** two readers on screen at once both count reading time in Stats. Counting only the window being read needs a way to tell which that is.
+- **Done when:** `TabStateTests.test_appSupportsMoreThanOneWindow`, `VolumeButtonTurnTests.test_oneReaderAtATimeHoldsTheButtons` and `test_spokenAudioTakesTheButtonsFromEveryReader`, `OneWindowClaimTests`. A person checks on a device: a second window on iPad and the unfolded iPhone Duo, File → New Window on the Mac, and switching tabs in one window leaving the other alone.
+- **Open:** two readers on screen at once both count reading time in Stats, and two narrating share the lock screen's Now Playing. Both need a way to tell which window is being read.
 - **Parity exception:** iPhone (other than the unfolded iPhone Duo) shows one window at a time; the system offers no second window there.
 - **Windows counterpart:** RM-137.
 

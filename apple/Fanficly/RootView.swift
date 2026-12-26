@@ -46,6 +46,7 @@ struct RootView: View {
     @Environment(\.ao3Client) private var client
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(ContentControl.ageConfirmedKey) private var ageConfirmed: Bool = false
     /// Settings → Reading Stats. Off, the Stats tab leaves the sidebar.
     @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
@@ -370,20 +371,17 @@ struct RootView: View {
                     openResumeRoute(ResumeWorkRoute(workId: workId, anchor: nil))
                 }
             }
-            // The "Continue Reading" App Shortcut. `initial: true` catches a run
-            // that launched the app before this view existed.
-            .onChange(of: ContinueReadingRouter.shared.pendingRequest, initial: true) { _, pending in
-                guard pending else { return }
-                ContinueReadingRouter.shared.pendingRequest = false
-                runAfterAgeGate { openContinueReading() }
+            // The "Continue Reading" App Shortcut and notification taps.
+            // `initial: true` catches a run or tap that launched the app
+            // before this view existed. With more than one window, the first
+            // active one takes it, so it doesn't open out of sight.
+            .onChange(of: ContinueReadingRouter.shared.pendingRequest, initial: true) { _, _ in
+                takeRoutes()
             }
-            // `initial: true` catches a tap that cold-launched the app and
-            // landed before this view existed.
-            .onChange(of: NotificationRouter.shared.pendingRoute, initial: true) { _, route in
-                guard let route else { return }
-                NotificationRouter.shared.pendingRoute = nil
-                runAfterAgeGate { openNotificationRoute(route) }
+            .onChange(of: NotificationRouter.shared.pendingRoute, initial: true) { _, _ in
+                takeRoutes()
             }
+            .onChange(of: scenePhase) { _, _ in takeRoutes() }
             // The rating prompt, shown just after a reader closes on a finished
             // story; the short delay lets the pop settle so it lands over the
             // list rather than mid-transition. See `ReviewPrompter`.
@@ -450,6 +448,20 @@ struct RootView: View {
     /// The tab last picked in any window; Search on a first launch.
     static var storedTab: String {
         UserDefaults.standard.string(forKey: selectedTabKey) ?? SidebarItem.search.rawValue
+    }
+
+    /// Opens a waiting Continue Reading run or notification tap here, if this
+    /// window is active.
+    private func takeRoutes() {
+        guard scenePhase == .active else { return }
+        if ContinueReadingRouter.shared.pendingRequest {
+            ContinueReadingRouter.shared.pendingRequest = false
+            runAfterAgeGate { openContinueReading() }
+        }
+        if let route = NotificationRouter.shared.pendingRoute {
+            NotificationRouter.shared.pendingRoute = nil
+            runAfterAgeGate { openNotificationRoute(route) }
+        }
     }
 
     /// The 17+ confirmation is on screen (skipped in demo mode).

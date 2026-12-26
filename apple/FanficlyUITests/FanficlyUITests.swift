@@ -1484,7 +1484,9 @@ final class WhatsNewScreenshotTests: XCTestCase {
 
 /// More than one window (RM-041): File → New Window (⌘N) on the iPad opens a
 /// second window without upsetting the first, and on the tab last picked.
-/// Saved beside the reader layout pictures, so CI uploads them too.
+/// A smoke test and pictures for review: a full-screen window looks the same
+/// whichever window it is. Saved beside the reader layout pictures, so CI
+/// uploads them too.
 final class MultipleWindowsScreenshotTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -1518,6 +1520,11 @@ final class MultipleWindowsScreenshotTests: XCTestCase {
             capture("windows-3-new-window-on-search")
         }
         XCTAssertEqual(app.state, .runningForeground)
+
+        // File → Close Window: the next tests relaunch with one window, not
+        // a restored second one.
+        app.typeKey("w", modifierFlags: .command)
+        sleep(1)
         XCUIDevice.shared.orientation = .portrait
     }
 

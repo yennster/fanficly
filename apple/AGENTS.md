@@ -147,9 +147,17 @@ backup and Cloud sync hang off the app-wide `scenePhase`. A route that arrives
 through the system (a link, file, Spotlight result, widget, notification tap)
 goes to the window the system hands it to; a saved search's route waits in that
 window's `SearchSession.pendingQuery`. `NotificationRouter` and
-`ContinueReadingRouter` are taken by the first window to see them. Volume-button
-page turns go to the reader that started watching last (`VolumeButtonPageTurner.running`).
-Known gap: two readers on screen at once both count reading time in Stats.
+`ContinueReadingRouter` are taken by the first active window (`RootView.takeRoutes`).
+An app-wide alert shows in one window: `OneWindowClaim` (`.claimsOneWindow`) for
+the restore re-download prompt and EPUB import results, `NotificationsOffPrompt`'s
+own claim for its prompt. Volume-button page turns go to the reader that asked
+last and back to the one before when it closes, and to none while narration or
+Play Sample holds the audio session (`VolumeButtonPageTurner.settle`, called by
+`SpokenAudioSession`); a handover passes on the volume to put back, so it isn't
+read as a press. The reader measures its own window (`HostWindow`), not the key
+one. The launch work runs in an unstructured `Task`, so closing the first window
+doesn't cancel it. Known gaps: two readers on screen at once both count reading
+time in Stats, and two narrating share the lock screen's Now Playing.
 
 **Fetching and reading.** Search syntax becomes `AO3SearchFilters`; endpoints
 encode it, the client fetches, and SwiftSoup parsers produce typed results.
