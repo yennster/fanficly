@@ -120,7 +120,9 @@ final class CloudPlusTests: XCTestCase {
         XCTAssertEqual(CloudPlus.demoPlans.map(\.id), CloudPlus.productIDs)
         XCTAssertEqual(CloudPlus.demoPlans.map(\.period), [.year, .month])
         let defaults = makeDefaults()
-        XCTAssertEqual(CloudPlusStore(defaults: defaults, arguments: ["-demoMode", "-cloudPlusLocked"]).plans, CloudPlus.demoPlans)
+        let demo = CloudPlusStore(defaults: defaults, arguments: ["-demoMode", "-cloudPlusLocked"])
+        XCTAssertEqual(demo.plans, CloudPlus.demoPlans)
+        XCTAssertTrue(demo.plans.allSatisfy { demo.product(for: $0) == nil }, "demo mode never sells")
         // A real run offers only what the App Store answered: nothing yet.
         XCTAssertEqual(CloudPlusStore(defaults: defaults, arguments: []).plans, [])
     }

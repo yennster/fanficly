@@ -1991,6 +1991,16 @@
         }
       }
     },
+    "Subscribe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribe"
+          }
+        }
+      }
+    },
     "Colors" : {
       "localizations" : {
         "en" : {
@@ -2101,12 +2111,12 @@
         }
       }
     },
-    "No monthly cap in Claude or ChatGPT." : {
+    "With Fanficly Cloud, in Claude or ChatGPT." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No monthly cap in Claude or ChatGPT."
+            "value" : "With Fanficly Cloud, in Claude or ChatGPT."
           }
         }
       }
@@ -2121,12 +2131,12 @@
         }
       }
     },
-    "Shelves that fill themselves, up to 100." : {
+    "Up to 100 on Fanficly Cloud, some that fill themselves." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shelves that fill themselves, up to 100."
+            "value" : "Up to 100 on Fanficly Cloud, some that fill themselves."
           }
         }
       }
@@ -2141,12 +2151,12 @@
         }
       }
     },
-    "All your reading, charted on the web." : {
+    "On Fanficly Cloud, all your reading charted." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All your reading, charted on the web."
+            "value" : "On Fanficly Cloud, all your reading charted."
           }
         }
       }

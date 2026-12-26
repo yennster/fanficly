@@ -72,12 +72,6 @@ enum CloudPlus {
     /// account: the signed-in account's id from its pass, or none signed out.
     @MainActor static var appAccountToken: UUID? { CloudPlusStore.shared.pass?.account }
 
-    /// "$3.99 a month" for the plan's button; the price is the App Store's,
-    /// in the reader's own currency.
-    static func priceLabel(_ product: Product) -> String {
-        CloudPlusPlan(product: product)?.priceLabel ?? product.displayPrice
-    }
-
     /// What the unlock sheet lists, in order.
     static var features: [CloudPlusFeature] {
         [
@@ -92,13 +86,13 @@ enum CloudPlus {
                              detail: "On the Stats card you share."),
             CloudPlusFeature(id: "edits", symbol: "sparkles", tint: 0x6CB4FF,
                              title: "Unlimited Assistant Edits",
-                             detail: "No monthly cap in Claude or ChatGPT."),
+                             detail: "With Fanficly Cloud, in Claude or ChatGPT."),
             CloudPlusFeature(id: "shelves", symbol: "books.vertical.fill", tint: 0x5FD3A8,
                              title: "Smart Shelves",
-                             detail: "Shelves that fill themselves, up to 100."),
+                             detail: "Up to 100 on Fanficly Cloud, some that fill themselves."),
             CloudPlusFeature(id: "stats", symbol: "chart.bar.fill", tint: 0xFFA25C,
                              title: "Deeper Stats & Yearly Recap",
-                             detail: "All your reading, charted on the web."),
+                             detail: "On Fanficly Cloud, all your reading charted."),
         ]
     }
 
@@ -297,7 +291,7 @@ final class CloudPlusStore {
         do {
             let found = try await Product.products(for: CloudPlus.productIDs)
             products = CloudPlus.productIDs.compactMap { id in found.first { $0.id == id } }
-            productUnavailable = products.isEmpty
+            productUnavailable = plans.isEmpty
         } catch {
             productUnavailable = true
         }

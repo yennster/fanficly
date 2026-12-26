@@ -1582,10 +1582,11 @@ final class CloudPlusUnlockTests: XCTestCase {
         let buy = app.buttons["cloudPlus.buy"].firstMatch
         XCTAssertTrue(app.scrollUntilOnScreen(buy), "Get Cloud+")
         XCTAssertTrue(buy.label.contains("$24.99"), "yearly is picked first: \(buy.label)")
-        for link in ["Restore Purchases", "Terms of Use", "Privacy Policy"] {
-            let element = app.buttons[link].firstMatch
-            XCTAssertTrue(app.scrollUntilOnScreen(element), link)
+        XCTAssertTrue(app.scrollUntilOnScreen(app.buttons["Restore Purchases"].firstMatch), "Restore Purchases")
+        for (id, name) in [("cloudPlus.terms", "Terms of Use"), ("cloudPlus.privacy", "Privacy Policy")] {
+            XCTAssertTrue(app.scrollUntilOnScreen(app.descendants(matching: .any)[id].firstMatch), name)
         }
+        XCTAssertTrue(app.staticTexts["Fanficly Cloud+"].firstMatch.exists, "the subscription's name")
         capture("cloudplus-3-sheet-plans")
 
         let monthly = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Monthly")).firstMatch

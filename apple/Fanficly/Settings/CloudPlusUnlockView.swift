@@ -11,6 +11,7 @@ struct CloudPlusUnlockView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selectedID = CloudPlus.yearlyID
     @State private var subscribing = false
+    @ScaledMetric(relativeTo: .body) private var closeSize = 36
 
     private let cloudPlus = CloudPlusStore.shared
 
@@ -20,11 +21,16 @@ struct CloudPlusUnlockView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
+                Text("Fanficly Cloud+")
+                    .font(.headline)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 64)
+                    .padding(.bottom, 4)
                 Text("Make Fanficly yours.")
                     .font(.largeTitle.weight(.heavy))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 64)
                     .padding(.bottom, 28)
                     .accessibilityAddTraits(.isHeader)
                 CloudPlusIconShelf()
@@ -58,7 +64,6 @@ struct CloudPlusUnlockView: View {
         } message: {
             Text(cloudPlus.notice ?? "")
         }
-        .accessibilityIdentifier("cloudPlus.unlock")
     }
 
     /// Purple's dark-mode accent, the sheet's one accent whatever color the app has.
@@ -72,7 +77,7 @@ struct CloudPlusUnlockView: View {
             Image(systemName: "xmark")
                 .font(.body.weight(.bold))
                 .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
+                .frame(width: closeSize, height: closeSize)
                 .background(.white.opacity(0.16), in: Circle())
                 .contentShape(Circle())
         }
@@ -149,9 +154,9 @@ struct CloudPlusUnlockView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(String(localized: plan.name)), \(plan.priceLabel)"))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityInputLabels([Text(plan.name)])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var buyButton: some View {
@@ -159,27 +164,42 @@ struct CloudPlusUnlockView: View {
             guard let plan = selected else { return }
             Task { await subscribe(plan) }
         } label: {
-            HStack {
-                Text("Get Cloud+")
-                Spacer(minLength: 12)
-                if subscribing {
-                    ProgressView().tint(Self.onAccent)
-                } else if let selected {
-                    Text(selected.displayPrice)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text("Get Cloud+")
+                    Spacer(minLength: 12)
+                    buyPrice
                 }
+                VStack(spacing: 2) {
+                    Text("Get Cloud+")
+                    buyPrice
+                }
+                .frame(maxWidth: .infinity)
             }
             .font(.title3.weight(.bold))
             .foregroundStyle(Self.onAccent)
             .padding(.horizontal, 24)
+            .padding(.vertical, 8)
             .frame(minHeight: 56)
-            .background(Self.accent, in: Capsule())
-            .contentShape(Capsule())
+            .background(Self.accent, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(selected == nil || cloudPlus.isBusy)
         .opacity(selected == nil ? 0.5 : 1)
         .accessibilityLabel(selected.map { Text("Get Cloud+, \($0.priceLabel)") } ?? Text("Get Cloud+"))
+        .accessibilityInputLabels([Text("Get Cloud+"), Text("Subscribe")])
         .accessibilityIdentifier("cloudPlus.buy")
+    }
+
+    @ViewBuilder
+    private var buyPrice: some View {
+        if subscribing {
+            ProgressView().tint(Self.onAccent)
+        } else if let selected {
+            Text(selected.priceLabel)
+                .font(.body.weight(.semibold))
+        }
     }
 
     private func subscribe(_ plan: CloudPlusPlan) async {
@@ -216,7 +236,9 @@ struct CloudPlusUnlockView: View {
         }
         .disabled(cloudPlus.isBusy)
         Link("Terms of Use", destination: CloudPlus.termsURL)
+            .accessibilityIdentifier("cloudPlus.terms")
         Link("Privacy Policy", destination: CloudPlus.privacyURL)
+            .accessibilityIdentifier("cloudPlus.privacy")
     }
 }
 
@@ -224,13 +246,14 @@ struct CloudPlusUnlockView: View {
 private struct CloudPlusFeatureRow: View {
     let feature: CloudPlusFeature
     let showsDivider: Bool
+    @ScaledMetric(relativeTo: .body) private var badgeSize = 40
 
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: feature.symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(feature.tint)
-                .frame(width: 40, height: 40)
+                .frame(width: badgeSize, height: badgeSize)
                 .background(feature.tint.opacity(0.2), in: Circle())
                 .accessibilityHidden(true)
             HStack(spacing: 12) {

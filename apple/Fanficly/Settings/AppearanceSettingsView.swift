@@ -1,5 +1,4 @@
 import SwiftUI
-import StoreKit
 import UIKit
 
 /// Settings → App Color & Icon (#271): the app's color theme, a preview of it,
@@ -98,12 +97,11 @@ struct AppearanceSettingsView: View {
         .task { await cloudPlus.loadProducts() }
         .onChange(of: cloudPlus.isUnlocked) { _, unlocked in
             // However it arrived (a plan bought here, Restore, another
-            // device), the color being tried becomes the app's color.
-            guard unlocked, let tried = previewTheme else { return }
-            previewTheme = nil
-            pickColor(tried)
+            // device), the color being tried becomes the app's color, once
+            // the sheet has gone so its icon offer isn't lost.
+            if unlocked, !showsUnlock { keepTriedColor() }
         }
-        .sheet(isPresented: $showsUnlock) {
+        .sheet(isPresented: $showsUnlock, onDismiss: keepTriedColor) {
             CloudPlusUnlockView()
         }
         .alert(
@@ -163,7 +161,7 @@ struct AppearanceSettingsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "sparkles")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(CloudPlusUnlockView.onAccent)
                             .frame(width: 32, height: 32)
                             .background(CloudPlusUnlockView.accent.gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .accessibilityHidden(true)
@@ -241,6 +239,12 @@ struct AppearanceSettingsView: View {
             .foregroundStyle(.white, Color.secondary)
             .offset(x: 4, y: 4)
             .accessibilityHidden(true)
+    }
+
+    private func keepTriedColor() {
+        guard cloudPlus.isUnlocked, let tried = previewTheme else { return }
+        previewTheme = nil
+        pickColor(tried)
     }
 
     private func pickColor(_ option: ColorTheme) {
