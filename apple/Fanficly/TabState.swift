@@ -57,6 +57,9 @@ final class TabState {
 final class SearchSession {
     /// The keywords in the search box.
     var text = ""
+    /// A saved search's widget or shortcut route (`fanficly://search?query=`)
+    /// waiting for this window's Search tab to run it.
+    var pendingQuery = ""
     /// Everything else, shown as chips: tapped suggestions, the Filters
     /// sheet, and `key:value` tokens typed into the box (moved here when the
     /// search runs). Also carries the sort.

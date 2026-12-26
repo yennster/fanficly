@@ -229,7 +229,7 @@ struct HoldStillWhileHidden: ViewModifier {
     var safeTop: CGFloat { window?.safeAreaInsets.top ?? 0 }
 }
 
-private struct HostWindowFinder: UIViewRepresentable {
+struct HostWindowFinder: UIViewRepresentable {
     let window: HostWindow
 
     func makeUIView(context: Context) -> FinderView {

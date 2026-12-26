@@ -87,6 +87,11 @@ targets:
             LSItemContentTypes:
               - org.idpf.epub-container
         LSSupportsOpeningDocumentsInPlace: true
+        # More than one window: iPad, the Mac (File > New Window) and the
+        # unfolded iPhone Duo. Needed here: with GENERATE_INFOPLIST_FILE off,
+        # INFOPLIST_KEY_UIApplicationSceneManifest_Generation writes nothing.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
         UILaunchScreen:
           UIColorName: ""
         # All four on iPhone too: iPhone Duo's multitasking requires every
@@ -334,7 +339,7 @@ schemes:
     test:
       targets:
         - name: FanficlyUITests
-          selectedTests: [ReaderLayoutTests, NonReaderAccessibilityTests, WhatsNewScreenshotTests]
+          selectedTests: [ReaderLayoutTests, NonReaderAccessibilityTests, WhatsNewScreenshotTests, MultipleWindowsScreenshotTests]
   # ScreenshotTests alone: the store art, in Xcode Cloud
   # (bin/xcode-cloud-store-art.py).
   FanficlyScreenshots:

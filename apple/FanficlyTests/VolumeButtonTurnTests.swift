@@ -42,4 +42,43 @@ final class VolumeButtonTurnTests: XCTestCase {
         XCTAssertEqual(ReaderKeyAction.action(for: .pageUp, shift: false, otherModifiers: false, mode: .continuous),
                        .scrollScreen(forward: false))
     }
+
+    #if !targetEnvironment(macCatalyst)
+    /// Readers open in two windows: one press turns one of them, the reader
+    /// that asked last; the other gets the buttons back when it lets go.
+    @MainActor
+    func test_oneReaderAtATimeHoldsTheButtons() {
+        let first = VolumeButtonPageTurner()
+        let second = VolumeButtonPageTurner()
+        first.start()
+        XCTAssertTrue(first.isRunning)
+
+        second.start()
+        XCTAssertFalse(first.isRunning)
+        XCTAssertTrue(second.isRunning)
+
+        second.stop()
+        XCTAssertTrue(first.isRunning, "back to the reader still open")
+        first.stop()
+        XCTAssertFalse(first.isRunning)
+    }
+
+    /// Narration in one window keeps the volume buttons for volume in all.
+    @MainActor
+    func test_spokenAudioTakesTheButtonsFromEveryReader() {
+        let reader = VolumeButtonPageTurner()
+        let narrator = NSObject()
+        reader.start()
+        XCTAssertTrue(reader.isRunning)
+
+        SpokenAudioSession.claim(narrator)
+        XCTAssertFalse(reader.isRunning)
+        reader.start()
+        XCTAssertFalse(reader.isRunning, "not while something speaks")
+
+        SpokenAudioSession.release(narrator)
+        XCTAssertTrue(reader.isRunning)
+        reader.stop()
+    }
+    #endif
 }

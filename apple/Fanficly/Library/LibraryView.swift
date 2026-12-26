@@ -9,7 +9,7 @@ struct LibraryView: View {
     @Query private var readingStats: [ReadingStat]
     /// Settings → Reading Stats. Off, the stats strip goes with the Stats tab.
     @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
-    @AppStorage("app.selectedTabRaw") private var selectedTabRaw: String = "search"
+    @Environment(\.selectTab) private var selectTab
     @AppStorage(LibrarySort.keyStorageKey) private var sortKeyRaw = LibrarySort.default.key.rawValue
     @AppStorage(LibrarySort.ascendingStorageKey) private var sortAscending = LibrarySort.default.ascending
     @Environment(\.modelContext) private var context
@@ -124,7 +124,7 @@ struct LibraryView: View {
                     if readingStatsEnabled && !readingStats.isEmpty {
                         Section {
                             Button {
-                                selectedTabRaw = SidebarItem.stats.rawValue
+                                selectTab?(.stats)
                             } label: {
                                 LibraryStatsStrip(
                                     summary: ReadingStatsAggregator.summarize(readingStats.map(\.snapshot), interval: nil),
