@@ -83,4 +83,15 @@ public class CloudPlusUnlockTests
         settings.SetBool(CloudPlusUnlock.BadgeKey, false);
         Assert.False(CloudPlusUnlock.ShowsBadge(settings, unlocked: true));
     }
+
+    [Fact]
+    public void UnlockDialog_ListsTheAppleAppsFeatures_WithCurrentCounts()
+    {
+        var features = CloudPlusUnlock.Features;
+        Assert.Equal(["colors", "icons", "badge", "edits", "shelves", "stats"], features.Select(f => f.Id));
+        Assert.Equal(features.Count, features.Select(f => f.Symbol).Distinct().Count());
+        Assert.StartsWith($"{ColorThemes.All.Count} colors", features[0].Detail);
+        Assert.StartsWith($"{AppIcons.All.Count} icons", features[1].Detail);
+        Assert.All(features, f => Assert.False(string.IsNullOrWhiteSpace(f.Title)));
+    }
 }

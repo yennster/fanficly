@@ -82,6 +82,8 @@ public static class Symbols
         ["forward.fill"] = "",         // Next
         ["speedometer"] = "",
         ["moon.zzz"] = "\uE708",           // QuietHours (sleep timer)
+        ["square.grid.2x2"] = "\uE80A",    // GridView
+        ["rosette"] = "\uE9D9",            // Ribbon
         ["music.note"] = "",
 
         // Fandom categories

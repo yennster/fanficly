@@ -270,6 +270,18 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             Assert.DoesNotContain(", Red", s.ById("settings.colorTheme")?.Name ?? "");
             Assert.False(HasRed(s.ById("settings.showReadingProgress")), "A color only tried stayed after leaving the screen.");
             s.Snap(folder, "7-locked-back");
+
+            OpenColorThemes(s);
+            Assert.True(s.Tap(4, "settings.cloudPlus.get"), "No Get Fanficly Cloud+ row.");
+            Assert.True(s.ById("cloudPlus.unlock", 8) is not null, "Get Fanficly Cloud+ didn't open the unlock dialog.");
+            foreach (var feature in new[] { "colors", "icons", "badge", "edits", "shelves", "stats" })
+                Assert.True(s.ById($"cloudPlus.feature.{feature}", 2) is not null, $"The unlock dialog left out {feature}.");
+            s.Settle(1000);
+            s.Snap(folder, "8-unlock");
+            s.Keys(VirtualKeyShort.ESCAPE);
+            s.Settle(600);
+            Assert.True(s.ById("cloudPlus.unlock", 1) is null, "Esc didn't close the unlock dialog.");
+            Assert.Equal("App color & icon", s.HeaderTitle);
         }
 
         static void OpenColorThemes(AppSession s)
