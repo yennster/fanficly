@@ -119,7 +119,7 @@ public sealed class CloudSettingsScreen : Screen
     {
         var rows = new List<UIElement>
         {
-            UI.UI.Text("Sync your library with your other devices, the web and AI assistants like Claude and ChatGPT. Chapter text stays on your PC.", wrap: true)
+            UI.UI.Text("Sync your library across your devices and the web, and let AI assistants like Claude and ChatGPT use it when you ask. Chapter text stays on your PC.", wrap: true)
                 .Also(t => t.Margin = new Thickness(16, 12, 16, 12)),
         };
         if (cloud is { IsSigningIn: true })

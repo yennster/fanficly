@@ -523,7 +523,7 @@ public sealed class SyncSettingsScreen : Screen
         var dialog = new ContentDialog
         {
             Title = "Clear Synced Data?",
-            Content = UI.UI.Text("This deletes your library backup from the sync folder. The library on this PC stays."),
+            Content = UI.UI.Text("This deletes your library backup from the sync folder. The library on this PC stays. Other devices get no changes until one backs up again."),
             PrimaryButtonText = "Clear and Turn Off Sync",
             SecondaryButtonText = "Clear and Keep Syncing",
             CloseButtonText = "Cancel",

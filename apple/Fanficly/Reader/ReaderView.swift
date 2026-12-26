@@ -493,8 +493,6 @@ struct ReaderView: View {
                     TextField("Profile Name", text: $newProfileName)
                     Button("Cancel", role: .cancel) { }
                     Button("Save") { save(newProfileName) }
-                } message: {
-                    Text("Enter a name for this reader settings configuration profile.")
                 }
                 .alert("Rename Profile",
                        isPresented: Binding(get: { renamingProfile != nil },

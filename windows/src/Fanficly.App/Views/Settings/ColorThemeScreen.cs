@@ -165,7 +165,7 @@ public sealed class ColorThemeScreen : Screen
             SettingsKit.Note("Every color and window icon, a badge for shared stats, unlimited AI assistant edits, deeper stats "
                 + "and a yearly recap on Fanficly Cloud. Reading stays free.", "sparkles"),
             get,
-        ], footer: "Subscribe on the Fanficly website, then sign in to Fanficly Cloud here.");
+        ], footer: "Subscribe on the Fanficly website, then sign in to Fanficly Cloud in Settings.");
     }
 
     private void OnUnlockChanged()

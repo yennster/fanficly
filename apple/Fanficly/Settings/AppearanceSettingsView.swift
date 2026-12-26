@@ -99,6 +99,8 @@ struct AppearanceSettingsView: View {
                 } footer: {
                     #if targetEnvironment(macCatalyst)
                     Text("Finder and Launchpad keep the purple icon.")
+                    #else
+                    Text("The name under the icon still reads Fanficly.")
                     #endif
                 }
             }

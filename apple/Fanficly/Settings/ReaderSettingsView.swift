@@ -224,7 +224,7 @@ struct ReaderSettingsView: View {
         if contrast == .increased {
             Section {
                 Label {
-                    Text("High Contrast is on. Match System or Dracula Navy reads best.")
+                    Text("System high contrast is on. Match System or Dracula Navy reads best.")
                 } icon: {
                     Image(systemName: "circle.lefthalf.striped.horizontal")
                         .foregroundColor(.orange)
@@ -437,9 +437,9 @@ struct ReaderSettingsView: View {
             .help("Hear the selected voice at this speed.")
         } footer: {
             #if targetEnvironment(macCatalyst)
-            Text("Add voices in System Settings → Accessibility → Spoken Content.")
+            Text("Add voices in System Settings → Accessibility.")
             #else
-            Text("Add voices in Settings → Accessibility → Spoken Content.")
+            Text("Add voices in Settings → Accessibility.")
             #endif
         }
     }

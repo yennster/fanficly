@@ -89,7 +89,7 @@ struct SettingsView: View {
             } header: {
                 Text("Reading Stats")
             } footer: {
-                Text("Off hides Stats and pauses your streak.")
+                Text("Off hides Stats and pauses your streak. Nothing is deleted.")
             }
             NotificationsSettingsSection()
             Section("iCloud Sync") {
@@ -219,7 +219,7 @@ struct SettingsView: View {
                         }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text("This deletes your library backup from iCloud. The library on this device stays.")
+                        Text("This deletes your library backup from iCloud. The library on this device stays. Other devices get no changes until one backs up again.")
                     }
                 } else {
                     Button {
@@ -451,7 +451,7 @@ struct EPUBStorageSection: View {
                     Button("Export") { exporter.start(plan, context: context) }
                     Button("Cancel", role: .cancel) {}
                 } message: { _ in
-                    Text("Makes one EPUB per story from this device, without going online.")
+                    Text("Makes one EPUB per story from what's saved on this device, without going online.")
                 }
                 .sheet(isPresented: Binding(
                     get: { exporter.shareURLs != nil }, set: { if !$0 { exporter.shareURLs = nil } })) {

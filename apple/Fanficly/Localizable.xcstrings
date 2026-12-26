@@ -1881,16 +1881,6 @@
         }
       }
     },
-    "Makes one EPUB per story from this device, without going online." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Makes one EPUB per story from this device, without going online."
-          }
-        }
-      }
-    },
     "No password: you get a 6-digit code by email." : {
       "localizations" : {
         "en" : {
@@ -1901,42 +1891,62 @@
         }
       }
     },
-    "Off hides Stats and pauses your streak." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off hides Stats and pauses your streak."
-          }
-        }
-      }
-    },
-    "Sync your library with your other devices, the web and AI assistants like Claude and ChatGPT. Chapter text stays on your device." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sync your library with your other devices, the web and AI assistants like Claude and ChatGPT. Chapter text stays on your device."
-          }
-        }
-      }
-    },
-    "This deletes your library backup from iCloud. The library on this device stays." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This deletes your library backup from iCloud. The library on this device stays."
-          }
-        }
-      }
-    },
     "Your stories still read offline." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your stories still read offline."
+          }
+        }
+      }
+    },
+    "Makes one EPUB per story from what's saved on this device, without going online." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes one EPUB per story from what's saved on this device, without going online."
+          }
+        }
+      }
+    },
+    "Off hides Stats and pauses your streak. Nothing is deleted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off hides Stats and pauses your streak. Nothing is deleted."
+          }
+        }
+      }
+    },
+    "Sync your library across your devices and the web, and let AI assistants like Claude and ChatGPT use it when you ask. Chapter text stays on your device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync your library across your devices and the web, and let AI assistants like Claude and ChatGPT use it when you ask. Chapter text stays on your device."
+          }
+        }
+      }
+    },
+    "The name under the icon still reads Fanficly." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name under the icon still reads Fanficly."
+          }
+        }
+      }
+    },
+    "This deletes your library backup from iCloud. The library on this device stays. Other devices get no changes until one backs up again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes your library backup from iCloud. The library on this device stays. Other devices get no changes until one backs up again."
           }
         }
       }

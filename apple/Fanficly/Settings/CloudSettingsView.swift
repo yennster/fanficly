@@ -76,7 +76,7 @@ struct CloudSettingsView: View {
 
     @ViewBuilder private var signedOut: some View {
         Section {
-            Text("Sync your library with your other devices, the web and AI assistants like Claude and ChatGPT. Chapter text stays on your device.")
+            Text("Sync your library across your devices and the web, and let AI assistants like Claude and ChatGPT use it when you ask. Chapter text stays on your device.")
             Button {
                 Task { await signIn() }
             } label: {

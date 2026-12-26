@@ -61,7 +61,7 @@ public sealed class SettingsScreen : Screen
                     ReadingStatsSetting.IsEnabled(),
                     on => KeyValueStores.Default.SetBool(ReadingStatsSetting.Key, on),
                     "chart.bar.xaxis", automationId: "settings.readingStats"),
-            ], footer: "Off hides Stats and pauses your streak."),
+            ], footer: "Off hides Stats and pauses your streak. Nothing is deleted."),
             _storageHost,
             SyncSection(),
             _notificationsHost,
@@ -157,7 +157,7 @@ public sealed class SettingsScreen : Screen
             }
             var confirmed = await Dialogs.ConfirmAsync(
                 $"Export {plan.Count} EPUB {(plan.Count == 1 ? "file" : "files")} (about {FormatBytes(plan.EstimatedBytes)})?",
-                "Makes one EPUB per story from this PC, without going online.",
+                "Makes one EPUB per story from what's saved on this PC, without going online.",
                 "Choose Folder…");
             if (!confirmed) return;
             var picker = new Windows.Storage.Pickers.FolderPicker

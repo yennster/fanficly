@@ -157,7 +157,7 @@ public sealed class ReaderSettingsScreen : Screen
         {
             content.Children.Add(UI.UI.Section(null,
             [
-                SettingsKit.Note("High contrast is on. Match System or Dracula Navy reads best.",
+                SettingsKit.Note("System high contrast is on. Match System or Dracula Navy reads best.",
                     "circle.lefthalf.striped.horizontal", Theme.Warning),
             ]));
         }
