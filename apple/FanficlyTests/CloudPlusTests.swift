@@ -92,6 +92,39 @@ final class CloudPlusTests: XCTestCase {
         XCTAssertFalse(CloudPlusStore(defaults: defaults, arguments: ["-demoMode", "-cloudPlusLocked"]).isUnlocked)
     }
 
+    func test_unlockSheet_listsEachFeatureOnce_withCurrentCounts() {
+        let features = CloudPlus.features
+        XCTAssertEqual(features.map(\.id), ["colors", "icons", "badge", "edits", "shelves", "stats"])
+        XCTAssertEqual(Set(features.map(\.symbol)).count, features.count, "each row has its own symbol")
+        let details = features.map { String(localized: $0.detail) }
+        XCTAssertTrue(details[0].hasPrefix("\(ColorTheme.allCases.count) colors"), details[0])
+        XCTAssertTrue(details[1].hasPrefix("\(AppIconOption.allCases.count) icons"), details[1])
+    }
+
+    func test_plans_nameTheirPeriod_inPriceAndTerms() {
+        let yearly = CloudPlusPlan(id: CloudPlus.yearlyID, period: .year, displayPrice: "$24.99")
+        let monthly = CloudPlusPlan(id: CloudPlus.monthlyID, period: .month, displayPrice: "$2.99")
+        XCTAssertEqual(String(localized: yearly.name), "Yearly")
+        XCTAssertEqual(String(localized: monthly.name), "Monthly")
+        XCTAssertEqual(yearly.priceLabel, "$24.99 a year")
+        XCTAssertEqual(monthly.priceLabel, "$2.99 a month")
+        // App Review: the period and how to cancel, on the screen that sells.
+        XCTAssertTrue(yearly.renewalTerms.contains("renews every year"), yearly.renewalTerms)
+        XCTAssertTrue(monthly.renewalTerms.contains("renews every month"), monthly.renewalTerms)
+        for plan in [yearly, monthly] {
+            XCTAssertTrue(plan.renewalTerms.contains("24 hours before the end of the period"), plan.renewalTerms)
+        }
+    }
+
+    func test_demoPlans_yearlyFirst_andOnlyOnTheLockedDemoScreen() {
+        XCTAssertEqual(CloudPlus.demoPlans.map(\.id), CloudPlus.productIDs)
+        XCTAssertEqual(CloudPlus.demoPlans.map(\.period), [.year, .month])
+        let defaults = makeDefaults()
+        XCTAssertEqual(CloudPlusStore(defaults: defaults, arguments: ["-demoMode", "-cloudPlusLocked"]).plans, CloudPlus.demoPlans)
+        // A real run offers only what the App Store answered: nothing yet.
+        XCTAssertEqual(CloudPlusStore(defaults: defaults, arguments: []).plans, [])
+    }
+
     func test_theStoreKitTestFile_sellsTheSamePlans() throws {
         // CloudPlus.storekit, which Xcode's Run uses, must name the real plans.
         let file = URL(fileURLWithPath: #filePath)

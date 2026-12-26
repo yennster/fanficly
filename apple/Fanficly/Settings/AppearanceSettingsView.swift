@@ -9,14 +9,13 @@ import UIKit
 /// purple icon, say), and a cutesy or incognito icon stays put.
 ///
 /// Purple is free; the other colors and icons come with Fanficly Cloud+, the
-/// optional subscription (`CloudPlus.swift`), subscribed to or restored in
-/// this screen's first section. Until then a locked color shows in the
-/// preview only, and a locked icon points to the plans.
+/// optional subscription (`CloudPlus.swift`), sold in the unlock sheet
+/// (`CloudPlusUnlockView`) that this screen's first section and a locked icon
+/// open. Until then a locked color shows in the preview only.
 struct AppearanceSettingsView: View {
     @AppStorage(ColorTheme.storageKey) private var themeRaw: String = ColorTheme.defaultTheme.rawValue
     @AppStorage(CloudPlus.badgeKey) private var showsCloudPlusBadge = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.purchase) private var purchase
     @State private var currentIcon: AppIconOption = .defaultIcon
     /// The icon offered after picking a color whose icon isn't showing.
     @State private var offeredIcon: AppIconOption?
@@ -24,15 +23,10 @@ struct AppearanceSettingsView: View {
     @State private var iconError: String?
     /// A locked color tapped to try it: shown in the preview only.
     @State private var previewTheme: ColorTheme?
-    /// A locked icon tapped: points to the plans.
-    @State private var lockedIcon: AppIconOption?
-    /// The plan being subscribed to, for its spinner.
-    @State private var subscribing: Product.ID?
-    /// Bumped to scroll up to the plans.
-    @State private var showPlans = 0
+    /// The Cloud+ unlock sheet is up.
+    @State private var showsUnlock = false
 
     private let cloudPlus = CloudPlusStore.shared
-    private static let plansID = "cloudPlus.plans"
 
     /// The color in use: the stored one, or purple while it's locked.
     private var theme: ColorTheme {
@@ -48,15 +42,6 @@ struct AppearanceSettingsView: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            list
-                .onChange(of: showPlans) {
-                    withAnimation { proxy.scrollTo(Self.plansID, anchor: .top) }
-                }
-        }
-    }
-
-    private var list: some View {
         List {
             cloudPlusSection
 
@@ -118,19 +103,13 @@ struct AppearanceSettingsView: View {
             previewTheme = nil
             pickColor(tried)
         }
-        .alert(
-            "Part of Fanficly Cloud+",
-            isPresented: Binding(get: { lockedIcon != nil }, set: { if !$0 { lockedIcon = nil } }),
-            presenting: lockedIcon
-        ) { _ in
-            Button("See Plans") { showPlans += 1 }
-            Button("Not Now", role: .cancel) {}
-        } message: { option in
-            Text("The \(String(localized: option.title)) icon comes with Fanficly Cloud+, which also unlocks every color and icon.")
+        .sheet(isPresented: $showsUnlock) {
+            CloudPlusUnlockView()
         }
         .alert(
             "Fanficly Cloud+",
-            isPresented: Binding(get: { cloudPlus.notice != nil }, set: { if !$0 { cloudPlus.notice = nil } })
+            // The unlock sheet shows its own while it's up.
+            isPresented: Binding(get: { cloudPlus.notice != nil && !showsUnlock }, set: { if !$0 { cloudPlus.notice = nil } })
         ) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -178,73 +157,37 @@ struct AppearanceSettingsView: View {
                 Toggle("Cloud+ Badge on Shared Stats", isOn: $showsCloudPlusBadge)
                 Link("Manage Subscription", destination: CloudPlus.manageURL)
             } else {
-                Text("Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. It also upgrades Fanficly Cloud, which connects your library to AI assistants like Claude and ChatGPT: ask what to read next, paste an AO3 link to save a fic, and update, organize and review your library just by asking. Cloud+ makes those edits unlimited and adds deeper reading stats and a yearly recap on the web. Everything for reading stays free.")
-                    .font(.subheadline)
-                    .id(Self.plansID)
-                ForEach(cloudPlus.products, id: \.id) { product in
-                    planButton(product)
-                }
-                if cloudPlus.products.isEmpty && !cloudPlus.productUnavailable {
-                    HStack {
-                        Text("Loading plans…")
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        ProgressView()
+                Button {
+                    showsUnlock = true
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 32, height: 32)
+                            .background(CloudPlusUnlockView.accent.gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .accessibilityHidden(true)
+                        Text("Get Fanficly Cloud+")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
                     }
+                    .contentShape(Rectangle())
                 }
-                Button("Restore Purchases") {
-                    Task { await cloudPlus.restore() }
-                }
-                .disabled(cloudPlus.isBusy)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("cloudPlus.open")
             }
         } header: {
             Text("Fanficly Cloud+")
         } footer: {
             if cloudPlus.isUnlocked {
                 Text("Shows “Fanficly Cloud+” on the reading card you share from Stats.")
-            } else if cloudPlus.productUnavailable {
-                Text("The App Store can't be reached right now. Try again later.")
-            } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Payment is charged to your Apple Account. A subscription renews automatically unless you cancel it at least 24 hours before the end of the period, in your Apple Account settings.")
-                    HStack(spacing: 16) {
-                        Link("Terms of Use", destination: CloudPlus.termsURL)
-                        Link("Privacy Policy", destination: CloudPlus.privacyURL)
-                    }
-                }
             }
         }
-    }
-
-    /// One plan: its name and its price per period, from the App Store.
-    private func planButton(_ product: Product) -> some View {
-        Button {
-            Task { await subscribe(product) }
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(product.displayName)
-                    Text(CloudPlus.priceLabel(product))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if subscribing == product.id {
-                    ProgressView()
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .disabled(cloudPlus.isBusy)
-        .accessibilityLabel(Text("\(product.displayName), \(CloudPlus.priceLabel(product))"))
-    }
-
-    /// Subscribes; a color being tried becomes the app's color
-    /// (`onChange(of: cloudPlus.isUnlocked)`).
-    private func subscribe(_ product: Product) async {
-        subscribing = product.id
-        defer { subscribing = nil }
-        _ = await cloudPlus.buy(product, with: purchase)
     }
 
     // MARK: Color
@@ -373,7 +316,7 @@ struct AppearanceSettingsView: View {
         let locked = !cloudPlus.isUnlocked && !CloudPlus.isFree(icon: option)
         return Button {
             if locked {
-                lockedIcon = option
+                showsUnlock = true
             } else {
                 Task { await setIcon(option) }
             }
