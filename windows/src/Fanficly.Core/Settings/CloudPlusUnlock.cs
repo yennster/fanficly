@@ -59,9 +59,9 @@ public static class CloudPlusUnlock
         new("colors", "paintpalette", "Every app color", $"{ColorThemes.All.Count} colors, in light and dark."),
         new("icons", "square.grid.2x2", "Every window icon", $"{AppIcons.All.Count} icons, from cute to incognito."),
         new("badge", "rosette", "Cloud+ badge", "On the Stats card you share."),
-        new("edits", "sparkles", "Unlimited assistant edits", "No monthly cap in Claude or ChatGPT."),
-        new("shelves", "books.vertical", "Smart shelves", "Shelves that fill themselves, up to 100."),
-        new("stats", "chart.bar.xaxis", "Deeper stats & yearly recap", "All your reading, charted on the web."),
+        new("edits", "sparkles", "Unlimited assistant edits", "With Fanficly Cloud, in Claude or ChatGPT."),
+        new("shelves", "books.vertical", "Smart shelves", "Up to 100 on Fanficly Cloud, some that fill themselves."),
+        new("stats", "chart.bar.xaxis", "Deeper stats & yearly recap", "On Fanficly Cloud, all your reading charted."),
     ];
 
     /// <summary>Whether the shared Stats card shows the badge.</summary>

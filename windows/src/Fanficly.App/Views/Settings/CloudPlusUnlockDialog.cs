@@ -72,6 +72,9 @@ public static class CloudPlusUnlockDialog
         Brush text = contrast ? Theme.TextPrimary : new SolidColorBrush(Colors.White);
         var sky = new Canvas { IsHitTestVisible = false }.A11yHidden();
 
+        var eyebrow = UI.UI.Text("Fanficly Cloud+", Theme.Style.Headline, text);
+        eyebrow.Opacity = contrast ? 1 : 0.8;
+        eyebrow.Margin = new Thickness(0, 0, 44, 4);
         var title = UI.UI.Text("Make Fanficly yours.", Theme.Style.LargeTitle, text).A11yHeading();
         title.FontWeight = Microsoft.UI.Text.FontWeights.Bold;
         title.Margin = new Thickness(0, 0, 44, 0);
@@ -95,7 +98,7 @@ public static class CloudPlusUnlockDialog
         var ruler = new Canvas { Height = 16, IsHitTestVisible = false }.A11yHidden();
         ruler.SizeChanged += (_, e) => DrawRuler(ruler, e.NewSize.Width, text);
 
-        var stack = UI.UI.VStack(0, title, Spacer(24), shelf, Spacer(10), ruler);
+        var stack = UI.UI.VStack(0, eyebrow, title, Spacer(24), shelf, Spacer(10), ruler);
         stack.Padding = new Thickness(22, 26, 22, 22);
 
         var layers = new Grid();
