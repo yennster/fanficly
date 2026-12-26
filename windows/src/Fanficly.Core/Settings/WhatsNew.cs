@@ -23,20 +23,16 @@ public sealed record WhatsNewRelease(string Version, DateOnly? Date, IReadOnlyLi
 }
 
 /// <summary>
-/// What's New (#422; the Swift <c>WhatsNew</c>): a dialog the first time the
-/// app opens after an update, and Settings → About → What's New with every
-/// release. The text is the repository's changelog/whats-new.json, shared with
-/// the Apple app and embedded in this assembly, so nothing is fetched. The
-/// release workflow's store notes come from the same entry.
+/// What's New (#422; the Swift <c>WhatsNew</c>): Settings → About → What's New
+/// with every release (the app doesn't pop it up after an update). The text
+/// is the repository's changelog/whats-new.json, shared with the Apple app and
+/// embedded in this assembly, so nothing is fetched. The release workflow's
+/// store notes come from the same entry.
 /// </summary>
 public static class WhatsNew
 {
     /// <summary>This app's name in the changelog's <c>platforms</c> lists.</summary>
     public const string Platform = "windows";
-
-    /// <summary>"whatsNew.lastSeenVersion": the newest release whose What's New
-    /// this PC has shown (or skipped on a fresh install). The Apple app's key.</summary>
-    public const string LastSeenKey = "whatsNew.lastSeenVersion";
 
     private const string ResourceName = "Fanficly.Core.whats-new.json";
 
@@ -75,10 +71,9 @@ public static class WhatsNew
             ? list.EnumerateArray().Select(p => p.GetString() ?? "").ToList()
             : null;
 
-    /// <summary>The releases the app shows (the dialog's newest and Settings'
-    /// list): the embedded changelog's shipped ones. An entry gets its date when
-    /// its release goes out, so one written ahead of a release stays hidden
-    /// from builds shipped before it.</summary>
+    /// <summary>The releases Settings lists: the embedded changelog's shipped
+    /// ones. An entry gets its date when its release goes out, so one written
+    /// ahead of a release stays hidden from builds shipped before it.</summary>
     public static IReadOnlyList<WhatsNewRelease> Releases => _releases ??= Released(AllReleases);
     private static IReadOnlyList<WhatsNewRelease>? _releases;
 
@@ -102,20 +97,5 @@ public static class WhatsNew
     {
         try { return Parse(EmbeddedJson()); }
         catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException) { return []; }
-    }
-
-    public enum Action { Nothing, Record, Show }
-
-    /// <summary>What a launch does with the newest release. <paramref name="isExistingUser"/>:
-    /// the app was set up before this launch (the 17+ confirmation was already
-    /// given), so this is an update, not a fresh install, which only records
-    /// the newest release as seen. <paramref name="openedIntoContent"/>: the
-    /// launch opened a story, a link, a file or a share, which the dialog
-    /// mustn't cover; it waits for the next plain launch.</summary>
-    public static Action LaunchDecision(WhatsNewRelease? newest, string? lastSeen, bool isExistingUser, bool openedIntoContent)
-    {
-        if (newest is null || lastSeen == newest.Version) return Action.Nothing;
-        if (!isExistingUser) return Action.Record;
-        return openedIntoContent ? Action.Nothing : Action.Show;
     }
 }

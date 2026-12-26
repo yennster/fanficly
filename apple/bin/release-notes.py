@@ -29,7 +29,7 @@ The release's What's New entry in ../changelog/whats-new.json (the one whose
 version is project.yml's MARKETING_VERSION), when there is one and that version
 has no v* tag yet (a Windows-only run or a beta of an already released version
 keeps the pull request lines), is the store text instead: one "• Title: detail" line per theme that applies to the app. It is
-also what the apps show in their What's New pop-up and Settings, so the stores
+also what the apps list in Settings → About → What's New, so the stores
 and the apps say the same short, theme-based thing. Without an entry the notes
 fall back to the pull request lines above, with a warning.
 
@@ -237,7 +237,7 @@ def main() -> None:
     else:
         if not run("git", "tag", "--list", f"v{version}"):
             print(f"::warning::No What's New entry for {version} in changelog/whats-new.json: the apps won't "
-                  "show a What's New pop-up for it, and the store notes list the merged pull requests.", file=sys.stderr)
+                  "list it in What's New, and the store notes list the merged pull requests.", file=sys.stderr)
         apple_text = bullets(store_lines("Apple"), APPLE_LIMIT)
         # Empty when nothing changed on Windows: the Store release then keeps
         # windows/store/listing/en-us/release_notes.txt.

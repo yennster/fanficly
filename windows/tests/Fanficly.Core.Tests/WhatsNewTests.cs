@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Fanficly.Core.Tests;
 
 /// <summary>What's New (#422; the Swift WhatsNewTests): the shared changelog's
-/// releases for this app, and when the dialog shows after an update.</summary>
+/// releases for this app, which Settings → About → What's New lists.</summary>
 public sealed partial class WhatsNewTests
 {
     private const string Sample = """
@@ -51,32 +51,6 @@ public sealed partial class WhatsNewTests
         Assert.Equal("1.14", new WhatsNewRelease("1.14.0", null, []).DisplayVersion);
         Assert.Equal("1.11.1", new WhatsNewRelease("1.11.1", null, []).DisplayVersion);
     }
-
-    private static readonly WhatsNewRelease Newest = new("2.1.0", null, [new("sparkles", "T", "D")]);
-
-    [Fact]
-    public void AnUpdateShowsTheNewestRelease_OnlyOnce()
-    {
-        Assert.Equal(WhatsNew.Action.Show, WhatsNew.LaunchDecision(Newest, "2.0.0", isExistingUser: true, openedIntoContent: false));
-        // Updating from a version from before What's New shows it too.
-        Assert.Equal(WhatsNew.Action.Show, WhatsNew.LaunchDecision(Newest, null, isExistingUser: true, openedIntoContent: false));
-        Assert.Equal(WhatsNew.Action.Nothing, WhatsNew.LaunchDecision(Newest, "2.1.0", isExistingUser: true, openedIntoContent: false));
-    }
-
-    [Fact]
-    public void AFreshInstallRecordsWithoutShowing()
-    {
-        Assert.Equal(WhatsNew.Action.Record, WhatsNew.LaunchDecision(Newest, null, isExistingUser: false, openedIntoContent: false));
-        Assert.Equal(WhatsNew.Action.Record, WhatsNew.LaunchDecision(Newest, null, isExistingUser: false, openedIntoContent: true));
-    }
-
-    [Fact]
-    public void ALaunchIntoAStoryWaitsForTheNextLaunch() =>
-        Assert.Equal(WhatsNew.Action.Nothing, WhatsNew.LaunchDecision(Newest, "2.0.0", isExistingUser: true, openedIntoContent: true));
-
-    [Fact]
-    public void NoChangelogDoesNothing() =>
-        Assert.Equal(WhatsNew.Action.Nothing, WhatsNew.LaunchDecision(null, null, isExistingUser: true, openedIntoContent: false));
 
     private static string AppFolder([CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "Fanficly.App"));

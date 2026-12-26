@@ -154,9 +154,10 @@ struct ReaderView: View {
     /// takes the empty bar's at the top, keeping its first words (it
     /// re-paginates for the width). The page still runs under the column (its
     /// `edges`). Kept when dropping it wouldn't widen the text (a column
-    /// already at the 40 em cap): it would only move it sideways at a tap.
+    /// already at the 40 em cap), so the pages aren't measured again for
+    /// nothing; `placement` still centres that text in the open room.
     /// The scrolling modes keep the column, so their text doesn't reflow
-    /// under the reader at a tap.
+    /// under the reader at a tap (`placement` centres it the same way).
     private func pageTextColumn(containerWidth: CGFloat, widthPercent percent: Double, spread: Bool) -> SideColumn {
         guard isUIMinimized else { return sideColumn }
         // Not over the folded Duo's camera: its column's inset stays with the
@@ -1594,6 +1595,19 @@ struct ReaderView: View {
                 ForEach(chapters, id: \.index) { chapter in
                     if activeChapterIndexes.contains(chapter.index) {
                         paginatedPage(chapter, fg: fg)
+                            // Runs under iPhone Duo's side column like the rest
+                            // of the reader, as page-by-page's cells do: the page
+                            // TabView is UIKit-hosted and offered each chapter
+                            // only the room beside the column, so the wider
+                            // page overflowed and SwiftUI centred it, drawing
+                            // the text 42 pt to the left (22 pt from the edge
+                            // with the controls up on the unfolded Duo).
+                            .ignoresSafeArea(.container, edges: sideColumn.edges)
+                            .background(PagingInsetsOff(active: !sideColumn.edges.isEmpty))
+                            // Full screen: edge to edge, as continuous scroll
+                            // runs (the page's own scrollClipDisabled isn't
+                            // enough, since the TabView clips its pages).
+                            .background(PagingClipsOff(active: isUIMinimized && !speech.isActive))
                             .tag(chapter.index)
                     } else {
                         Color.clear
@@ -1795,6 +1809,14 @@ struct ReaderView: View {
 
     /// The text column in a page `containerWidth` wide, clear of the Duo's
     /// side column (`column`; the reader's own unless given).
+    /// In full screen one page's text (and the scrolling modes') keeps that
+    /// width but moves as near the middle of the page as it can while it
+    /// stays clear of the column (`ReaderMetrics.centredPlacement`): left
+    /// centred beside the column, the unfolded Duo's text had a wide blank
+    /// band where the strip had been (114 pt from the left edge, 197 pt from
+    /// the right in landscape). Nothing reflows or re-paginates; the text only
+    /// moves sideways at the tap. A spread's pages already keep the column on
+    /// both outer sides.
     private func placement(_ containerWidth: CGFloat, widthPercent percent: Double? = nil,
                            column: SideColumn? = nil,
                            gutterSide: HorizontalEdge? = nil) -> (leading: CGFloat, width: CGFloat) {
@@ -1802,10 +1824,15 @@ struct ReaderView: View {
         // unzoomed one drew a capped column narrower than it was paginated
         // at whenever the zoom was below 1, and pages ran a line past the end.
         let column = column ?? sideColumn
-        return ReaderMetrics.textColumnPlacement(containerWidth: containerWidth, widthPercent: percent ?? widthPercent,
-                                                 fontSize: Double(fontSize), limitLineLength: Self.limitsLineLength,
-                                                 reservedLeading: column.leading, reservedTrailing: column.trailing,
-                                                 gutterSide: gutterSide)
+        let placed = ReaderMetrics.textColumnPlacement(containerWidth: containerWidth,
+                                                       widthPercent: percent ?? widthPercent,
+                                                       fontSize: Double(fontSize), limitLineLength: Self.limitsLineLength,
+                                                       reservedLeading: column.leading, reservedTrailing: column.trailing,
+                                                       gutterSide: gutterSide)
+        guard isUIMinimized, gutterSide == nil, !sideColumn.edges.isEmpty else { return placed }
+        let open = SideColumn.whileHidden(sideColumn, reported: reportedColumn)
+        return ReaderMetrics.centredPlacement(width: placed.width, containerWidth: containerWidth,
+                                              reservedLeading: open.leading, reservedTrailing: open.trailing)
     }
 
     /// Scrolls the paragraph that was on top back to the top once a resize

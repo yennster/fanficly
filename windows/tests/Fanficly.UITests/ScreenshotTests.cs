@@ -174,9 +174,8 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
     }
 
     /// <summary>What's New (#422) for review, into <c>whats-new/&lt;size&gt;</c> (not a
-    /// folder the docs or Store art read): the dialog an update shows
-    /// (<c>-demoWhatsNew</c> puts it up with the changelog's newest entry), the
-    /// history its See All Updates opens, and the Settings row.</summary>
+    /// folder the docs or Store art read): the Settings row and the history it
+    /// opens (the app doesn't pop it up after an update).</summary>
     [Theory]
     [InlineData("desktop")]
     [InlineData("tablet")]
@@ -184,25 +183,17 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
     public void CaptureWhatsNew(string size)
     {
         var folder = Path.Combine(OutputRoot, "whats-new", size);
-        using (var s = AppSession.Launch(FormFactor.Named(size), "-demoWhatsNew"))
-        {
-            Assert.True(s.Find(15, "whatsNew.dialog", "See All Updates") is not null, "The What's New dialog didn't show.");
-            s.Settle(1200);
-            s.Snap(folder, "whats-new-1-dialog");
-            Assert.True(s.Tap(4, "See All Updates"), "No See All Updates button.");
-            Assert.True(s.WaitForHeader("What's New"), $"See All Updates opened \"{s.HeaderTitle}\".");
-            s.Settle(1000);
-            s.Snap(folder, "whats-new-2-history");
-        }
-        using (var s = AppSession.Launch(FormFactor.Named(size)))
-        {
-            Assert.True(s.OpenTab("settings"));
-            var row = s.ById("settings.whatsNew");
-            Assert.NotNull(row);
-            row!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
-            s.Settle(800);
-            s.Snap(folder, "whats-new-3-settings-row");
-        }
+        using var s = AppSession.Launch(FormFactor.Named(size));
+        Assert.True(s.OpenTab("settings"));
+        var row = s.ById("settings.whatsNew");
+        Assert.NotNull(row);
+        row!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+        s.Settle(800);
+        s.Snap(folder, "whats-new-1-settings-row");
+        s.Activate(row);
+        Assert.True(s.WaitForHeader("What's New"), $"What's New's header reads \"{s.HeaderTitle}\".");
+        s.Settle(1000);
+        s.Snap(folder, "whats-new-2-history");
     }
 
     /// <summary>Settings → App color &amp; icon (#271) for review, into
