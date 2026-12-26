@@ -28,17 +28,13 @@ public static class ContentFilter
             return true;
         }).ToList();
 
-    /// <summary>Ratings whose works may load the images authors embed, with
-    /// "Show images in stories" on. Windows only: the Microsoft Store forbids an app
-    /// that displays pornographic content (policy 11.7), and an image embedded in a
-    /// Mature, Explicit or unrated work can be anything, so those works and works of
-    /// unknown rating stay text-only. Their text is unaffected.</summary>
-    public static IReadOnlySet<string> ImageSafeRatings { get; } =
-        new HashSet<string> { "General Audiences", "Teen And Up Audiences" };
-
-    /// <summary>Whether the reader may show embedded images for a work with this rating.</summary>
-    public static bool AllowsStoryImages(string? rating) =>
-        rating is not null && ImageSafeRatings.Contains(rating.Trim());
+    /// <summary>Whether the reader may show the images authors embed in a work with
+    /// this rating, with "Show images in stories" on (#172). Images follow the same
+    /// rule as the lists: with "Filter mature &amp; explicit works" on, Mature and
+    /// Explicit works stay text-only (their text is unaffected); with it off, every
+    /// rating shows images. Swift's <c>ContentFilter.allowsStoryImages(rating:filterMature:)</c>.</summary>
+    public static bool AllowsStoryImages(string? rating, bool filterMature) =>
+        !filterMature || !MatureRatings.Contains(rating?.Trim() ?? "");
 }
 
 /// <summary>Local "block" mechanism — the user can hide a work so it never
