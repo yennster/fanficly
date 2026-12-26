@@ -841,8 +841,28 @@ public sealed class AO3Client : IAO3Client, IDisposable
     /// response was lost — so those surface the error instead.</summary>
     /// <remarks><paramref name="passing"/> lists error statuses the caller reads itself
     /// (the kudos POST's 422 carries AO3's reason) instead of having them thrown.</remarks>
+    /// <summary>Where failed requests are noted; tests give the client their own.</summary>
+    internal AO3ErrorLog ErrorLog { get; init; } = AO3ErrorLog.Shared;
+
+    /// <summary>Sends a request (retrying as <see cref="SendRequestAsync"/> allows) and
+    /// notes a final failure's kind in <see cref="AO3ErrorLog"/> for the support
+    /// diagnostics (Swift's <c>performRequest</c>).</summary>
     internal async Task<Response> PerformRequestAsync(RequestSpec spec, int maxRetries = MaxRetries, CancellationToken ct = default,
         IReadOnlyCollection<int>? passing = null)
+    {
+        try
+        {
+            return await SendRequestAsync(spec, maxRetries, ct, passing).ConfigureAwait(false);
+        }
+        catch (AO3Exception e)
+        {
+            ErrorLog.Record(AO3ErrorLog.KindOf(e));
+            throw;
+        }
+    }
+
+    private async Task<Response> SendRequestAsync(RequestSpec spec, int maxRetries, CancellationToken ct,
+        IReadOnlyCollection<int>? passing)
     {
         EnsureCookiesLoaded();
         for (var attempt = 0; ; attempt++)
