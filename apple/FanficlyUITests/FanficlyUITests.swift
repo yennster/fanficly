@@ -1591,9 +1591,9 @@ final class CloudPlusUnlockTests: XCTestCase {
         let monthly = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Monthly")).firstMatch
         XCTAssertTrue(monthly.exists, "the Monthly plan")
         monthly.tap()
-        let picked = NSPredicate(format: "label CONTAINS %@", "$2.99")
-        expectation(for: picked, evaluatedWith: buy)
-        waitForExpectations(timeout: 5)
+        let deadline = Date().addingTimeInterval(5)
+        while !buy.label.contains("$2.99"), Date() < deadline { usleep(200_000) }
+        XCTAssertTrue(buy.label.contains("$2.99"), "Monthly picked: \(buy.label)")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "renews every month")).firstMatch.exists,
                       "the monthly renewal terms")
         capture("cloudplus-4-sheet-monthly")
