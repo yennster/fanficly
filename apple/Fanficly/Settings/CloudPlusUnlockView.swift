@@ -78,7 +78,7 @@ struct CloudPlusUnlockView: View {
                 .font(.body.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(width: closeSize, height: closeSize)
-                .background(.white.opacity(0.16), in: Circle())
+                .background(.ultraThinMaterial, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
