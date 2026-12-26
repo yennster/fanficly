@@ -174,6 +174,13 @@ Each item is a heading `### RM-nnn — Title` followed by a `Status:` line that 
 - **Scope:** new record kinds in the sync protocol (server first, fanficly-cloud's roadmap item of the same name), with deletion markers like works'.
 - **Apple counterpart:** RM-040.
 
+### RM-137 — More than one Fanficly window
+- **Status:** open · **Size:** M · **Validation:** unit + windows
+- **Why:** The Apple app opens more than one window on iPad, the Mac (File → New Window) and the unfolded iPhone Duo, each with its own tab and reader. The Windows app is single-instance (`Program.RedirectToRunningInstance`) with one `MainWindow`, so a second launch, a Shift+click on the taskbar button or a middle-click only brings the open window forward.
+- **Scope:** Keep one process: a redirected plain launch (no link, file or toast) opens a new window in the running instance, and so do a "New window" item on the jump list and Ctrl+Shift+N. Each window gets its own navigation and kept tab state (the Apple app's `TabState`); the tab last picked in any window is what the next window and the next launch open on. App-wide work runs once per process, not per window: launch restore and migrations, polling, backup, Fanficly Cloud sync. A link, file or toast activation goes to the window in front. Volume-button page turns (RM-124) go to the reader in the window in front. Window placement is remembered for the first window only.
+- **Done when:** a Core test covers the tab a new window opens on; on Windows, two windows read two stories at once, switching tabs in one leaves the other alone, and closing either keeps the app running.
+- **Apple counterpart:** built (the scene manifest in `apple/project.yml`; `RootView`'s per-window tab).
+
 
 ### RM-124 — Volume buttons turn pages
 - **Status:** claimed · **Size:** S · **Validation:** windows

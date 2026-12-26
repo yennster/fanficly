@@ -37,7 +37,11 @@ struct FolderRouteDetailLoader: View {
 struct RootView: View {
     // Start with no selection so the app opens on the sidebar menu
     // (on iPhone) rather than pushing straight into Search.
-    @AppStorage("app.selectedTabRaw") private var selectedTabRaw: String = "search"
+    /// This window's tab. Each window keeps its own, so a second window
+    /// (iPad, the Mac, iPhone Duo) doesn't follow the first; a new one opens
+    /// on the tab last picked in any window, which `app.selectedTabRaw` keeps
+    /// for the next launch too.
+    @State private var selectedTabRaw: String = RootView.storedTab
     @Environment(\.modelContext) private var context
     @Environment(\.ao3Client) private var client
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -308,6 +312,7 @@ struct RootView: View {
             .onAppear { leaveHiddenTab() }
             .onChange(of: readingStatsEnabled) { _, _ in leaveHiddenTab() }
             .onChange(of: selectedTabRaw) { _, raw in
+                UserDefaults.standard.set(raw, forKey: RootView.selectedTabKey)
                 guard horizontalSizeClass == .compact,
                       let item = SidebarItem(rawValue: raw),
                       compactSelection != item else { return }
@@ -436,6 +441,15 @@ struct RootView: View {
             .focusedSceneValue(\.selectTab, SelectTabAction { item in
                 if !isAgeGateUp { select(item) }
             })
+            // The Library's stats strip opens Stats in its own window.
+            .environment(\.selectTab, SelectTabAction { item in select(item) })
+    }
+
+    static let selectedTabKey = "app.selectedTabRaw"
+
+    /// The tab last picked in any window; Search on a first launch.
+    static var storedTab: String {
+        UserDefaults.standard.string(forKey: selectedTabKey) ?? SidebarItem.search.rawValue
     }
 
     /// The 17+ confirmation is on screen (skipped in demo mode).
@@ -544,7 +558,7 @@ struct RootView: View {
         // Saved Searches Shortcut routing (fanficly://search?query=queryText)
         if let queryValue = WidgetSavedSearch.routeQuery(from: url) {
             select(.search)
-            UserDefaults.standard.set(queryValue, forKey: "search.pendingQuery")
+            tabState.search.pendingQuery = queryValue
             return
         }
     }
@@ -1061,6 +1075,18 @@ struct SelectTabAction {
 
 private struct SelectTabKey: FocusedValueKey {
     typealias Value = SelectTabAction
+}
+
+private struct SelectTabEnvironmentKey: EnvironmentKey {
+    static var defaultValue: SelectTabAction? { nil }
+}
+
+extension EnvironmentValues {
+    /// Switches the tab of the window a view is in (`RootView.select(_:)`).
+    var selectTab: SelectTabAction? {
+        get { self[SelectTabEnvironmentKey.self] }
+        set { self[SelectTabEnvironmentKey.self] = newValue }
+    }
 }
 
 extension FocusedValues {

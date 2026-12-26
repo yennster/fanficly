@@ -1482,6 +1482,59 @@ final class WhatsNewScreenshotTests: XCTestCase {
     }
 }
 
+/// More than one window (RM-041): File → New Window (⌘N) on the iPad opens a
+/// second window without upsetting the first, and on the tab last picked.
+/// Saved beside the reader layout pictures, so CI uploads them too.
+final class MultipleWindowsScreenshotTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+    }
+
+    func test_newWindow_opensBesideTheFirst() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            throw XCTSkip("A second window needs an iPad here (or an unfolded iPhone Duo, or the Mac).")
+        }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app.launchArguments = ["-demoMode",
+                               "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
+                               "-app.selectedTabRaw", "library", "-app.zoomScale", "1.0"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10), "Library")
+        usleep(800_000)
+        capture("windows-1-first-window")
+
+        app.typeKey("n", modifierFlags: .command)
+        sleep(3)
+        XCTAssertEqual(app.state, .runningForeground, "the second window came up without a crash")
+        capture("windows-2-new-window")
+
+        let search = app.staticTexts["Search"].firstMatch
+        if search.waitForExistence(timeout: 5), search.isHittable {
+            search.tap()
+            usleep(800_000)
+            capture("windows-3-new-window-on-search")
+        }
+        XCTAssertEqual(app.state, .runningForeground)
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func capture(_ name: String) {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let repoRoot = ((#filePath as NSString).deletingLastPathComponent as NSString).deletingLastPathComponent
+        let device = UIDevice.current.name.replacingOccurrences(of: " ", with: "-")
+        let folder = (repoRoot as NSString).appendingPathComponent("build/reader-layout-screenshots/\(device)")
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        try? shot.pngRepresentation.write(to: URL(fileURLWithPath: (folder as NSString).appendingPathComponent("\(name).png")))
+    }
+}
+
 extension XCUIApplication {
     /// Whether `element` is on screen and a tap lands on it. Its frame
     /// first: asking `isHittable` of a list row scrolled off screen fails the

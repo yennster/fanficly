@@ -20,7 +20,6 @@ struct SearchView: View {
     @Query private var hiddenWorks: [HiddenWork]
     @Query private var blockedTerms: [BlockedTerm]
     @AppStorage(ContentControl.filterMatureKey) private var filterMature: Bool = true
-    @AppStorage("search.pendingQuery") private var pendingQuery: String = ""
     @AppStorage(RecentSearches.storageKey) private var recentRaw: String = ""
 
     /// The search and its results live in the window's `TabState`, so
@@ -97,7 +96,7 @@ struct SearchView: View {
             SearchHelpView()
         }
         .onAppear(perform: consumePendingQuery)
-        .onChange(of: pendingQuery) { _, _ in consumePendingQuery() }
+        .onChange(of: session.pendingQuery) { _, _ in consumePendingQuery() }
         // ⌘F (Ctrl+F on Windows): Edit → Find on iPad and the Mac, a hidden
         // shortcut on iPhone.
         .menuAction(\.focusSearch) { searchFocused = true }
@@ -756,9 +755,9 @@ struct SearchView: View {
     }
 
     private func consumePendingQuery() {
-        guard !pendingQuery.isEmpty else { return }
-        let query = pendingQuery
-        pendingQuery = ""
+        guard !session.pendingQuery.isEmpty else { return }
+        let query = session.pendingQuery
+        session.pendingQuery = ""
         guard let saved = AO3SearchFilters.savedFilter(fromRouteQuery: query) else {
             load(prompt: query)
             return

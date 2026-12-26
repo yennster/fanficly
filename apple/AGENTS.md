@@ -103,8 +103,11 @@ shared container. Keep cancellation effective and never retry write requests.
 **Navigation ownership.** `RootView` owns `SidebarItem`, the split view,
 `compactSelection`, and the detail `NavigationPath`. The Go menu
 (`GoCommands`) switches tabs through `RootView.select(_:)`, handed to it as the
-`selectTab` focused scene value, never by writing `app.selectedTabRaw` itself:
-that alone leaves the old tab's pushed screen on top. The detail root is a
+`selectTab` focused scene value (a view inside the window, like the Library's
+stats strip, uses the `\.selectTab` environment value): never set the tab
+directly, which leaves the old tab's pushed screen on top. The tab is the
+window's own `@State`; `app.selectedTabRaw` only stores the last one picked, for
+the next window and the next launch. The detail root is a
 `switch` over the selected tab, so a tab's view (and its `@State`) is rebuilt on
 every switch; what a tab must keep across switches lives in `TabState`
 (`TabState.swift`, one per window, owned by `RootView` and read from the
@@ -130,6 +133,23 @@ Root-level resume and notification routes have special cold/warm handling; read
 their detailed sections before changing path or tab selection. Import accepts
 share-extension URLs, dropped URLs/text, and paste providers. Folder and search
 widget routes use their own paths described below.
+
+**More than one window.** The app declares `UIApplicationSupportsMultipleScenes`
+in `project.yml`'s `info:` (not `INFOPLIST_KEY_UIApplicationSceneManifest_Generation`,
+which does nothing with `GENERATE_INFOPLIST_FILE` off), so iPad, the Mac (File → New
+Window) and the unfolded iPhone Duo open as many windows as the system allows, each
+a `RootView` with its own tab, navigation, `TabState` and Undo toast host. The
+App Clip stays single-window. `TabStateTests.test_appSupportsMoreThanOneWindow`
+checks the key. What runs once per process stays there: `FanficlyApp`'s launch
+work (login repair, migrations, iCloud restore, stats backfill) is behind
+`launchWorkStarted`, since every window runs the WindowGroup's `.task`; polling,
+backup and Cloud sync hang off the app-wide `scenePhase`. A route that arrives
+through the system (a link, file, Spotlight result, widget, notification tap)
+goes to the window the system hands it to; a saved search's route waits in that
+window's `SearchSession.pendingQuery`. `NotificationRouter` and
+`ContinueReadingRouter` are taken by the first window to see them. Volume-button
+page turns go to the reader that started watching last (`VolumeButtonPageTurner.running`).
+Known gap: two readers on screen at once both count reading time in Stats.
 
 **Fetching and reading.** Search syntax becomes `AO3SearchFilters`; endpoints
 encode it, the client fetches, and SwiftSoup parsers produce typed results.
@@ -480,7 +500,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test \
   -only-testing:FanficlyTests
 ```
 
-CI runs in GitHub's `ci.yml` on the `xcode-27` runner (Xcode 27, with an iPhone Duo simulator on iOS 27.1): the unit tests (scheme `FanficlyUnitTests`) on an iPhone simulator and under Mac Catalyst, `ReaderLayoutTests`, `NonReaderAccessibilityTests` and `WhatsNewScreenshotTests` (scheme `FanficlyCIUITests`) on the iPhone and the iPad, and `ReaderLayoutTests` (scheme `FanficlyReaderLayout`) on the iPhone Duo in the pose it boots in, each a check on the PR (`Unit tests (iPhone)`, `Unit tests (Mac)`, `UI tests (iPhone)`, `UI tests (iPad)`, `Duo tests`, one simulator per runner). Its `changes` job runs the macOS jobs only for PRs that change what gets built (the app's code, tests, `project.yml`, `Signing.xcconfig`, `ci_scripts/`), the Duo's only for ones that change the reader's layout, and a newer push cancels the run it supersedes. `bin/ci-simulator.py` picks the simulators by kind, so a renamed iPhone or iPad doesn't break it. **Don't add Xcode Cloud start conditions**: its 100 compute hours a month are for the release archives and the store art, and its `CI` and `Duo tests` workflows (`bin/xcode-cloud-ci.py`, `bin/xcode-cloud-duo.py`) start by hand only, as fallbacks (see `docs/RELEASING.md`, Xcode Cloud). The UI and Duo jobs upload what the layout tests saw as the `reader-layout-screenshots-<device>` and `duo-tests` artifacts. They run a failed test again, up to twice, from a fresh launch (`-retry-tests-on-failure -test-iterations 3`): on the runner's slow simulator a query now and then ends in "Timed out while evaluating UI query", failing a different test each run, and no wait in the tests can prevent it; a test that fails all three times is a real failure. Every macOS job switches off Spotlight indexing (`mdutil`) first, and the UI jobs shut down any other simulator before booting theirs, to leave the runner's few cores to the build and the one simulator under test. `ci-rerun.yml` re-runs a CI run's failed jobs once, but only when every failure was the runner's (a job that failed with no step failed or cancelled, or was cancelled while waiting for a runner), no test failed, and the run is still the newest for its branch; a test failure is never re-run there. Locally, `bundle exec fastlane unit_tests` runs the unit tests on an iPhone, an iPad and under Mac Catalyst, and `bundle exec fastlane reader_layout_tests` runs `ReaderLayoutTests` on an iPhone, an iPad, the iPhone Duo and the Mac (see below). Under Mac Catalyst, `xcodebuild test` needs `MACOSX_DEPLOYMENT_TARGET=14.0` on a Mac older than the SDK's macOS, or it refuses ("doesn't match FanficlyTests's macOS 27.0 deployment target"). CI and both lanes pass it.
+CI runs in GitHub's `ci.yml` on the `xcode-27` runner (Xcode 27, with an iPhone Duo simulator on iOS 27.1): the unit tests (scheme `FanficlyUnitTests`) on an iPhone simulator and under Mac Catalyst, `ReaderLayoutTests`, `NonReaderAccessibilityTests`, `WhatsNewScreenshotTests` and `MultipleWindowsScreenshotTests` (iPad only: ⌘N opens a second window; scheme `FanficlyCIUITests`) on the iPhone and the iPad, and `ReaderLayoutTests` (scheme `FanficlyReaderLayout`) on the iPhone Duo in the pose it boots in, each a check on the PR (`Unit tests (iPhone)`, `Unit tests (Mac)`, `UI tests (iPhone)`, `UI tests (iPad)`, `Duo tests`, one simulator per runner). Its `changes` job runs the macOS jobs only for PRs that change what gets built (the app's code, tests, `project.yml`, `Signing.xcconfig`, `ci_scripts/`), the Duo's only for ones that change the reader's layout, and a newer push cancels the run it supersedes. `bin/ci-simulator.py` picks the simulators by kind, so a renamed iPhone or iPad doesn't break it. **Don't add Xcode Cloud start conditions**: its 100 compute hours a month are for the release archives and the store art, and its `CI` and `Duo tests` workflows (`bin/xcode-cloud-ci.py`, `bin/xcode-cloud-duo.py`) start by hand only, as fallbacks (see `docs/RELEASING.md`, Xcode Cloud). The UI and Duo jobs upload what the layout tests saw as the `reader-layout-screenshots-<device>` and `duo-tests` artifacts. They run a failed test again, up to twice, from a fresh launch (`-retry-tests-on-failure -test-iterations 3`): on the runner's slow simulator a query now and then ends in "Timed out while evaluating UI query", failing a different test each run, and no wait in the tests can prevent it; a test that fails all three times is a real failure. Every macOS job switches off Spotlight indexing (`mdutil`) first, and the UI jobs shut down any other simulator before booting theirs, to leave the runner's few cores to the build and the one simulator under test. `ci-rerun.yml` re-runs a CI run's failed jobs once, but only when every failure was the runner's (a job that failed with no step failed or cancelled, or was cancelled while waiting for a runner), no test failed, and the run is still the newest for its branch; a test failure is never re-run there. Locally, `bundle exec fastlane unit_tests` runs the unit tests on an iPhone, an iPad and under Mac Catalyst, and `bundle exec fastlane reader_layout_tests` runs `ReaderLayoutTests` on an iPhone, an iPad, the iPhone Duo and the Mac (see below). Under Mac Catalyst, `xcodebuild test` needs `MACOSX_DEPLOYMENT_TARGET=14.0` on a Mac older than the SDK's macOS, or it refuses ("doesn't match FanficlyTests's macOS 27.0 deployment target"). CI and both lanes pass it.
 
 `FanficlyTests` normally runs without live AO3 requests. `LiveResolutionTests`
 is the exception: it skips unless `AO3_LIVE=1` is set in the **test scheme's**

@@ -73,6 +73,9 @@ struct FanficlyApp: App {
         }
     }
 
+    /// The launch work in the window's `.task` has started (see there).
+    @MainActor private static var launchWorkStarted = false
+
     static let sharedModelContainer: ModelContainer = {
         let schema = AppSchema.schema
         let config = ModelConfiguration(isStoredInMemoryOnly: isDemoMode, cloudKitDatabase: .none)
@@ -115,6 +118,12 @@ struct FanficlyApp: App {
                     // the curated offline data for App Store screenshots. The
                     // DemoAO3Client serves all of this offline. Never ships.
                     if Self.isDemoMode { auth.username = "demo_reader" }
+
+                    // Once per launch, not once per window: every window
+                    // (iPad, the Mac, iPhone Duo) runs this task, and the
+                    // restore and migrations below mustn't run twice at once.
+                    guard !Self.launchWorkStarted else { return }
+                    Self.launchWorkStarted = true
 
                     // The Mac's Dock forgets a picked icon when the app quits
                     // (a theme icon only while Fanficly Cloud+ is current).

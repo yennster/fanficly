@@ -42,4 +42,25 @@ final class VolumeButtonTurnTests: XCTestCase {
         XCTAssertEqual(ReaderKeyAction.action(for: .pageUp, shift: false, otherModifiers: false, mode: .continuous),
                        .scrollScreen(forward: false))
     }
+
+    #if !targetEnvironment(macCatalyst)
+    /// Readers open in two windows: one press turns one of them, the reader
+    /// that started watching last.
+    @MainActor
+    func test_oneReaderAtATimeHoldsTheButtons() {
+        let first = VolumeButtonPageTurner()
+        let second = VolumeButtonPageTurner()
+        first.start()
+        XCTAssertTrue(first.isRunning)
+
+        second.start()
+        XCTAssertFalse(first.isRunning)
+        XCTAssertTrue(second.isRunning)
+
+        second.stop()
+        first.start()
+        XCTAssertTrue(first.isRunning)
+        first.stop()
+    }
+    #endif
 }

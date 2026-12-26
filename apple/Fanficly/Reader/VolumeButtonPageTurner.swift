@@ -42,6 +42,9 @@ enum VolumeButtonTurn {
 /// The hidden MPVolumeView keeps the system volume HUD away and is the only
 /// public way to set the volume back.
 @MainActor final class VolumeButtonPageTurner {
+    /// The turner holding the volume buttons. One press turns one reader:
+    /// with readers open in two windows, the one that started last has them.
+    private static weak var running: VolumeButtonPageTurner?
     private var observation: NSKeyValueObservation?
     private var routeObserver: NSObjectProtocol?
     private var baseline: Float = 0.5
@@ -51,6 +54,8 @@ enum VolumeButtonTurn {
     private var pendingReset: Float?
     private weak var catcher: MPVolumeView?
     var onTurn: ((Bool) -> Void)?
+
+    var isRunning: Bool { observation != nil }
 
     private var slider: UISlider? {
         catcher?.subviews.compactMap { $0 as? UISlider }.first
@@ -62,6 +67,8 @@ enum VolumeButtonTurn {
 
     func start() {
         guard observation == nil else { return }
+        if let other = Self.running, other !== self { other.stop() }
+        Self.running = self
         let session = AVAudioSession.sharedInstance()
         // Ambient mixes with whatever's playing, so music keeps going (the
         // default category would stop it). Narration, which sets its own
@@ -85,6 +92,7 @@ enum VolumeButtonTurn {
 
     func stop() {
         guard observation != nil else { return }
+        if Self.running === self { Self.running = nil }
         observation?.invalidate()
         observation = nil
         if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
