@@ -90,12 +90,18 @@ public static class CloudPlusUnlockDialog
         {
             var (_, name, icons, large) = Shelves[i];
             var pictures = UI.UI.HStack(8, icons.Select(icon => (UIElement)IconPicture(icon, icon == large ? 52 : 42)).ToArray());
-            pictures.HorizontalAlignment = HorizontalAlignment.Center;
-            pictures.VerticalAlignment = VerticalAlignment.Bottom;
+            var fitted = new Viewbox
+            {
+                Child = pictures,
+                Stretch = Stretch.Uniform,
+                StretchDirection = StretchDirection.DownOnly,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Bottom,
+            };
             var label = UI.UI.Text(name, Theme.Style.Footnote, text, wrap: false);
             label.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
             label.HorizontalAlignment = HorizontalAlignment.Center;
-            var column = UI.UI.VStack(10, pictures, label);
+            var column = UI.UI.VStack(10, fitted, label);
             column.VerticalAlignment = VerticalAlignment.Bottom;
             shelf.Children.Add(column.Col(i));
         }
