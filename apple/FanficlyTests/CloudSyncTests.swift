@@ -491,8 +491,8 @@ final class CloudSyncTests: XCTestCase {
         let server = FakeServer()
         let sync = CloudSync(enabled: true, service: server, tokenStore: MemoryTokens(), stateURL: nil)
         await sync.linkPurchase(CloudPlusPurchase(originalID: 2_000_000_123, signedTransaction: "jws"), context: try makeContext())
-        XCTAssertEqual(server.links.map(\.id), ["2000000123"])
-        XCTAssertEqual(server.links.map(\.signed), ["jws"])
+        XCTAssertEqual(server.links.map { $0.id }, ["2000000123"])
+        XCTAssertEqual(server.links.map { $0.signed }, ["jws"])
         XCTAssertFalse(server.requests.isEmpty, "the new pass comes with a sync")
     }
 

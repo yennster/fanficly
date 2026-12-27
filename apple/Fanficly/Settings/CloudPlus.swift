@@ -138,6 +138,9 @@ final class CloudPlusStore {
     @ObservationIgnored private var unlockCount = 0
     /// Purchases already offered to Fanficly Cloud this run, per account.
     @ObservationIgnored private var linksTried: Set<String> = []
+    /// Whether a sync brought the account's pass this run, so the link
+    /// check doesn't go by a pass saved on an earlier run.
+    @ObservationIgnored private var passFromSync = false
 
     init(defaults: UserDefaults = .standard, arguments: [String] = ProcessInfo.processInfo.arguments) {
         self.defaults = defaults
@@ -152,6 +155,15 @@ final class CloudPlusStore {
         let verified = token.flatMap { CloudPass.verify($0) }
         if pass != verified { pass = verified }
         defaults.set(verified == nil ? nil : token, forKey: CloudPlus.passKey)
+        if token == nil {
+            passFromSync = false
+            linksTried.removeAll()
+        } else {
+            passFromSync = true
+            #if !APP_CLIP
+            if storeUnlocked { Task { await linkCurrentPurchase() } }
+            #endif
+        }
     }
 
     /// At launch: checks what this Apple Account is subscribed to and listens
@@ -185,7 +197,7 @@ final class CloudPlusStore {
         if !owned && unlockCount != unlocksBefore { return }
         setUnlocked(owned)
         #if !APP_CLIP
-        if let purchase { linkIfNeeded(purchase) }
+        if let purchase, passFromSync { linkIfNeeded(purchase) }
         #endif
     }
 
@@ -193,12 +205,17 @@ final class CloudPlusStore {
     /// already has joins the account.
     func linkAfterSignIn() async {
         #if !APP_CLIP
-        guard demoUnlocked == nil, storeUnlocked, let purchase = await Self.currentPurchase() else { return }
-        linkIfNeeded(purchase)
+        guard storeUnlocked else { return }
+        await linkCurrentPurchase()
         #endif
     }
 
     #if !APP_CLIP
+    private func linkCurrentPurchase() async {
+        guard demoUnlocked == nil, let purchase = await Self.currentPurchase() else { return }
+        linkIfNeeded(purchase)
+    }
+
     private func linkIfNeeded(_ purchase: CloudPlusPurchase) {
         let key = CloudPlus.linkKey(purchase, account: pass?.account)
         guard CloudPlus.needsLink(signedIn: CloudSync.shared.isSignedIn, pass: pass, tried: linksTried, key: key) else { return }
@@ -280,6 +297,7 @@ final class CloudPlusStore {
         guard !isBusy, demoUnlocked == nil else { return }
         isBusy = true
         defer { isBusy = false }
+        linksTried.removeAll()
         do {
             try await AppStore.sync()
         } catch StoreKitError.userCancelled {
