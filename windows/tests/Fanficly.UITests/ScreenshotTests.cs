@@ -278,9 +278,13 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
                 Assert.True(s.ById($"cloudPlus.feature.{feature}", 2) is not null, $"The unlock dialog left out {feature}.");
             s.Settle(1000);
             s.Snap(folder, "8-unlock");
+            var inDialog = s.Automation.FocusedElement();
+            var dialogFocus = inDialog is null ? "nothing" : $"{inDialog.Properties.AutomationId.ValueOrDefault} \"{inDialog.Properties.Name.ValueOrDefault}\"";
             s.Keys(VirtualKeyShort.ESCAPE);
             s.Settle(600);
-            Assert.True(s.ById("cloudPlus.unlock", 1) is null, "Esc didn't close the unlock dialog.");
+            var closed = s.ById("cloudPlus.unlock", 1) is null;
+            if (!closed) s.Snap(folder, "8-unlock-esc-failed");
+            Assert.True(closed, $"Esc didn't close the unlock dialog (focus on {dialogFocus}, header \"{s.HeaderTitle}\").");
             Assert.Equal("App color & icon", s.HeaderTitle);
         }
 

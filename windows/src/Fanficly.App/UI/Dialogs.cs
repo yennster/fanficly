@@ -11,6 +11,10 @@ public static class Dialogs
 {
     private static readonly SemaphoreSlim OneAtATime = new(1, 1);
 
+    /// <summary>Whether a dialog is up. The window's own keys (Esc going back,
+    /// page turns) wait while it is: the dialog's keys are its own.</summary>
+    public static bool IsShowing { get; private set; }
+
     public static async Task<ContentDialogResult> ShowAsync(ContentDialog dialog)
     {
         await WhenWindowLoadedAsync();
@@ -20,10 +24,12 @@ public static class Dialogs
             dialog.XamlRoot = MainWindow.Current.XamlRoot;
             dialog.RequestedTheme = MainWindow.Current.RootElement.ActualTheme;
             dialog.Style ??= Application.Current.Resources["DefaultContentDialogStyle"] as Style;
+            IsShowing = true;
             return await dialog.ShowAsync();
         }
         finally
         {
+            IsShowing = false;
             OneAtATime.Release();
         }
     }
