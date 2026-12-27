@@ -1751,36 +1751,6 @@
         }
       }
     },
-    "Part of Fanficly Cloud+" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Part of Fanficly Cloud+"
-          }
-        }
-      }
-    },
-    "See Plans" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See Plans"
-          }
-        }
-      }
-    },
-    "The %@ icon comes with Fanficly Cloud+, which also unlocks every color and icon." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The %@ icon comes with Fanficly Cloud+, which also unlocks every color and icon."
-          }
-        }
-      }
-    },
     "Fanficly Cloud+" : {
       "localizations" : {
         "en" : {
@@ -1821,26 +1791,6 @@
         }
       }
     },
-    "Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. It also upgrades Fanficly Cloud, which connects your library to AI assistants like Claude and ChatGPT: ask what to read next, paste an AO3 link to save a fic, and update, organize and review your library just by asking. Cloud+ makes those edits unlimited and adds deeper reading stats and a yearly recap on the web. Everything for reading stays free." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fanficly Cloud+ unlocks every color and app icon, and a Cloud+ badge for the reading card you share from Stats. It also upgrades Fanficly Cloud, which connects your library to AI assistants like Claude and ChatGPT: ask what to read next, paste an AO3 link to save a fic, and update, organize and review your library just by asking. Cloud+ makes those edits unlimited and adds deeper reading stats and a yearly recap on the web. Everything for reading stays free."
-          }
-        }
-      }
-    },
-    "Loading plans…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading plans…"
-          }
-        }
-      }
-    },
     "Restore Purchases" : {
       "localizations" : {
         "en" : {
@@ -1857,16 +1807,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shows “Fanficly Cloud+” on the reading card you share from Stats."
-          }
-        }
-      }
-    },
-    "Payment is charged to your Apple Account. A subscription renews automatically unless you cancel it at least 24 hours before the end of the period, in your Apple Account settings." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment is charged to your Apple Account. A subscription renews automatically unless you cancel it at least 24 hours before the end of the period, in your Apple Account settings."
           }
         }
       }
@@ -1997,6 +1937,276 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.\n• Your Fanficly Cloud sign-in (in the Keychain), if you signed in.\n• Works you've saved offline, your notes and tags on them, and your reading position (in app storage).\n• Your preferences (theme, font size).\n• What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.\n• The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it."
+          }
+        }
+      }
+    },
+    "Make Fanficly yours." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make Fanficly yours."
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "Loading plans" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading plans"
+          }
+        }
+      }
+    },
+    "Get Cloud+" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Cloud+"
+          }
+        }
+      }
+    },
+    "Get Cloud+, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Cloud+, %@"
+          }
+        }
+      }
+    },
+    "Subscribe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribe"
+          }
+        }
+      }
+    },
+    "Colors" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colors"
+          }
+        }
+      }
+    },
+    "Cute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cute"
+          }
+        }
+      }
+    },
+    "Incognito" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incognito"
+          }
+        }
+      }
+    },
+    "App icons: colors, cute and incognito" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App icons: colors, cute and incognito"
+          }
+        }
+      }
+    },
+    "Every App Color" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every App Color"
+          }
+        }
+      }
+    },
+    "%lld colors, in light and dark." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld colors, in light and dark."
+          }
+        }
+      }
+    },
+    "Every App Icon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every App Icon"
+          }
+        }
+      }
+    },
+    "%lld icons, from cute to incognito." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld icons, from cute to incognito."
+          }
+        }
+      }
+    },
+    "Cloud+ Badge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud+ Badge"
+          }
+        }
+      }
+    },
+    "On the Stats card you share." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the Stats card you share."
+          }
+        }
+      }
+    },
+    "Unlimited Assistant Edits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited Assistant Edits"
+          }
+        }
+      }
+    },
+    "With Fanficly Cloud, in Claude or ChatGPT." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With Fanficly Cloud, in Claude or ChatGPT."
+          }
+        }
+      }
+    },
+    "Smart Shelves" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Shelves"
+          }
+        }
+      }
+    },
+    "Up to 100 on Fanficly Cloud, some that fill themselves." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to 100 on Fanficly Cloud, some that fill themselves."
+          }
+        }
+      }
+    },
+    "Deeper Stats & Yearly Recap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeper Stats & Yearly Recap"
+          }
+        }
+      }
+    },
+    "On Fanficly Cloud, all your reading charted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Fanficly Cloud, all your reading charted."
+          }
+        }
+      }
+    },
+    "Yearly" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly"
+          }
+        }
+      }
+    },
+    "Monthly" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly"
+          }
+        }
+      }
+    },
+    "Payment is charged to your Apple Account. Cloud+ renews every year until you cancel it, at least 24 hours before the end of the period, in your Apple Account settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment is charged to your Apple Account. Cloud+ renews every year until you cancel it, at least 24 hours before the end of the period, in your Apple Account settings."
+          }
+        }
+      }
+    },
+    "Payment is charged to your Apple Account. Cloud+ renews every month until you cancel it, at least 24 hours before the end of the period, in your Apple Account settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment is charged to your Apple Account. Cloud+ renews every month until you cancel it, at least 24 hours before the end of the period, in your Apple Account settings."
+          }
+        }
+      }
+    },
+    "Get Fanficly Cloud+" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Fanficly Cloud+"
           }
         }
       }

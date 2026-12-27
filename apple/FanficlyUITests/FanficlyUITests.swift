@@ -1542,6 +1542,85 @@ final class MultipleWindowsScreenshotTests: XCTestCase {
     }
 }
 
+/// The Cloud+ unlock sheet in demo mode's locked state (`-cloudPlusLocked`,
+/// with demo mode's stand-in plans): it opens from Settings → App Color &
+/// Icon, shows what App Review asks for, switches plans, and closes.
+final class CloudPlusUnlockTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        #if !targetEnvironment(macCatalyst)
+        XCUIDevice.shared.orientation = .portrait
+        #endif
+    }
+
+    func test_unlockSheet_opensFromAppColorAndIcon() throws {
+        app.launchArguments = ["-demoMode", "-cloudPlusLocked",
+                               "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
+                               "-app.selectedTabRaw", "settings", "-app.zoomScale", "1.0"]
+        app.launch()
+        if !app.navigationBars["Settings"].waitForExistence(timeout: 8) {
+            let row = app.staticTexts["Settings"].firstMatch
+            if app.scrollUntilOnScreen(row) { row.tap() }
+        }
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings")
+        let appearance = app.staticTexts["App Color & Icon"].firstMatch
+        XCTAssertTrue(app.scrollUntilOnScreen(appearance), "Settings → App Color & Icon")
+        appearance.tap()
+
+        let open = app.buttons["cloudPlus.open"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 8), "the Get Fanficly Cloud+ row")
+        capture("cloudplus-1-settings-row")
+        open.tap()
+
+        XCTAssertTrue(app.staticTexts["Make Fanficly yours."].waitForExistence(timeout: 8), "the unlock sheet")
+        usleep(800_000)
+        capture("cloudplus-2-sheet")
+
+        let buy = app.buttons["cloudPlus.buy"].firstMatch
+        XCTAssertTrue(app.scrollUntilOnScreen(buy), "Get Cloud+")
+        XCTAssertTrue(buy.label.contains("$24.99"), "yearly is picked first: \(buy.label)")
+        XCTAssertTrue(app.scrollUntilOnScreen(app.buttons["Restore Purchases"].firstMatch), "Restore Purchases")
+        for (id, name) in [("cloudPlus.terms", "Terms of Use"), ("cloudPlus.privacy", "Privacy Policy")] {
+            XCTAssertTrue(app.scrollUntilOnScreen(app.descendants(matching: .any)[id].firstMatch), name)
+        }
+        XCTAssertTrue(app.staticTexts["Fanficly Cloud+"].firstMatch.exists, "the subscription's name")
+        capture("cloudplus-3-sheet-plans")
+
+        let monthly = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Monthly")).firstMatch
+        XCTAssertTrue(monthly.exists, "the Monthly plan")
+        monthly.tap()
+        let deadline = Date().addingTimeInterval(5)
+        while !buy.label.contains("$2.99"), Date() < deadline { usleep(200_000) }
+        XCTAssertTrue(buy.label.contains("$2.99"), "Monthly picked: \(buy.label)")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "renews every month")).firstMatch.exists,
+                      "the monthly renewal terms")
+        capture("cloudplus-4-sheet-monthly")
+
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "closing returns to App Color & Icon")
+    }
+
+    private func capture(_ name: String) {
+        #if targetEnvironment(macCatalyst)
+        let shot = app.windows.firstMatch.screenshot()
+        #else
+        let shot = XCUIScreen.main.screenshot()
+        #endif
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let repoRoot = ((#filePath as NSString).deletingLastPathComponent as NSString).deletingLastPathComponent
+        let device = UIDevice.current.name.replacingOccurrences(of: " ", with: "-")
+        let folder = (repoRoot as NSString).appendingPathComponent("build/reader-layout-screenshots/\(device)")
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        try? shot.pngRepresentation.write(to: URL(fileURLWithPath: (folder as NSString).appendingPathComponent("\(name).png")))
+    }
+}
+
 extension XCUIApplication {
     /// Whether `element` is on screen and a tap lands on it. Its frame
     /// first: asking `isHittable` of a list row scrolled off screen fails the
