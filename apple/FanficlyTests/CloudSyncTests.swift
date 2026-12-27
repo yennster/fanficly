@@ -286,6 +286,7 @@ final class CloudSyncTests: XCTestCase {
 
     private final class FakeServer: CloudService, @unchecked Sendable {
         var requests: [CloudSyncRequest] = []
+        var links: [(id: String, signed: String)] = []
         /// The server's answer to each request (on the main actor, like the tests).
         var answer: @MainActor (CloudSyncRequest) -> CloudSyncResponse = { _ in
             CloudSyncResponse(cursor: "c", more: false, works: [], deleted: [], positions: [], stats: [])
@@ -300,7 +301,9 @@ final class CloudSyncTests: XCTestCase {
                 return self.answer(body)
             }
         }
-        func linkPurchase(originalTransactionID: String, token: String) async throws {}
+        func linkPurchase(originalTransactionID: String, signedTransaction: String, token: String) async throws {
+            await MainActor.run { self.links.append((originalTransactionID, signedTransaction)) }
+        }
     }
 
     private final class MemoryTokens: CloudTokenStore, @unchecked Sendable {
@@ -473,7 +476,7 @@ final class CloudSyncTests: XCTestCase {
             func tokens(code: String, request: CloudSignInRequest) async throws -> CloudTokens { throw CloudError.signedOut }
             func refreshed(_ tokens: CloudTokens) async throws -> CloudTokens { throw CloudError.signedOut }
             func sync(_ body: CloudSyncRequest, token: String) async throws -> CloudSyncResponse { throw CloudError.signedOut }
-            func linkPurchase(originalTransactionID: String, token: String) async throws {}
+            func linkPurchase(originalTransactionID: String, signedTransaction: String, token: String) async throws {}
         }
         let tokens = MemoryTokens()
         let sync = CloudSync(enabled: true, service: Refusing(), tokenStore: tokens, stateURL: nil)
@@ -482,6 +485,24 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertFalse(sync.isSignedIn)
         XCTAssertNil(tokens.tokens)
         XCTAssertEqual(sync.lastError, CloudError.signedOut.errorDescription)
+    }
+
+    func test_linkPurchase_sendsTheSignedTransaction_thenSyncs() async throws {
+        let server = FakeServer()
+        let sync = CloudSync(enabled: true, service: server, tokenStore: MemoryTokens(), stateURL: nil)
+        await sync.linkPurchase(CloudPlusPurchase(originalID: 2_000_000_123, signedTransaction: "jws"), context: try makeContext())
+        XCTAssertEqual(server.links.map(\.id), ["2000000123"])
+        XCTAssertEqual(server.links.map(\.signed), ["jws"])
+        XCTAssertFalse(server.requests.isEmpty, "the new pass comes with a sync")
+    }
+
+    func test_linkPurchase_signedOut_sendsNothing() async throws {
+        let server = FakeServer()
+        let tokens = MemoryTokens()
+        tokens.tokens = nil
+        let sync = CloudSync(enabled: true, service: server, tokenStore: tokens, stateURL: nil)
+        await sync.linkPurchase(CloudPlusPurchase(originalID: 1, signedTransaction: "jws"), context: try makeContext())
+        XCTAssertTrue(server.links.isEmpty)
     }
 
     func test_disabled_neverLoadsASignIn() {
