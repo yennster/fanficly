@@ -1,8 +1,10 @@
+using Fanficly.App.Platform;
 using Fanficly.App.UI;
 using Fanficly.Core;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -44,7 +46,12 @@ public static class CloudPlusUnlockDialog
         dialog.Resources["ContentDialogMinWidth"] = 320.0;
         dialog.Resources["ContentDialogMaxHeight"] = 900.0;
         AutomationProperties.SetName(dialog, "Fanficly Cloud+");
-        if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary)
+        void CloseOnUnlock() { if (CloudPlusStore.IsUnlocked) dialog.Hide(); }
+        CloudPlusStore.Changed += CloseOnUnlock;
+        ContentDialogResult result;
+        try { result = await Dialogs.ShowAsync(dialog); }
+        finally { CloudPlusStore.Changed -= CloseOnUnlock; }
+        if (result == ContentDialogResult.Primary && !CloudPlusStore.IsUnlocked)
             await SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl);
     }
 
@@ -74,10 +81,9 @@ public static class CloudPlusUnlockDialog
 
         var eyebrow = UI.UI.Text("Fanficly Cloud+", Theme.Style.Headline, text);
         eyebrow.Opacity = contrast ? 1 : 0.8;
-        eyebrow.Margin = new Thickness(0, 0, 44, 4);
+        eyebrow.Margin = new Thickness(0, 0, 0, 4);
         var title = UI.UI.Text("Make Fanficly yours.", Theme.Style.LargeTitle, text).A11yHeading();
         title.FontWeight = Microsoft.UI.Text.FontWeights.Bold;
-        title.Margin = new Thickness(0, 0, 44, 0);
 
         var shelf = UI.UI.Grid("*,*,*", columnSpacing: 8);
         for (var i = 0; i < Shelves.Length; i++)
@@ -93,12 +99,12 @@ public static class CloudPlusUnlockDialog
             column.VerticalAlignment = VerticalAlignment.Bottom;
             shelf.Children.Add(column.Col(i));
         }
-        AutomationProperties.SetName(shelf, "Window icons: colors, cute and incognito");
 
         var ruler = new Canvas { Height = 16, IsHitTestVisible = false }.A11yHidden();
         ruler.SizeChanged += (_, e) => DrawRuler(ruler, e.NewSize.Width, text);
 
-        var stack = UI.UI.VStack(0, eyebrow, title, Spacer(24), shelf, Spacer(10), ruler);
+        var shelfGroup = new Library.AccessibleGroup("Window icons: colors, cute and incognito", shelf) { ControlType = AutomationControlType.Image };
+        var stack = UI.UI.VStack(0, eyebrow, title, Spacer(24), shelfGroup, Spacer(10), ruler);
         stack.Padding = new Thickness(22, 26, 22, 22);
 
         var layers = new Grid();
@@ -230,8 +236,8 @@ public static class CloudPlusUnlockDialog
         grid.Children.Add(labels.Col(1));
         grid.Children.Add(UI.UI.Icon("checkmark", 14, Theme.Success)
             .Also(i => i.VerticalAlignment = VerticalAlignment.Center).A11yHidden().Col(2));
-        AutomationProperties.SetName(grid, $"{feature.Title}. {feature.Detail}");
-        AutomationProperties.SetAutomationId(grid, $"cloudPlus.feature.{feature.Id}");
-        return grid;
+        var row = new Library.AccessibleGroup($"{feature.Title}. {feature.Detail}", grid);
+        AutomationProperties.SetAutomationId(row, $"cloudPlus.feature.{feature.Id}");
+        return row;
     }
 }
