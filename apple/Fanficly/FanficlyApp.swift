@@ -73,6 +73,9 @@ struct FanficlyApp: App {
         }
     }
 
+    /// The launch work in the window's `.task` has started (see there).
+    @MainActor private static var launchWorkStarted = false
+
     static let sharedModelContainer: ModelContainer = {
         let schema = AppSchema.schema
         let config = ModelConfiguration(isStoredInMemoryOnly: isDemoMode, cloudKitDatabase: .none)
@@ -116,79 +119,89 @@ struct FanficlyApp: App {
                     // DemoAO3Client serves all of this offline. Never ships.
                     if Self.isDemoMode { auth.username = "demo_reader" }
 
-                    // The Mac's Dock forgets a picked icon when the app quits
-                    // (a theme icon only while Fanficly Cloud+ is current).
-                    if !Self.isDemoMode && !Self.isTestMode {
-                        cloudPlus.start()
-                        if cloudPlus.isUnlocked { AppIconChanger.applySavedDockIcon() }
-                    }
+                    // Once per launch, not once per window: every window
+                    // (iPad, the Mac, iPhone Duo) runs this task, and the
+                    // restore and migrations below mustn't run twice at once.
+                    guard !Self.launchWorkStarted else { return }
+                    Self.launchWorkStarted = true
 
-                    // Older builds stored the email address a reader signed
-                    // in with; swap it for the AO3 login name (#144) before a
-                    // restored Bookmarks or Subscriptions screen loads with it.
-                    // Costs a request only when an email is stored.
-                    if !Self.isDemoMode {
-                        await auth.repairStoredLogin(using: client)
-                    }
+                    // Not this window's own task: closing the window would
+                    // cancel it, and no other window runs it again.
+                    Task {
+                        // The Mac's Dock forgets a picked icon when the app quits
+                        // (a theme icon only while Fanficly Cloud+ is current).
+                        if !Self.isDemoMode && !Self.isTestMode {
+                            cloudPlus.start()
+                            if cloudPlus.isUnlocked { AppIconChanger.applySavedDockIcon() }
+                        }
 
-                    let context = Self.sharedModelContainer.mainContext
+                        // Older builds stored the email address a reader signed
+                        // in with; swap it for the AO3 login name (#144) before a
+                        // restored Bookmarks or Subscriptions screen loads with it.
+                        // Costs a request only when an email is stored.
+                        if !Self.isDemoMode {
+                            await auth.repairStoredLogin(using: client)
+                        }
 
-                    // Migrate legacy single folder to folders array if needed
-                    if let works = try? context.fetch(FetchDescriptor<Work>()) {
-                        var migratedAny = false
-                        for work in works {
-                            if let legacyFolder = work.folder {
-                                if !work.folders.contains(where: { $0.name == legacyFolder.name }) {
-                                    work.folders.append(legacyFolder)
+                        let context = Self.sharedModelContainer.mainContext
+
+                        // Migrate legacy single folder to folders array if needed
+                        if let works = try? context.fetch(FetchDescriptor<Work>()) {
+                            var migratedAny = false
+                            for work in works {
+                                if let legacyFolder = work.folder {
+                                    if !work.folders.contains(where: { $0.name == legacyFolder.name }) {
+                                        work.folders.append(legacyFolder)
+                                    }
+                                    work.folder = nil
+                                    migratedAny = true
                                 }
-                                work.folder = nil
-                                migratedAny = true
+                            }
+                            if migratedAny {
+                                try? context.save()
                             }
                         }
-                        if migratedAny {
-                            try? context.save()
+
+                        // One-time: drop login or error pages older builds saved
+                        // as EPUBs, so those works stop showing as Downloaded.
+                        if !Self.isDemoMode {
+                            WorkPersistence.removeInvalidEPUBsIfNeeded()
                         }
-                    }
 
-                    // One-time: drop login or error pages older builds saved
-                    // as EPUBs, so those works stop showing as Downloaded.
-                    if !Self.isDemoMode {
-                        WorkPersistence.removeInvalidEPUBsIfNeeded()
-                    }
-
-                    let iCloudEnabled = UserDefaults.standard.bool(forKey: "settings.iCloudSyncEnabled")
-                    if iCloudEnabled && !Self.isDemoMode {
-                        let sync = iCloudSyncManager.shared
-                        // Adopt the newest cloud backup automatically, not just
-                        // on an empty library: restore is a conservative merge
-                        // (positions and flags only advance, chapters only
-                        // grow), so pulling at every launch is safe and keeps
-                        // iPhone and Mac in step without a manual Restore. The
-                        // stamp skips the work when the cloud file is unchanged
-                        // since this device last applied or wrote it.
-                        if sync.isBackupAvailable && sync.cloudBackupHasUnappliedChanges {
-                            if await sync.restoreFromiCloud(context: context) {
-                                RestoreDownloadCenter.shared.proposeRedownload(context: context)
+                        let iCloudEnabled = UserDefaults.standard.bool(forKey: "settings.iCloudSyncEnabled")
+                        if iCloudEnabled && !Self.isDemoMode {
+                            let sync = iCloudSyncManager.shared
+                            // Adopt the newest cloud backup automatically, not just
+                            // on an empty library: restore is a conservative merge
+                            // (positions and flags only advance, chapters only
+                            // grow), so pulling at every launch is safe and keeps
+                            // iPhone and Mac in step without a manual Restore. The
+                            // stamp skips the work when the cloud file is unchanged
+                            // since this device last applied or wrote it.
+                            if sync.isBackupAvailable && sync.cloudBackupHasUnappliedChanges {
+                                if await sync.restoreFromiCloud(context: context) {
+                                    RestoreDownloadCenter.shared.proposeRedownload(context: context)
+                                }
                             }
                         }
-                    }
 
-                    // One-time: seed Stats from reading history that predates the
-                    // feature (and any history just restored from iCloud) so the
-                    // Stats tab isn't empty for existing readers. Runs after the
-                    // restore above; demo mode seeds its own stats.
-                    if !Self.isDemoMode {
-                        // Works hidden before the last-read widget honoured hiding (#209).
-                        let hidden = (try? context.fetch(FetchDescriptor<HiddenWork>())) ?? []
-                        WidgetProgressStore.matchHidden(Set(hidden.map(\.ao3Id)))
-                        ReadingStatsBackfill.runIfNeeded(in: context)
-                        // One-time: index works saved before every library work
-                        // was indexed (only followed ones were). Not every launch:
-                        // a rebuild empties Fanficly's Spotlight results while
-                        // it runs and drops what Spotlight learned about them.
-                        if !UserDefaults.standard.bool(forKey: WorkPersistence.spotlightReindexedKey) {
-                            WorkPersistence.reindexLibrary(context: context)
-                            UserDefaults.standard.set(true, forKey: WorkPersistence.spotlightReindexedKey)
+                        // One-time: seed Stats from reading history that predates the
+                        // feature (and any history just restored from iCloud) so the
+                        // Stats tab isn't empty for existing readers. Runs after the
+                        // restore above; demo mode seeds its own stats.
+                        if !Self.isDemoMode {
+                            // Works hidden before the last-read widget honoured hiding (#209).
+                            let hidden = (try? context.fetch(FetchDescriptor<HiddenWork>())) ?? []
+                            WidgetProgressStore.matchHidden(Set(hidden.map(\.ao3Id)))
+                            ReadingStatsBackfill.runIfNeeded(in: context)
+                            // One-time: index works saved before every library work
+                            // was indexed (only followed ones were). Not every launch:
+                            // a rebuild empties Fanficly's Spotlight results while
+                            // it runs and drops what Spotlight learned about them.
+                            if !UserDefaults.standard.bool(forKey: WorkPersistence.spotlightReindexedKey) {
+                                WorkPersistence.reindexLibrary(context: context)
+                                UserDefaults.standard.set(true, forKey: WorkPersistence.spotlightReindexedKey)
+                            }
                         }
                     }
                 }

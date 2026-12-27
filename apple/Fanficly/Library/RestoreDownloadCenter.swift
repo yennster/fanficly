@@ -354,15 +354,20 @@ private struct RestoreRedownloadUI: ViewModifier {
     @Environment(\.ao3Client) private var client
     @Environment(AuthState.self) private var auth
     private var center: RestoreDownloadCenter { .shared }
+    /// The prompt shows in one window, however many are open (RM-041).
+    @MainActor private static let prompt = OneWindowClaim()
+    @State private var window = UUID()
 
     private var proposedCount: Int {
         RestoreDownloadCenter.shared.proposedIds?.count ?? 0
     }
 
     func body(content: Content) -> some View {
+        let here = Self.prompt.shows(in: window)
         content
+            .claimsOneWindow(Self.prompt, isUp: RestoreDownloadCenter.shared.proposedIds != nil, window: window)
             .alert("Download EPUB files again?", isPresented: Binding(
-                get: { RestoreDownloadCenter.shared.proposedIds != nil },
+                get: { RestoreDownloadCenter.shared.proposedIds != nil && here },
                 set: { if !$0 { RestoreDownloadCenter.shared.dismissProposal() } })) {
                 Button("Download") { center.startDownloads(client: client, signedIn: auth.isLoggedIn) }
                 Button("Not Now", role: .cancel) { center.declineProposal() }

@@ -801,8 +801,16 @@ enum SpeechLanguage {
 enum SpokenAudioSession {
     private static var holders = Set<ObjectIdentifier>()
 
+    /// Something is speaking, so the volume buttons are for volume, in every
+    /// window (`VolumeButtonPageTurner.settle`).
+    static var isHeld: Bool { !holders.isEmpty }
+
     static func claim(_ owner: AnyObject) {
+        let wasHeld = isHeld
         holders.insert(ObjectIdentifier(owner))
+        #if !targetEnvironment(macCatalyst)
+        if !wasHeld { VolumeButtonPageTurner.settle() }
+        #endif
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .spokenAudio, options: [])
         try? session.setActive(true)
@@ -811,6 +819,9 @@ enum SpokenAudioSession {
     static func release(_ owner: AnyObject) {
         guard holders.remove(ObjectIdentifier(owner)) != nil, holders.isEmpty else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #if !targetEnvironment(macCatalyst)
+        VolumeButtonPageTurner.settle()
+        #endif
     }
 }
 
