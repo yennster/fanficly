@@ -7,5 +7,16 @@
   const ext = globalThis.browser ?? globalThis.chrome;
   const href = location.href;
   history.replaceState(null, '', location.pathname);
-  ext.runtime.sendMessage({ type: 'signedIn', href });
+  const say = (title) => {
+    const show = () => {
+      const heading = document.getElementById('extension-status');
+      if (heading) heading.textContent = title;
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
+    else show();
+  };
+  ext.runtime.sendMessage({ type: 'signedIn', href }).then(
+    (r) => say(r?.ok ? 'The extension is connected' : "Sign-in didn't finish. Open Fanficly and sign in again."),
+    () => say("Sign-in didn't finish. Open Fanficly and sign in again."),
+  );
 })();

@@ -89,6 +89,9 @@
     header(null);
     const button = el('button', { type: 'button', class: 'primary' }, 'Sign in to Fanficly Cloud');
     button.addEventListener('click', async () => {
+      // Safari grants no site access until asked: the sign-in page must be readable to finish.
+      const allowed = await ext.permissions.request({ origins: [`${cloud}/*`] }).catch(() => false);
+      if (!allowed) return say('Allow Fanficly to open Fanficly Cloud, then sign in again.');
       const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
       await send({ type: 'signIn', returnTabId: tab?.id });
       window.close();

@@ -23,6 +23,7 @@
   const MONTHS = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
   const MAX = { text: 1000, tag: 500, summary: 20000, tags: 300 };
 
+  const EMPTY = { querySelector: () => null, querySelectorAll: () => [] };
   const clean = (s, max = MAX.text) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
   /** A summary's text, a line per paragraph. */
   const blockText = (el) => {
@@ -122,35 +123,37 @@
 
   /** One work blurb on a list page; null for series, external and deleted works. */
   function readBlurb(li) {
-    const heading = li.querySelector('h4.heading');
+    const head = li.querySelector(':scope > div.header') ?? li;
+    const heading = head.querySelector('h4.heading');
     const titleLink = [...(heading?.querySelectorAll('a') ?? [])].find((a) => workId(a.getAttribute('href')) !== null);
     const fromId = /^work_(\d+)$/.exec(li.id ?? '');
     const id = fromId ? Number(fromId[1]) : workId(titleLink?.getAttribute('href'));
     const title = clean(titleLink?.textContent);
     if (!id || !title) return null;
-    const required = texts(li, 'ul.required-tags span.text', 20).flatMap((t) => t.split(/,\s*/));
-    const counts = chapters(li.querySelector('dd.chapters')?.textContent);
-    const updated = date(li.querySelector('p.datetime')?.textContent);
+    const required = texts(head, 'ul.required-tags span.text', 20).flatMap((t) => t.split(/,\s*/));
+    const stats = li.querySelector(':scope > dl.stats') ?? EMPTY;
+    const counts = chapters(stats.querySelector('dd.chapters')?.textContent);
+    const updated = date(head.querySelector('p.datetime')?.textContent);
     return {
       ao3Id: id,
       title,
       ...authors(heading),
-      summary: blockText(li.querySelector('blockquote.summary')),
+      summary: blockText(li.querySelector(':scope > blockquote.summary')),
       rating: required.find((t) => RATINGS.includes(t)) ?? '',
       warnings: required.filter((t) => WARNINGS.includes(t)),
       categories: required.filter((t) => CATEGORIES.includes(t)),
-      fandoms: texts(li, 'h5.fandoms a.tag', 100),
-      relationships: texts(li, 'ul.tags li.relationships a.tag', 200),
-      characters: texts(li, 'ul.tags li.characters a.tag', 200),
-      freeforms: texts(li, 'ul.tags li.freeforms a.tag', 300),
-      language: clean(li.querySelector('dd.language')?.textContent, 100),
-      words: count(li, 'dd.words'),
+      fandoms: texts(head, 'h5.fandoms a.tag', 100),
+      relationships: texts(li, ':scope > ul.tags li.relationships a.tag', 200),
+      characters: texts(li, ':scope > ul.tags li.characters a.tag', 200),
+      freeforms: texts(li, ':scope > ul.tags li.freeforms a.tag', 300),
+      language: clean(stats.querySelector('dd.language')?.textContent, 100),
+      words: count(stats, 'dd.words'),
       ...counts,
       complete: required.includes('Complete Work') || complete(counts),
-      kudos: count(li, 'dd.kudos'),
-      hits: count(li, 'dd.hits'),
-      bookmarks: count(li, 'dd.bookmarks'),
-      comments: count(li, 'dd.comments'),
+      kudos: count(stats, 'dd.kudos'),
+      hits: count(stats, 'dd.hits'),
+      bookmarks: count(stats, 'dd.bookmarks'),
+      comments: count(stats, 'dd.comments'),
       published: null,
       updated,
     };
@@ -177,6 +180,8 @@
     const seen = new Set();
     const works = [];
     for (const li of doc.querySelectorAll('li.work.blurb, li.bookmark.blurb, li.reading.blurb')) {
+      // A blurb inside another (say, markup in a summary or a bookmark note) is never a work of its own.
+      if (li.parentElement?.closest('li.blurb')) continue;
       const work = readBlurb(li);
       if (!work || seen.has(work.ao3Id)) continue;
       seen.add(work.ao3Id);

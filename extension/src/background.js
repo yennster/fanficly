@@ -8,6 +8,8 @@ importScripts('config.js');
 const ext = globalThis.browser ?? globalThis.chrome;
 const { cloud, clientId, redirect, resource, scope } = globalThis.FANFICLY;
 const store = ext.storage.local;
+// Tokens stay out of reach of content scripts, where the browser allows it.
+store.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
 const PENDING_MS = 10 * 60 * 1000;
 
 const base64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -42,7 +44,8 @@ async function tokenRequest(fields) {
   const body = await res.json().catch(() => ({}));
   if (!res.ok || typeof body.access_token !== 'string') {
     const error = new Error(body.error_description || 'Sign-in failed.');
-    error.signedOut = body.error === 'invalid_grant' || fields.grant_type === 'refresh_token';
+    // Only a refused grant signs the reader out; a server error or a rate limit is tried again next time.
+    error.signedOut = body.error === 'invalid_grant' || res.status === 401;
     throw error;
   }
   return body;
@@ -63,15 +66,20 @@ async function finishSignIn(href, tabId) {
   const { pending } = await store.get('pending');
   await store.remove('pending');
   const url = new URL(href);
-  if (!pending || Date.now() - pending.at > PENDING_MS) return;
-  if (url.origin + url.pathname !== redirect || url.searchParams.get('state') !== pending.state) return;
+  if (!pending || Date.now() - pending.at > PENDING_MS) return { ok: false };
+  if (url.origin + url.pathname !== redirect || url.searchParams.get('state') !== pending.state) return { ok: false };
   const code = url.searchParams.get('code');
-  if (!code) return;
-  await keep(await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: pending.verifier }));
+  if (!code) return { ok: false };
+  try {
+    await keep(await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: pending.verifier }));
+  } catch {
+    return { ok: false };
+  }
   if (pending.returnTabId !== null) {
     await ext.tabs.update(pending.returnTabId, { active: true }).catch(() => {});
     if (Number.isInteger(tabId)) await ext.tabs.remove(tabId).catch(() => {});
   }
+  return { ok: true };
 }
 
 let refreshing = null;
@@ -123,7 +131,7 @@ ext.runtime.onMessage.addListener((message, sender, reply) => {
   const fromCallback = typeof sender.url === 'string' && sender.url.startsWith(redirect);
   const fromPopup = typeof sender.url === 'string' && sender.url.startsWith(ext.runtime.getURL(''));
   let work;
-  if (message?.type === 'signedIn' && fromCallback) work = finishSignIn(String(message.href), sender.tab?.id).then(() => ({}));
+  if (message?.type === 'signedIn' && fromCallback) work = finishSignIn(String(message.href), sender.tab?.id);
   else if (!fromPopup) return false;
   else if (message?.type === 'signIn') work = signIn(message.returnTabId).then(() => ({}));
   else if (message?.type === 'signOut') work = store.remove(['tokens', 'pending']).then(() => ({}));

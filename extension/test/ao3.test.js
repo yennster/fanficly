@@ -49,7 +49,7 @@ test('never sends the story itself', () => {
   assert.doesNotMatch(JSON.stringify(page), /Story text|First Light/);
 });
 
-test('reads every work on a list page once, and skips series, deleted works and repeats', () => {
+test('reads every work on a list page once, and skips series, deleted works, repeats and blurbs planted in a summary', () => {
   const page = read(fixture('list.html'), 'https://archiveofourown.org/users/reader/readings?show=to-read');
   assert.equal(page.kind, 'list');
   assert.deepEqual(page.works.map((w) => w.ao3Id), [12345, 67890, 555]);
@@ -61,6 +61,7 @@ test('reads every work on a list page once, and skips series, deleted works and 
   assert.deepEqual(first.categories, ['F/M', 'M/M']);
   assert.deepEqual(first.fandoms, ['Starfall Academy (TV)']);
   assert.equal(first.words, 12900);
+  assert.equal(first.kudos, 1234, 'markup in a summary never stands in for the stats');
   assert.equal(first.chaptersWritten, 7);
   assert.equal(first.complete, true);
   assert.equal(first.updated, '2024-03-12T00:00:00Z');
