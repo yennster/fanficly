@@ -88,7 +88,7 @@ public class CloudPlusUnlockTests
     public void UnlockDialog_ListsTheAppleAppsFeatures_WithCurrentCounts()
     {
         var features = CloudPlusUnlock.Features;
-        Assert.Equal(["colors", "icons", "badge", "edits", "shelves", "stats"], features.Select(f => f.Id));
+        Assert.Equal(["colors", "icons", "badge", "edits", "extension", "shelves", "stats"], features.Select(f => f.Id));
         Assert.Equal(features.Count, features.Select(f => f.Symbol).Distinct().Count());
         Assert.StartsWith($"{ColorThemes.All.Count} colors", features[0].Detail);
         Assert.StartsWith($"{AppIcons.All.Count} icons", features[1].Detail);
