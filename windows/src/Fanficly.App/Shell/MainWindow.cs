@@ -642,6 +642,7 @@ public sealed partial class MainWindow : Window
         {
             // Behind the 17+ gate keys only reach the gate itself (#203).
             if (Views.Account.ContentSafetyViews.AgeGateActive) return;
+            if (Dialogs.IsShowing) return;
             if (FocusManager.GetFocusedElement(RootElement.XamlRoot) is TextBox or PasswordBox or AutoSuggestBox or RichEditBox) return;
             var mods = CurrentModifiers();
             if (Navigator.Current?.HandleKey(e.Key, mods) == true) { e.Handled = true; return; }

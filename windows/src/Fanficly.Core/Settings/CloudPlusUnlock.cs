@@ -51,7 +51,23 @@ public static class CloudPlusUnlock
     public static bool PassUnlocks(IEnumerable<string> entitlements, DateTimeOffset expiresAt, DateTimeOffset now) =>
         now < expiresAt && entitlements.Contains(Entitlement, StringComparer.Ordinal);
 
+    /// <summary>What the unlock dialog lists, in order (the Swift
+    /// <c>CloudPlus.features</c>): an id, an SF Symbol name for
+    /// <c>Symbols</c>, a title and one line.</summary>
+    public static IReadOnlyList<CloudPlusFeature> Features { get; } =
+    [
+        new("colors", "paintpalette", "Every app color", $"{ColorThemes.All.Count} colors, in light and dark."),
+        new("icons", "square.grid.2x2", "Every window icon", $"{AppIcons.All.Count} icons, from cute to incognito."),
+        new("badge", "rosette", "Cloud+ badge", "On the Stats card you share."),
+        new("edits", "sparkles", "Unlimited assistant edits", "With Fanficly Cloud, in Claude or ChatGPT."),
+        new("shelves", "books.vertical", "Smart shelves", "Up to 100 on Fanficly Cloud, some that fill themselves."),
+        new("stats", "chart.bar.xaxis", "Deeper stats & yearly recap", "On Fanficly Cloud, all your reading charted."),
+    ];
+
     /// <summary>Whether the shared Stats card shows the badge.</summary>
     public static bool ShowsBadge(IKeyValueStore settings, bool unlocked) =>
         unlocked && settings.GetBool(BadgeKey, fallback: true);
 }
+
+/// <summary>One line of the Cloud+ unlock dialog's feature card.</summary>
+public sealed record CloudPlusFeature(string Id, string Symbol, string Title, string Detail);
