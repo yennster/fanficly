@@ -21,8 +21,6 @@ namespace Fanficly.App.Views.Account;
 /// </summary>
 public static class ContentSafetyViews
 {
-    /// <summary>The developer's feedback address (SettingsView.feedbackMailto).</summary>
-
     // MARK: - Settings section
 
     /// <summary>

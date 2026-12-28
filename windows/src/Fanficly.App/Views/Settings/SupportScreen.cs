@@ -55,12 +55,12 @@ public sealed class SupportScreen : Screen
     /// public or private, read together by Narrator.</summary>
     private static Button Destination(string title, string tag, string sfSymbol, UI.UI.ButtonKind kind, Action onClick, string automationId)
     {
-        var label = UI.UI.Grid("Auto,Auto", columnSpacing: 10);
+        var label = UI.UI.Grid("Auto,*", columnSpacing: 10);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         label.Children.Add(UI.UI.Icon(sfSymbol, 18).Also(i => i.VerticalAlignment = VerticalAlignment.Center).A11yHidden().Col(0));
         label.Children.Add(UI.UI.VStack(0,
             UI.UI.Text(title, Theme.Style.Body).Also(t => t.FontWeight = FontWeights.SemiBold),
-            UI.UI.Text(tag, Theme.Style.Caption).Also(t => t.Opacity = 0.8)).Col(1));
+            UI.UI.Text(tag, Theme.Style.Caption)).Col(1));
         var button = new Button
         {
             Content = label,

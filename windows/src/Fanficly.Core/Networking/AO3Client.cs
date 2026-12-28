@@ -835,18 +835,17 @@ public sealed class AO3Client : IAO3Client, IDisposable
         IReadOnlyList<KeyValuePair<string, string>> headers) =>
         new(HttpMethod.Post, uri, DefaultAccept, headers, EncodeForm(form), DefaultRequestTimeout);
 
-    /// <summary>Sends <paramref name="spec"/>, retrying transient failures. Only idempotent
-    /// reads are retried: replaying a POST (login, comment, subscribe) after a
-    /// timeout could double-submit — a comment that actually landed but whose
-    /// response was lost — so those surface the error instead.</summary>
-    /// <remarks><paramref name="passing"/> lists error statuses the caller reads itself
-    /// (the kudos POST's 422 carries AO3's reason) instead of having them thrown.</remarks>
     /// <summary>Where failed requests are noted; tests give the client their own.</summary>
     internal AO3ErrorLog ErrorLog { get; init; } = AO3ErrorLog.Shared;
 
-    /// <summary>Sends a request (retrying as <see cref="SendRequestAsync"/> allows) and
-    /// notes a final failure's kind in <see cref="AO3ErrorLog"/> for the support
-    /// diagnostics (Swift's <c>performRequest</c>).</summary>
+    /// <summary>Sends <paramref name="spec"/>, retrying transient failures, and notes a
+    /// final failure's kind in <see cref="AO3ErrorLog"/> for the support diagnostics
+    /// (Swift's <c>performRequest</c>). Only idempotent reads are retried: replaying a
+    /// POST (login, comment, subscribe) after a timeout could double-submit — a comment
+    /// that actually landed but whose response was lost — so those surface the error
+    /// instead.</summary>
+    /// <remarks><paramref name="passing"/> lists error statuses the caller reads itself
+    /// (the kudos POST's 422 carries AO3's reason) instead of having them thrown.</remarks>
     internal async Task<Response> PerformRequestAsync(RequestSpec spec, int maxRetries = MaxRetries, CancellationToken ct = default,
         IReadOnlyCollection<int>? passing = null)
     {
