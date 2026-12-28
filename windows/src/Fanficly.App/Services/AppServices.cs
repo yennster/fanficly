@@ -141,8 +141,18 @@ public static partial class AppHost
                 // SQLITE_CORRUPT or SQLITE_NOTADB: a damaged database must not stop
                 // the app, so keep it aside and start fresh.
                 Log($"Library is damaged, starting a new one: {e}");
-                try { File.Move(AppPaths.Database, AppPaths.Database + $".damaged-{DateTime.Now:yyyyMMddHHmmss}"); } catch { }
-                return LibraryStore.Open(AppPaths.Database);
+                MoveLibraryAside();
+                LibraryMovedAside = true;
+                try
+                {
+                    return LibraryStore.Open(AppPaths.Database);
+                }
+                catch (Exception again)
+                {
+                    Log($"New library failed to open, running without it: {again}");
+                    LibraryOpenFailed = again.Message;
+                    return LibraryStore.OpenInMemory();
+                }
             }
             catch (Exception e) when (attempt < 3)
             {
@@ -163,6 +173,30 @@ public static partial class AppHost
 
     /// <summary>Why the library couldn't be opened this run, if it couldn't.</summary>
     private static string? LibraryOpenFailed;
+
+    /// <summary>The library was damaged and set aside this run; a new one took its place.</summary>
+    private static bool LibraryMovedAside;
+
+    /// <summary>Renames the database and its -wal and -shm files to
+    /// "&lt;name&gt;.damaged-&lt;time&gt;", and forgets what Fanficly Cloud last
+    /// agreed with: kept, the next sync would send every work of the old library
+    /// as deleted; forgotten, the server sends the whole library back.</summary>
+    private static void MoveLibraryAside()
+    {
+        var stamp = DateTime.Now.ToString("yyyyMMddHHmmss");
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            var from = AppPaths.Database + suffix;
+            if (!File.Exists(from)) continue;
+            try { File.Move(from, AppPaths.Database + $".damaged-{stamp}" + suffix); }
+            catch (Exception e)
+            {
+                Log($"Couldn't set {suffix} aside: {e.Message}");
+                try { File.Delete(from); } catch { }
+            }
+        }
+        try { File.Delete(Path.Combine(AppPaths.LocalData, "FanficlyCloud", "sync-state.json")); } catch { }
+    }
 
     private static void InstallLibraryHooks()
     {
@@ -272,6 +306,10 @@ public static partial class AppHost
                 Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error);
             return;
         }
+        if (LibraryMovedAside)
+            MainWindow.Current?.ShowMessage("Your library couldn't be opened",
+                "Fanficly started a new, empty library and kept the old file aside.",
+                Microsoft.UI.Xaml.Controls.InfoBarSeverity.Warning);
         // Older builds stored the email address a reader signed in with; swap
         // it for the AO3 login name (#144) as soon as possible, alongside the
         // restore rather than ahead of it. Costs a request only when an email

@@ -77,9 +77,8 @@ struct FanficlyApp: App {
     @MainActor private static var launchWorkStarted = false
 
     static let sharedModelContainer: ModelContainer = {
-        let schema = AppSchema.schema
         let config = ModelConfiguration(isStoredInMemoryOnly: isDemoMode, cloudKitDatabase: .none)
-        return try! ModelContainer(for: schema, configurations: config)
+        return AppSchema.openContainer(config)
     }()
 
     @AppStorage(ReaderProfile.deviceKey("reader.theme")) private var themeRaw: String = ReaderTheme.system.rawValue
@@ -88,6 +87,8 @@ struct FanficlyApp: App {
     @AppStorage(ColorTheme.storageKey) private var colorThemeRaw: String = ColorTheme.defaultTheme.rawValue
     /// Fanficly Cloud+ (#271): purple until a subscription is current.
     @State private var cloudPlus = CloudPlusStore.shared
+    /// The store couldn't be opened at launch and was moved aside (AppSchema.openContainer).
+    @State private var storeMovedAside = UserDefaults.standard.string(forKey: AppSchema.movedAsideKey) != nil
     @AppStorage(ReaderProfile.deviceKey("reader.fontSizePt")) private var fontSizePt: Double = ReaderMetrics.systemFontSize
 
     var body: some Scene {
@@ -107,6 +108,11 @@ struct FanficlyApp: App {
                                 : CloudPlus.effective(ColorTheme.stored(colorThemeRaw), unlocked: cloudPlus.isUnlocked),
                           controlTint: Self.isDemoMode ? Color.blue : nil)
                 .preferredColorScheme(Self.isDemoMode ? .light : nil)
+                .alert("Your library couldn't be opened", isPresented: $storeMovedAside) {
+                    Button("OK") { UserDefaults.standard.removeObject(forKey: AppSchema.movedAsideKey) }
+                } message: {
+                    Text("Fanficly started a new, empty library and kept the old file aside.")
+                }
                 .onChange(of: cloudPlus.isUnlocked) { _, unlocked in
                     if !Self.isDemoMode && !Self.isTestMode {
                         AppIconChanger.applyDockIcon(unlocked: unlocked)
