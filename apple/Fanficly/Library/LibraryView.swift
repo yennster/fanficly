@@ -116,6 +116,11 @@ struct LibraryView: View {
                         .help("Import every EPUB in a folder, subfolders included")
                         .accessibilityHint("Adds every EPUB file in a folder and its subfolders to the Library.")
                 }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    LibraryCloudStatus()
+                        .padding(.horizontal, 12)
+                        .padding(.top, 8)
+                }
             } else {
                 // Read here so a row's Downloaded badge updates when its
                 // menu's download ends (#191).
@@ -364,12 +369,15 @@ struct LibraryView: View {
                 // no search box on screen. Pinned over the list, so it never
                 // scrolls away and ⌘F always finds it.
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    LibrarySearchField(text: $searchText, focused: $searchFocused,
-                                       prompt: "Search titles, authors, tags, or notes")
-                        .padding(.horizontal, 12)
-                        .padding(.top, 8)
-                        .padding(.bottom, 6)
-                        .background(Color(.systemBackground))
+                    VStack(alignment: .leading, spacing: 8) {
+                        LibraryCloudStatus()
+                        LibrarySearchField(text: $searchText, focused: $searchFocused,
+                                           prompt: "Search titles, authors, tags, or notes")
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+                    .background(Color(.systemBackground))
                 }
             }
         }
@@ -407,6 +415,9 @@ struct LibraryView: View {
         .epubImporter(picking: $epubPick, context: context)
         .navigationDestination(for: Work.self) { work in
             SavedWorkReader(work: work)
+        }
+        .navigationDestination(for: LibraryCloudRoute.self) { _ in
+            CloudSettingsView()
         }
         .navigationDestination(for: CustomFolder.self) { folder in
             FolderDetailView(folder: folder, initialSearchText: searchText)
