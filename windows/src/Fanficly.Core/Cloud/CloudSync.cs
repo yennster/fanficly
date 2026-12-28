@@ -393,6 +393,9 @@ public sealed class CloudSync
         await SyncNowAsync().ConfigureAwait(false);
     }
 
+    /// <summary>Ending the last connection on Fanficly Cloud after a sign-out.</summary>
+    public Task Revoking { get; private set; } = Task.CompletedTask;
+
     /// <summary>Stops waiting for the browser.</summary>
     public void CancelSignIn() => _signIn?.Cancel();
 
@@ -400,12 +403,15 @@ public sealed class CloudSync
     /// Cloud; the next sign-in joins them again.</summary>
     public void SignOut()
     {
+        CloudTokens? tokens;
         lock (_gate)
         {
             _queued?.Cancel();
             _lifetime.Cancel();
+            tokens = _tokens;
         }
         StopPeriodic();
+        if (tokens is not null) Revoking = Task.Run(() => _service.RevokeAsync(tokens));
         ForgetAccount();
         LastError = null;
         RaiseChanged();
