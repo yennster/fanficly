@@ -3,7 +3,7 @@
   "name": "Fanficly",
   "short_name": "Fanficly",
   "version": "1.0.0",
-  "description": "Save AO3 works to your Fanficly library: the work you're reading, or every work on a list.",
+  "description": "Save AO3 works to your Fanficly library: the work you're reading, or every new work from your lists.",
   "homepage_url": "https://fanficly.app",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "96": "icons/icon-96.png", "128": "icons/icon-128.png" },
   "action": {
