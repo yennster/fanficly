@@ -107,7 +107,7 @@ holds them; a repository variable of the same name overrides one:
 | `CWS_PUBLISHER_ID` | `a76ec43d-5bd8-45cc-9447-30622cc8d31e` (Developer Dashboard, Settings) |
 | `CWS_EXTENSION_ID` | `donmeicjcopigdbiboloanmclnmhlkpl` |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/249866093260/locations/global/workloadIdentityPools/github/providers/fanficly` (project `fanficly-releases-515574`) |
-| `GCP_SERVICE_ACCOUNT` | `chrome-web-store@fanficly-releases-515574.iam.gserviceaccount.com`, added in the dashboard's Account settings |
+| `GCP_SERVICE_ACCOUNT` | `chrome-web-store@fanficly-releases-515574.iam.gserviceaccount.com`, added under the dashboard's Settings, Service account |
 
 The safari job uses the Apple release secrets (`ASC_*`, `MATCH_*`,
 `APPLE_TEAM_ID`). Run it once with `safari_signing_setup` to add the app's
