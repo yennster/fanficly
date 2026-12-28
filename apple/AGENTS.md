@@ -350,7 +350,8 @@ Fanficly/
     LibraryDownloads.swift     # row-menu downloads in flight ("Downloading…"),
                                #   LibraryDownloadMenuItem + libraryDownloadAlerts
     LibraryCloudStatus.swift   # the Fanficly Cloud line over the search box:
-                               #   synced / not on Fanficly Cloud, opens its settings
+                               #   synced / not on Fanficly Cloud, opens its settings;
+                               #   hidden in demo mode (store art) unless -demoCloudStatus
     LibraryRow.swift           # one Library row: badges, metadata pills,
                                #   progress bar
     StatsView.swift            # the Stats tab, reading goal, WrapShareCard

@@ -1499,7 +1499,7 @@ final class LibraryCloudStatusTests: XCTestCase {
     func test_cloudStatus_opensFanficlyCloud() throws {
         app.launchArguments = ["-demoMode",
                                "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
-                               "-app.selectedTabRaw", "library", "-app.zoomScale", "1.0"]
+                               "-app.selectedTabRaw", "library", "-app.zoomScale", "1.0", "-demoCloudStatus"]
         app.launch()
         if !app.navigationBars["Library"].waitForExistence(timeout: 8) {
             let row = app.staticTexts["Library"].firstMatch
@@ -1518,7 +1518,7 @@ final class LibraryCloudStatusTests: XCTestCase {
             add.tap()
             XCTAssertTrue(app.buttons["Add EPUB Files…"].waitForExistence(timeout: 5), "the + menu")
             usleep(600_000)
-            capture("library-cloud-0-add-menu")
+            capture("library-cloud-2-add-menu")
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)).tap()
             usleep(600_000)
         }
@@ -1527,7 +1527,7 @@ final class LibraryCloudStatusTests: XCTestCase {
         status.tap()
         XCTAssertTrue(app.navigationBars["Fanficly Cloud"].waitForExistence(timeout: 5), "Fanficly Cloud")
         usleep(800_000)
-        capture("library-cloud-2-sign-in")
+        capture("library-cloud-3-sign-in")
     }
 
     private func capture(_ name: String) {

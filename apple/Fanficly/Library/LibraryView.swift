@@ -113,13 +113,15 @@ struct LibraryView: View {
                         .disabled(epubImport.isImporting)
                     Button("Add Folder of EPUBs…") { epubPick = .folder }
                         .disabled(epubImport.isImporting)
-                        .help("Import every EPUB in a folder, subfolders included")
+                        .help("Add every EPUB in a folder, subfolders included")
                         .accessibilityHint("Adds every EPUB file in a folder and its subfolders to the Library.")
                 }
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    LibraryCloudStatus()
-                        .padding(.horizontal, 12)
-                        .padding(.top, 8)
+                    if LibraryCloudStatus.isShown {
+                        LibraryCloudStatus()
+                            .padding(.horizontal, 12)
+                            .padding(.top, 8)
+                    }
                 }
             } else {
                 // Read here so a row's Downloaded badge updates when its
@@ -370,7 +372,7 @@ struct LibraryView: View {
                 // scrolls away and ⌘F always finds it.
                 .safeAreaInset(edge: .top, spacing: 0) {
                     VStack(alignment: .leading, spacing: 8) {
-                        LibraryCloudStatus()
+                        if LibraryCloudStatus.isShown { LibraryCloudStatus() }
                         LibrarySearchField(text: $searchText, focused: $searchFocused,
                                            prompt: "Search titles, authors, tags, or notes")
                     }
