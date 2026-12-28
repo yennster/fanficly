@@ -28,7 +28,7 @@ PRIVACY.md    the Apple app's privacy policy. The website publishes it, windows/
 SUPPORT.md    where to get help (GitHub Discussions); GitHub shows it, the website
               publishes it at fanficly.app/support
 .agents/      Linux orb setup (the Apple app's Python tooling in apple/bin/.venv)
-.github/      ci.yml (apple/**) and ci-rerun.yml (re-runs ci.yml's jobs a lost runner
+.github/      dependabot.yml (keeps the SHA-pinned actions current), ci.yml (apple/**) and ci-rerun.yml (re-runs ci.yml's jobs a lost runner
               failed), windows-ci.yml / windows-store.yml / windows-screenshots.yml
               (windows/**), release.yml / store-assets.yml / xcode-cloud.yml (Apple releases
               and Xcode Cloud upkeep, run by hand; apple/docs/RELEASING.md),

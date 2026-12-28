@@ -24,11 +24,10 @@ public static partial class AppHost
                 // of it (RootView's "tab already on screen" case).
                 window.Navigator.ReplacePath(Routes.Resume?.Invoke(r.Route) ?? new PlaceholderScreen("Work"));
                 break;
-            case DeepLink.Import i when DeepLink.AsksFirst(uri):
-                _ = ImportAfterYesAsync(i.WorkId);
-                break;
             case DeepLink.Import i:
-                Import(i.WorkId);
+                // Any web page or app can open these links, so the reader says
+                // yes first. Shares, drops and pastes import at once (ImportOrWarn).
+                _ = ImportAfterYesAsync(i.WorkId);
                 break;
             case DeepLink.LibraryFolder f:
                 window.Select(SidebarItem.Library);
@@ -76,7 +75,7 @@ public static partial class AppHost
     /// <summary>Imports the work (the overlay, as for a shared link), or says why not.</summary>
     public static void ImportOrWarn(int? workId, string hint)
     {
-        if (workId is { } id) OpenUri(DeepLink.ImportUri($"https://archiveofourown.org/works/{id}"));
+        if (workId is { } id) Views.Account.ContentSafetyViews.RunAfterAgeGate(() => Import(id));
         else MainWindow.Current?.ShowMessage("That isn't an AO3 work link", hint, Microsoft.UI.Xaml.Controls.InfoBarSeverity.Warning);
     }
 

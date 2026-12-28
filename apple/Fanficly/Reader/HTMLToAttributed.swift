@@ -114,12 +114,12 @@ enum HTMLToAttributed {
         return url
     }
 
-    /// AO3 itself or any of its subdomains (www.): an image load would skip the
-    /// AO3 client's throttle and carry the session cookie.
+    /// Any of AO3's hosts (`ImportLink.ao3Hosts`) or their subdomains: an image
+    /// load would skip the AO3 client's throttle and could carry the session cookie.
     static func isAO3Host(_ host: String) -> Bool {
-        var h = host.lowercased()
+        var h = host
         while h.hasSuffix(".") { h.removeLast() }
-        return h == "archiveofourown.org" || h.hasSuffix(".archiveofourown.org")
+        return ImportLink.isAO3Host(h)
     }
 
     /// One speech string per *rendered* paragraph — same count and order as

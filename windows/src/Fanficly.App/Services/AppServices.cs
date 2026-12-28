@@ -141,7 +141,12 @@ public static partial class AppHost
                 // SQLITE_CORRUPT or SQLITE_NOTADB: a damaged database must not stop
                 // the app, so keep it aside and start fresh.
                 Log($"Library is damaged, starting a new one: {e}");
-                MoveLibraryAside();
+                if (!MoveLibraryAside())
+                {
+                    // Never delete a library that couldn't be moved: run without it.
+                    LibraryOpenFailed = e.Message;
+                    return LibraryStore.OpenInMemory();
+                }
                 LibraryMovedAside = true;
                 try
                 {
@@ -178,24 +183,30 @@ public static partial class AppHost
     private static bool LibraryMovedAside;
 
     /// <summary>Renames the database and its -wal and -shm files to
-    /// "&lt;name&gt;.damaged-&lt;time&gt;", and forgets what Fanficly Cloud last
-    /// agreed with: kept, the next sync would send every work of the old library
-    /// as deleted; forgotten, the server sends the whole library back.</summary>
-    private static void MoveLibraryAside()
+    /// "&lt;name&gt;.damaged-&lt;time&gt;". False, with nothing changed, when the
+    /// database itself couldn't be moved. Then forgets what Fanficly Cloud last
+    /// agreed with (kept, the next sync would send every work of the old library
+    /// as deleted) and when the backup was last restored, so both fill the new
+    /// library again.</summary>
+    private static bool MoveLibraryAside()
     {
         var stamp = DateTime.Now.ToString("yyyyMMddHHmmss");
-        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        var aside = AppPaths.Database + $".damaged-{stamp}";
+        try { File.Move(AppPaths.Database, aside); }
+        catch (Exception e)
         {
-            var from = AppPaths.Database + suffix;
-            if (!File.Exists(from)) continue;
-            try { File.Move(from, AppPaths.Database + $".damaged-{stamp}" + suffix); }
-            catch (Exception e)
-            {
-                Log($"Couldn't set {suffix} aside: {e.Message}");
-                try { File.Delete(from); } catch { }
-            }
+            Log($"Couldn't set the library aside: {e.Message}");
+            return false;
+        }
+        foreach (var suffix in new[] { "-wal", "-shm" })
+        {
+            if (!File.Exists(AppPaths.Database + suffix)) continue;
+            try { File.Move(AppPaths.Database + suffix, aside + suffix); }
+            catch (Exception e) { Log($"Couldn't set {suffix} aside: {e.Message}"); }
         }
         try { File.Delete(Path.Combine(AppPaths.LocalData, "FanficlyCloud", "sync-state.json")); } catch { }
+        KeyValueStores.Default.Remove(LibrarySyncManager.LastRestoredStampKey);
+        return true;
     }
 
     private static void InstallLibraryHooks()

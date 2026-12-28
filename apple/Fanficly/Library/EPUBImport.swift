@@ -51,10 +51,13 @@ enum EPUBImport {
                             ((try? item.attr("media-type")) ?? "").lowercased(),
                             (try? item.attr("properties")) ?? "")
         }
+        // Each file once, in reading order: a spine that lists one file again
+        // and again would only repeat it.
+        var seen = Set<String>()
         let spinePaths: [String] = elements(named: "itemref", in: opf).compactMap {
             guard let idref = try? $0.attr("idref"), let item = manifest[idref] else { return nil }
             return item.type.contains("html") || item.path.lowercased().hasSuffix("html") ? item.path : nil
-        }
+        }.filter { seen.insert($0).inserted }
         guard !spinePaths.isEmpty else { throw ImportError.damaged("no reading order") }
 
         var docs: [Document] = []
@@ -512,7 +515,7 @@ struct ZipFile {
     static let maxEntryBytes = 32 * 1024 * 1024
     /// The most one book may unpack to across every read, so a spine that lists
     /// one large entry many times can't exhaust memory.
-    static let maxBookBytes = 256 * 1024 * 1024
+    static let maxBookBytes = 64 * 1024 * 1024
 
     private final class Budget {
         var remaining: Int

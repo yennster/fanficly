@@ -56,8 +56,9 @@ public sealed class EpubImportTests : IDisposable
         Assert.Contains("End notes: thanks for reading!", two.BodyHtml);
     }
 
-    /// <summary>A small EPUB whose spine lists one chapter <paramref name="times"/> times.</summary>
-    private static byte[] RepeatedChapterEpub(int chapterBytes, int times)
+    /// <summary>A small EPUB of <paramref name="files"/> chapter files, its spine
+    /// listing each of them <paramref name="listed"/> times.</summary>
+    private static byte[] ChaptersEpub(int chapterBytes, int files, int listed = 1)
     {
         using var ms = new MemoryStream();
         using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
@@ -68,9 +69,10 @@ public sealed class EpubImportTests : IDisposable
                 w.Write(text);
             }
             Add("META-INF/container.xml", "<?xml version=\"1.0\"?><container xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\" version=\"1.0\"><rootfiles><rootfile full-path=\"content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>");
-            var spine = string.Concat(Enumerable.Repeat("<itemref idref=\"c\"/>", times));
-            Add("content.opf", $"<?xml version=\"1.0\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>Big</dc:title></metadata><manifest><item id=\"c\" href=\"c.xhtml\" media-type=\"application/xhtml+xml\"/></manifest><spine>{spine}</spine></package>");
-            Add("c.xhtml", "<html><body><p>" + new string('a', chapterBytes) + "</p></body></html>");
+            var items = string.Concat(Enumerable.Range(0, files).Select(i => $"<item id=\"c{i}\" href=\"c{i}.xhtml\" media-type=\"application/xhtml+xml\"/>"));
+            var spine = string.Concat(Enumerable.Repeat(string.Concat(Enumerable.Range(0, files).Select(i => $"<itemref idref=\"c{i}\"/>")), listed));
+            Add("content.opf", $"<?xml version=\"1.0\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>Big</dc:title></metadata><manifest>{items}</manifest><spine>{spine}</spine></package>");
+            for (var i = 0; i < files; i++) Add($"c{i}.xhtml", "<html><body><p>" + new string('a', chapterBytes) + "</p></body></html>");
         }
         return ms.ToArray();
     }
@@ -78,9 +80,15 @@ public sealed class EpubImportTests : IDisposable
     [Fact]
     public void ABookThatUnpacksTooLargeIsRefused()
     {
-        Assert.Throws<EpubImportException>(() => EpubImport.Parse(RepeatedChapterEpub(1_000, 20), maxBookBytes: 10_000));
-        Assert.Equal(3, EpubImport.Parse(RepeatedChapterEpub(1_000, 3), maxBookBytes: 10_000).Chapters.Count);
-        Assert.Throws<EpubImportException>(() => EpubImport.Parse(RepeatedChapterEpub((int)EpubImport.MaxEntryBytes + 1, 1)));
+        Assert.Throws<EpubImportException>(() => EpubImport.Parse(ChaptersEpub(1_000, 20), maxBookBytes: 10_000));
+        Assert.Equal(3, EpubImport.Parse(ChaptersEpub(1_000, 3), maxBookBytes: 10_000).Chapters.Count);
+        Assert.Throws<EpubImportException>(() => EpubImport.Parse(ChaptersEpub((int)EpubImport.MaxEntryBytes + 1, 1)));
+    }
+
+    [Fact]
+    public void ASpineThatRepeatsAFileReadsItOnce()
+    {
+        Assert.Single(EpubImport.Parse(ChaptersEpub(1_000, 1, listed: 50), maxBookBytes: 10_000).Chapters);
     }
 
     [Fact]

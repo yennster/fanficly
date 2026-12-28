@@ -9,16 +9,6 @@ public class DeepLinkTests
     private static DeepLink? Parse(string url) => DeepLink.Parse(url);
 
     [Fact]
-    public void OnlyTheBareWorkLinksAskFirst()
-    {
-        Assert.True(DeepLink.AsksFirst(new Uri("fanficly://works/12")));
-        Assert.True(DeepLink.AsksFirst(new Uri("FANFICLY://Work/12")));
-        Assert.False(DeepLink.AsksFirst(new Uri("fanficly://import?url=https%3A%2F%2Farchiveofourown.org%2Fworks%2F12")));
-        Assert.False(DeepLink.AsksFirst(new Uri("https://archiveofourown.org/works/12")));
-        Assert.False(DeepLink.AsksFirst(new Uri("fanficly://resume/12")));
-    }
-
-    [Fact]
     public void Resume_ParsesWorkAndAnchor()
     {
         Assert.Equal(new DeepLink.Resume(new ResumeWorkRoute(123, new ReadingAnchor(4, 17))),

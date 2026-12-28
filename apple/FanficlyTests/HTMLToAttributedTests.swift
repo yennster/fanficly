@@ -188,6 +188,8 @@ final class HTMLToAttributedTests: XCTestCase {
         XCTAssertNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://archiveofourown.org/a.png"))
         XCTAssertNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://www.archiveofourown.org/a.png"))
         XCTAssertNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://WWW.ArchiveOfOurOwn.org./a.png"))
+        XCTAssertNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://ao3.org/a.png"))
+        XCTAssertNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://www.archiveofourown.com/a.png"))
         XCTAssertNotNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://notarchiveofourown.org/a.png"))
     }
 

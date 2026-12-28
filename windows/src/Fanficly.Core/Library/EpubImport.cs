@@ -42,7 +42,7 @@ public static partial class EpubImport
 
     /// <summary>The most one book may unpack to across every read, so a spine
     /// that lists one large entry many times can't exhaust memory.</summary>
-    public const long MaxBookBytes = 256L * 1024 * 1024;
+    public const long MaxBookBytes = 64L * 1024 * 1024;
 
     private sealed class Budget { public long Remaining = MaxBookBytes; }
 
@@ -72,7 +72,8 @@ public static partial class EpubImport
         foreach (var itemref in Elements(opf, "itemref"))
         {
             if ((string?)itemref.Attribute("idref") is not { } idref || !manifest.TryGetValue(idref, out var item)) continue;
-            if (item.Type.Contains("html") || item.Path.EndsWith("html", StringComparison.OrdinalIgnoreCase)) spinePaths.Add(item.Path);
+            // Each file once, in reading order: a spine that lists one file again and again would only repeat it.
+            if ((item.Type.Contains("html") || item.Path.EndsWith("html", StringComparison.OrdinalIgnoreCase)) && !spinePaths.Contains(item.Path)) spinePaths.Add(item.Path);
         }
         if (spinePaths.Count == 0) throw Damaged("no reading order");
 

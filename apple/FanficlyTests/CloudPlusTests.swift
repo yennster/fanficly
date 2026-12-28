@@ -66,23 +66,17 @@ final class CloudPlusTests: XCTestCase {
         }
     }
 
-    private final class MemoryPassStore: CloudPassStore, @unchecked Sendable {
-        var token: String?
-        func load() -> String? { token }
-        func save(_ token: String?) { self.token = token }
-    }
-
     func test_passMovesFromDefaultsToTheKeychain() {
         let defaults = makeDefaults()
         defaults.set("a.b.c", forKey: CloudPlus.passKey)
-        let passes = MemoryPassStore()
+        let passes = TestPassStore()
         _ = CloudPlusStore(defaults: defaults, arguments: [], passStore: passes, signedIn: true)
         XCTAssertNil(defaults.string(forKey: CloudPlus.passKey))
         XCTAssertEqual(passes.token, "a.b.c")
     }
 
     func test_aPassThatDoesntCheckOut_isNotKept() {
-        let passes = MemoryPassStore()
+        let passes = TestPassStore()
         passes.token = "old.pass.token"
         let store = CloudPlusStore(defaults: makeDefaults(), arguments: [], passStore: passes, signedIn: true)
         store.applyPass("not.a.pass")

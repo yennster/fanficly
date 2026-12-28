@@ -93,7 +93,7 @@ final class CloudSyncTests: XCTestCase {
         let suite = "CloudSyncTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
-        let store = CloudPlusStore(defaults: defaults, arguments: [])
+        let store = CloudPlusStore(defaults: defaults, arguments: [], passStore: TestPassStore(), signedIn: true)
         store.applyPass("not.a.pass")
         XCTAssertNil(store.pass)
         XCTAssertFalse(store.isUnlocked)
@@ -488,4 +488,11 @@ final class CloudSyncTests: XCTestCase {
         let sync = CloudSync(enabled: false, service: FakeServer(), tokenStore: MemoryTokens(), stateURL: nil)
         XCTAssertFalse(sync.isSignedIn)
     }
+}
+
+/// A Cloud+ pass store that stays out of the Keychain.
+final class TestPassStore: CloudPassStore, @unchecked Sendable {
+    var token: String?
+    func load() -> String? { token }
+    func save(_ token: String?) { self.token = token }
 }
