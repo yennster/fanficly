@@ -160,18 +160,11 @@ public sealed class ColorThemeScreen : Screen
                 SettingsKit.LinkRow("Manage Fanficly Cloud+", () => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl), "arrow.up.right.square"),
             ], footer: "Shows \u201CFanficly Cloud+\u201D on the reading card you share from Stats.");
         }
-        var get = UI.UI.Button("Get Fanficly Cloud+", () => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl), kind: UI.UI.ButtonKind.Accent);
-        get.Margin = new Thickness(14, 2, 14, 12);
-        AutomationProperties.SetAutomationId(get, "settings.cloudPlus.get");
         return UI.UI.Section("Fanficly Cloud+",
         [
-            SettingsKit.Note("Fanficly Cloud+ unlocks every color and window icon, and a Cloud+ badge for the reading card "
-                + "you share from Stats. It also upgrades Fanficly Cloud, which connects your library to AI assistants like "
-                + "Claude and ChatGPT: ask what to read next, paste an AO3 link to save a fic, and update, organize and review "
-                + "your library just by asking. Cloud+ makes those edits unlimited and adds deeper reading stats and a yearly "
-                + "recap on the web. Everything for reading stays free.", "sparkles"),
-            get,
-        ], footer: "Cloud+ is a subscription on the Fanficly website. Signed in to Fanficly Cloud, the app unlocks the colors.");
+            SettingsKit.LinkRow("Get Fanficly Cloud+", () => _ = CloudPlusUnlockDialog.ShowAsync(), "sparkles",
+                automationId: "settings.cloudPlus.get"),
+        ]);
     }
 
     private void OnUnlockChanged()
@@ -313,7 +306,7 @@ public sealed class ColorThemeScreen : Screen
             _offer.Message = $"You're trying {tried.Title()}. Fanficly Cloud+ keeps it and unlocks every color and icon.";
             var get = new Button { Content = "Get Fanficly Cloud+" };
             AutomationProperties.SetAutomationId(get, "settings.colorTheme.offer.get");
-            get.Click += (_, _) => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl);
+            get.Click += (_, _) => _ = CloudPlusUnlockDialog.ShowAsync();
             _offer.ActionButton = get;
             _offer.IsOpen = true;
             return;

@@ -213,6 +213,9 @@ struct ReaderView: View {
     @FocusState private var isReaderFocused: Bool
     /// The scroll views key scrolls move (see ReaderKeyCommands).
     @State private var keyScrollViews = ReaderScrollViews()
+    /// The window this reader is in, which with two windows open needn't be
+    /// the key one.
+    @State private var hostWindow = HostWindow()
     @State private var showingErrorAlert = false
     @State private var errorMessage = ""
     // Find in this work (#183).
@@ -1984,6 +1987,7 @@ struct ReaderView: View {
                 .onChange(of: isUIMinimized) { _, hidden in
                     if !hidden { heldTopShift = HeldTopShift(shift: liveTopShift, size: geo.size, narrating: speech.isActive) }
                 }
+                .background(HostWindowFinder(window: hostWindow))
                 .onChange(of: geo.size, initial: true) { _, newSize in
                     // Pages are measured for the page area on screen, with
                     // the controls (nav bar, page footer, narration bar) up or
@@ -2723,7 +2727,7 @@ struct ReaderView: View {
     /// (clearing `PageAreaTracker.controlsUpHeight`, so two pages could turn
     /// into one).
     private func immersiveReadingHeight(fallback: CGFloat) -> CGFloat {
-        guard let window = ReaderView.activeKeyWindow() else { return fallback }
+        guard let window = hostWindow.window ?? ReaderView.activeKeyWindow() else { return fallback }
         let height = window.bounds.height
         return height > 100 ? height : fallback
     }

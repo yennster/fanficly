@@ -72,16 +72,125 @@ enum CloudPlus {
     /// account: the signed-in account's id from its pass, or none signed out.
     @MainActor static var appAccountToken: UUID? { CloudPlusStore.shared.pass?.account }
 
-    /// "$3.99 a month" for the plan's button; the price is the App Store's,
-    /// in the reader's own currency.
-    static func priceLabel(_ product: Product) -> String {
-        guard let period = product.subscription?.subscriptionPeriod else { return product.displayPrice }
-        switch (period.unit, period.value) {
-        case (.year, 1): return String(localized: "\(product.displayPrice) a year")
-        case (.month, 1): return String(localized: "\(product.displayPrice) a month")
-        default: return product.displayPrice
+    /// Whether to offer a subscription to Fanficly Cloud: signed in, the
+    /// account's pass doesn't already unlock, and not offered yet this run.
+    static func needsLink(signedIn: Bool, pass: CloudPass?, tried: Set<String>, key: String, now: Date = .now) -> Bool {
+        signedIn && pass?.unlocks(now: now) != true && !tried.contains(key)
+    }
+
+    static func linkKey(_ purchase: CloudPlusPurchase, account: UUID?) -> String {
+        "\(account?.uuidString ?? "-")/\(purchase.originalID)"
+    }
+
+    /// What the unlock sheet lists, in order.
+    static var features: [CloudPlusFeature] {
+        [
+            CloudPlusFeature(id: "colors", symbol: "paintpalette.fill", tint: 0xA99BFF,
+                             title: "Every App Color",
+                             detail: "\(ColorTheme.allCases.count) colors, in light and dark."),
+            CloudPlusFeature(id: "icons", symbol: "square.grid.2x2.fill", tint: 0xFF8FBD,
+                             title: "Every App Icon",
+                             detail: "\(AppIconOption.allCases.count) icons, from cute to incognito."),
+            CloudPlusFeature(id: "badge", symbol: "rosette", tint: 0xFFC861,
+                             title: "Cloud+ Badge",
+                             detail: "On the Stats card you share."),
+            CloudPlusFeature(id: "edits", symbol: "sparkles", tint: 0x6CB4FF,
+                             title: "Unlimited Assistant Edits",
+                             detail: "With Fanficly Cloud, in Claude or ChatGPT."),
+            CloudPlusFeature(id: "shelves", symbol: "books.vertical.fill", tint: 0x5FD3A8,
+                             title: "Smart Shelves",
+                             detail: "Up to 100 on Fanficly Cloud, some that fill themselves."),
+            CloudPlusFeature(id: "stats", symbol: "chart.bar.fill", tint: 0xFFA25C,
+                             title: "Deeper Stats & Yearly Recap",
+                             detail: "On Fanficly Cloud, all your reading charted."),
+        ]
+    }
+
+    /// Demo mode's plans, for the locked screen's screenshots: Fanficly
+    /// Cloud's web prices. A real run shows the App Store's.
+    static let demoPlans = [
+        CloudPlusPlan(id: yearlyID, period: .year, displayPrice: "$24.99"),
+        CloudPlusPlan(id: monthlyID, period: .month, displayPrice: "$2.99"),
+    ]
+}
+
+/// One line of the unlock sheet's feature card.
+struct CloudPlusFeature: Identifiable, Sendable {
+    let id: String
+    let symbol: String
+    /// 0xRRGGBB, drawn on the sheet's dark background.
+    let tintHex: UInt32
+    let title: LocalizedStringResource
+    let detail: LocalizedStringResource
+
+    init(id: String, symbol: String, tint: UInt32, title: LocalizedStringResource, detail: LocalizedStringResource) {
+        self.id = id
+        self.symbol = symbol
+        self.tintHex = tint
+        self.title = title
+        self.detail = detail
+    }
+
+    var tint: Color { Color(uiColor: UIColor(hex: tintHex)) }
+}
+
+/// A Cloud+ plan as the unlock sheet shows it: from the App Store's product,
+/// or demo mode's stand-in.
+struct CloudPlusPlan: Identifiable, Equatable, Sendable {
+    enum Period: Sendable { case month, year }
+
+    let id: String
+    let period: Period
+    /// The App Store's price in the reader's own currency, "$24.99".
+    let displayPrice: String
+
+    init(id: String, period: Period, displayPrice: String) {
+        self.id = id
+        self.period = period
+        self.displayPrice = displayPrice
+    }
+
+    /// Nil for a product that isn't a one-month or one-year subscription.
+    init?(product: Product) {
+        guard let period = product.subscription?.subscriptionPeriod, period.value == 1 else { return nil }
+        switch period.unit {
+        case .year: self.init(id: product.id, period: .year, displayPrice: product.displayPrice)
+        case .month: self.init(id: product.id, period: .month, displayPrice: product.displayPrice)
+        default: return nil
         }
     }
+
+    var name: LocalizedStringResource {
+        switch period {
+        case .year: "Yearly"
+        case .month: "Monthly"
+        }
+    }
+
+    /// "$24.99 a year".
+    var priceLabel: String {
+        switch period {
+        case .year: String(localized: "\(displayPrice) a year")
+        case .month: String(localized: "\(displayPrice) a month")
+        }
+    }
+
+    /// The renewal terms App Review asks for, under the buy button.
+    var renewalTerms: String {
+        switch period {
+        case .year: String(localized: "Payment is charged to your Apple Account. Cloud+ renews every year until you cancel it, at least 24 hours before the end of the period, in your Apple Account settings.")
+        case .month: String(localized: "Payment is charged to your Apple Account. Cloud+ renews every month until you cancel it, at least 24 hours before the end of the period, in your Apple Account settings.")
+        }
+    }
+}
+
+/// A current App Store subscription to Cloud+, as Fanficly Cloud needs it
+/// to link the subscription to an account: the original transaction id and
+/// the App Store's signed record of the transaction, which only this Apple
+/// Account's devices hold.
+struct CloudPlusPurchase: Equatable, Sendable {
+    let originalID: UInt64
+    let signedTransaction: String
 }
 
 /// Cloud+'s state and the App Store calls behind it. One for the app
@@ -117,6 +226,11 @@ final class CloudPlusStore {
     /// Counts unlocks seen as they happen (a purchase), so a check that
     /// started before one can't lock the app again when it ends.
     @ObservationIgnored private var unlockCount = 0
+    /// Purchases already offered to Fanficly Cloud this run, per account.
+    @ObservationIgnored private var linksTried: Set<String> = []
+    /// Whether a sync brought the account's pass this run, so the link
+    /// check doesn't go by a pass saved on an earlier run.
+    @ObservationIgnored private var passFromSync = false
 
     init(defaults: UserDefaults = .standard, arguments: [String] = ProcessInfo.processInfo.arguments) {
         self.defaults = defaults
@@ -131,6 +245,15 @@ final class CloudPlusStore {
         let verified = token.flatMap { CloudPass.verify($0) }
         if pass != verified { pass = verified }
         defaults.set(verified == nil ? nil : token, forKey: CloudPlus.passKey)
+        if token == nil {
+            passFromSync = false
+            linksTried.removeAll()
+        } else {
+            passFromSync = true
+            #if !APP_CLIP
+            if storeUnlocked { Task { await linkCurrentPurchase() } }
+            #endif
+        }
     }
 
     /// At launch: checks what this Apple Account is subscribed to and listens
@@ -158,26 +281,64 @@ final class CloudPlusStore {
     func refresh() async {
         guard demoUnlocked == nil else { return }
         let unlocksBefore = unlockCount
-        let owned = await Self.subscribed()
+        let purchase = await Self.currentPurchase()
+        let owned = purchase != nil
         // A purchase that finished while this check ran wins over its "no".
         if !owned && unlockCount != unlocksBefore { return }
         setUnlocked(owned)
+        #if !APP_CLIP
+        if let purchase, passFromSync { linkIfNeeded(purchase) }
+        #endif
     }
 
-    /// Whether a current, verified entitlement unlocks.
-    nonisolated private static func subscribed() async -> Bool {
+    /// After signing in to Fanficly Cloud: a subscription this Apple Account
+    /// already has joins the account.
+    func linkAfterSignIn() async {
+        #if !APP_CLIP
+        guard storeUnlocked else { return }
+        await linkCurrentPurchase()
+        #endif
+    }
+
+    #if !APP_CLIP
+    private func linkCurrentPurchase() async {
+        guard demoUnlocked == nil, let purchase = await Self.currentPurchase() else { return }
+        linkIfNeeded(purchase)
+    }
+
+    private func linkIfNeeded(_ purchase: CloudPlusPurchase) {
+        let key = CloudPlus.linkKey(purchase, account: pass?.account)
+        guard CloudPlus.needsLink(signedIn: CloudSync.shared.isSignedIn, pass: pass, tried: linksTried, key: key) else { return }
+        linksTried.insert(key)
+        Task { await CloudSync.shared.linkPurchase(purchase, context: FanficlyApp.sharedModelContainer.mainContext) }
+    }
+    #endif
+
+    /// The current, verified entitlement that unlocks, if there is one.
+    nonisolated private static func currentPurchase() async -> CloudPlusPurchase? {
         #if APP_CLIP
-        return false
+        return nil
         #else
-        var owned = false
+        var found: CloudPlusPurchase?
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result,
                CloudPlus.unlocks(productID: transaction.productID, revoked: transaction.revocationDate != nil) {
-                owned = true
+                found = CloudPlusPurchase(originalID: transaction.originalID, signedTransaction: result.jwsRepresentation)
             }
         }
-        return owned
+        return found
         #endif
+    }
+
+    /// The plans the unlock sheet offers, yearly first: the App Store's, or
+    /// demo mode's stand-ins.
+    var plans: [CloudPlusPlan] {
+        demoUnlocked == nil ? products.compactMap(CloudPlusPlan.init(product:)) : CloudPlus.demoPlans
+    }
+
+    /// The App Store product behind a plan (none in demo mode).
+    func product(for plan: CloudPlusPlan) -> Product? {
+        products.first { $0.id == plan.id }
     }
 
     /// Loads the plans and their prices for the subscribe buttons.
@@ -190,7 +351,7 @@ final class CloudPlusStore {
         do {
             let found = try await Product.products(for: CloudPlus.productIDs)
             products = CloudPlus.productIDs.compactMap { id in found.first { $0.id == id } }
-            productUnavailable = products.isEmpty
+            productUnavailable = plans.isEmpty
         } catch {
             productUnavailable = true
         }
@@ -207,18 +368,18 @@ final class CloudPlusStore {
         if let token = CloudPlus.appAccountToken { options.insert(.appAccountToken(token)) }
         do {
             switch try await purchase(product, options: options) {
-            case .success(.verified(let transaction)):
+            case .success(let verification):
+                guard case .verified(let transaction) = verification else {
+                    notice = String(localized: "The App Store couldn't confirm the subscription. Try Restore Purchases in a moment.")
+                    return false
+                }
                 await transaction.finish()
                 setUnlocked(true)
                 #if !APP_CLIP
-                // Signed in to Fanficly Cloud, the subscription joins the account there too.
-                let original = transaction.originalID
-                Task { await CloudSync.shared.linkPurchase(originalTransactionID: original,
-                                                           context: FanficlyApp.sharedModelContainer.mainContext) }
+                linkIfNeeded(CloudPlusPurchase(originalID: transaction.originalID,
+                                               signedTransaction: verification.jwsRepresentation))
                 #endif
                 return true
-            case .success(.unverified(_, _)):
-                notice = String(localized: "The App Store couldn't confirm the subscription. Try Restore Purchases in a moment.")
             case .pending:
                 notice = String(localized: "Your subscription is waiting for approval. Fanficly unlocks as soon as it goes through.")
             case .userCancelled:
@@ -237,6 +398,7 @@ final class CloudPlusStore {
         guard !isBusy, demoUnlocked == nil else { return }
         isBusy = true
         defer { isBusy = false }
+        linksTried.removeAll()
         do {
             try await AppStore.sync()
         } catch StoreKitError.userCancelled {
