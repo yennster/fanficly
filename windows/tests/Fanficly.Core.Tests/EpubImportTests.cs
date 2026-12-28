@@ -56,6 +56,33 @@ public sealed class EpubImportTests : IDisposable
         Assert.Contains("End notes: thanks for reading!", two.BodyHtml);
     }
 
+    /// <summary>A small EPUB whose spine lists one chapter <paramref name="times"/> times.</summary>
+    private static byte[] RepeatedChapterEpub(int chapterBytes, int times)
+    {
+        using var ms = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            void Add(string name, string text)
+            {
+                using var w = new StreamWriter(zip.CreateEntry(name).Open());
+                w.Write(text);
+            }
+            Add("META-INF/container.xml", "<?xml version=\"1.0\"?><container xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\" version=\"1.0\"><rootfiles><rootfile full-path=\"content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>");
+            var spine = string.Concat(Enumerable.Repeat("<itemref idref=\"c\"/>", times));
+            Add("content.opf", $"<?xml version=\"1.0\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>Big</dc:title></metadata><manifest><item id=\"c\" href=\"c.xhtml\" media-type=\"application/xhtml+xml\"/></manifest><spine>{spine}</spine></package>");
+            Add("c.xhtml", "<html><body><p>" + new string('a', chapterBytes) + "</p></body></html>");
+        }
+        return ms.ToArray();
+    }
+
+    [Fact]
+    public void ABookThatUnpacksTooLargeIsRefused()
+    {
+        Assert.Throws<EpubImportException>(() => EpubImport.Parse(RepeatedChapterEpub(1_000, 20), maxBookBytes: 10_000));
+        Assert.Equal(3, EpubImport.Parse(RepeatedChapterEpub(1_000, 3), maxBookBytes: 10_000).Chapters.Count);
+        Assert.Throws<EpubImportException>(() => EpubImport.Parse(RepeatedChapterEpub((int)EpubImport.MaxEntryBytes + 1, 1)));
+    }
+
     [Fact]
     public void PlainBookGetsAStableLocalIdAndOneChapterPerTocEntry()
     {

@@ -186,6 +186,9 @@ final class HTMLToAttributedTests: XCTestCase {
         // root-relative paths and archiveofourown.org hosts are rejected.
         XCTAssertNil(HTMLToAttributed.resolvedImageURL(fromSrc: "/attachments/a.png"))
         XCTAssertNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://archiveofourown.org/a.png"))
+        XCTAssertNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://www.archiveofourown.org/a.png"))
+        XCTAssertNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://WWW.ArchiveOfOurOwn.org./a.png"))
+        XCTAssertNotNil(HTMLToAttributed.resolvedImageURL(fromSrc: "https://notarchiveofourown.org/a.png"))
     }
 
     func test_imageWithUnusableSrcIsDroppedEvenWhenEnabled() {

@@ -220,6 +220,8 @@ public class HTMLToAttributedTests
         Assert.Null(HTMLToAttributed.ResolvedImageUrl("/attachments/a.png"));
         Assert.Null(HTMLToAttributed.ResolvedImageUrl("https://archiveofourown.org/a.png"));
         Assert.Null(HTMLToAttributed.ResolvedImageUrl("https://www.archiveofourown.org/a.png"));
+        Assert.Null(HTMLToAttributed.ResolvedImageUrl("https://WWW.ArchiveOfOurOwn.org./a.png"));
+        Assert.NotNull(HTMLToAttributed.ResolvedImageUrl("https://notarchiveofourown.org/a.png"));
     }
 
     [Fact]

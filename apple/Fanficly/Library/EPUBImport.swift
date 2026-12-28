@@ -508,6 +508,17 @@ enum EPUBImport {
 /// stored entries and deflated ones. No ZIP64, encryption or spanning,
 /// which e-books don't use.
 struct ZipFile {
+    /// The most one entry may unpack to; a chapter is kilobytes.
+    static let maxEntryBytes = 32 * 1024 * 1024
+    /// The most one book may unpack to across every read, so a spine that lists
+    /// one large entry many times can't exhaust memory.
+    static let maxBookBytes = 256 * 1024 * 1024
+
+    private final class Budget {
+        var remaining: Int
+        init(_ remaining: Int) { self.remaining = remaining }
+    }
+
     private struct Entry {
         let method: UInt16
         let compressedSize: Int
@@ -517,8 +528,10 @@ struct ZipFile {
 
     private let bytes: [UInt8]
     private var entries: [String: Entry] = [:]
+    private let budget: Budget
 
-    init(data: Data) throws {
+    init(data: Data, maxBookBytes: Int = ZipFile.maxBookBytes) throws {
+        budget = Budget(maxBookBytes)
         bytes = [UInt8](data)
         guard bytes.count >= 22, bytes[0] == 0x50, bytes[1] == 0x4B else { throw EPUBImport.ImportError.notAnEPUB }
         // The end-of-central-directory record, searched for from the end (a
@@ -569,6 +582,9 @@ struct ZipFile {
         }
         let start = header + 30 + Int(u16(header + 26)) + Int(u16(header + 28))
         guard start + entry.compressedSize <= bytes.count else { throw EPUBImport.ImportError.damaged("truncated file") }
+        let unpacked = entry.method == 0 ? entry.compressedSize : entry.size
+        guard unpacked <= min(Self.maxEntryBytes, budget.remaining) else { throw EPUBImport.ImportError.damaged("file too large") }
+        budget.remaining -= unpacked
         let compressed = Array(bytes[start..<(start + entry.compressedSize)])
         switch entry.method {
         case 0:
@@ -583,8 +599,7 @@ struct ZipFile {
     /// Raw DEFLATE (what zip method 8 stores) to `size` bytes.
     private static func inflate(_ input: [UInt8], size: Int) throws -> Data {
         guard size > 0, !input.isEmpty else { return Data() }
-        // A chapter is kilobytes; refuse anything absurd rather than allocate it.
-        guard size <= 256 * 1024 * 1024 else { throw EPUBImport.ImportError.damaged("file too large") }
+        guard size <= maxEntryBytes else { throw EPUBImport.ImportError.damaged("file too large") }
         #if canImport(Compression)
         var output = [UInt8](repeating: 0, count: size)
         let written = input.withUnsafeBufferPointer { src in

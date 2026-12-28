@@ -110,8 +110,16 @@ enum HTMLToAttributed {
         guard let url = URL(string: absolute),
               url.scheme?.lowercased() == "https",
               let host = url.host, !host.isEmpty,
-              host.lowercased() != "archiveofourown.org" else { return nil }
+              !isAO3Host(host) else { return nil }
         return url
+    }
+
+    /// AO3 itself or any of its subdomains (www.): an image load would skip the
+    /// AO3 client's throttle and carry the session cookie.
+    static func isAO3Host(_ host: String) -> Bool {
+        var h = host.lowercased()
+        while h.hasSuffix(".") { h.removeLast() }
+        return h == "archiveofourown.org" || h.hasSuffix(".archiveofourown.org")
     }
 
     /// One speech string per *rendered* paragraph — same count and order as

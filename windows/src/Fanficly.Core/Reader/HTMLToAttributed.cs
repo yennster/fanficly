@@ -112,7 +112,7 @@ public static partial class HTMLToAttributed
             absolute = "https://" + trimmed["http://".Length..];
         if (!IsHttpsWithHost(absolute, out var url)) return null;
         // AO3 and its subdomains (www.) would get the session cookie.
-        var host = url.Host;
+        var host = url.Host.TrimEnd('.');
         return host.Equals("archiveofourown.org", StringComparison.OrdinalIgnoreCase)
                || host.EndsWith(".archiveofourown.org", StringComparison.OrdinalIgnoreCase) ? null : url;
     }

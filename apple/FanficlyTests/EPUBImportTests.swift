@@ -78,6 +78,16 @@ final class EPUBImportTests: XCTestCase {
         XCTAssertEqual(EPUBImport.localWorkId(identifier: "urn:isbn:9780000000001", title: "", author: ""), -1596378688)
     }
 
+    func testABookThatUnpacksTooLargeIsRefused() throws {
+        var builder = StoredZip()
+        builder.add("a.xhtml", String(repeating: "a", count: 1_000))
+        let zip = try ZipFile(data: builder.finish(), maxBookBytes: 2_500)
+        XCTAssertNotNil(try zip.data("a.xhtml"))
+        XCTAssertNotNil(try zip.data("a.xhtml"))
+        // A spine that lists one entry again and again runs out of budget.
+        XCTAssertThrowsError(try zip.data("a.xhtml"))
+    }
+
     func testNotAnEPUBIsRefused() {
         XCTAssertThrowsError(try EPUBImport.parse(data: Data("not a zip".utf8))) { error in
             XCTAssertEqual(error as? EPUBImport.ImportError, .notAnEPUB)
