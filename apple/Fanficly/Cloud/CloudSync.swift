@@ -9,7 +9,7 @@ protocol CloudService: Sendable {
     func tokens(code: String, request: CloudSignInRequest) async throws -> CloudTokens
     func refreshed(_ tokens: CloudTokens) async throws -> CloudTokens
     func sync(_ body: CloudSyncRequest, token: String) async throws -> CloudSyncResponse
-    func linkPurchase(originalTransactionID: String, token: String) async throws
+    func linkPurchase(originalTransactionID: String, signedTransaction: String, token: String) async throws
 }
 
 extension CloudHTTP: CloudService {
@@ -22,8 +22,9 @@ extension CloudHTTP: CloudService {
         }
     }
 
-    func linkPurchase(originalTransactionID: String, token: String) async throws {
-        let body = try JSONSerialization.data(withJSONObject: ["originalTransactionId": originalTransactionID])
+    func linkPurchase(originalTransactionID: String, signedTransaction: String, token: String) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["originalTransactionId": originalTransactionID,
+                                                               "signedTransaction": signedTransaction])
         _ = try await call("appstore/link", method: "POST", body: body, token: token)
     }
 }
@@ -285,6 +286,7 @@ final class CloudSync {
         }
         startPeriodic(context: context)
         await syncNow(context: context)
+        await CloudPlusStore.shared.linkAfterSignIn()
     }
 
     /// Signs out on this device. The library stays here and on Fanficly
@@ -426,12 +428,16 @@ final class CloudSync {
         } while runAgain && isSignedIn && !Task.isCancelled
     }
 
-    /// After an App Store purchase: tells Fanficly Cloud the subscription is
-    /// this account's, then syncs for the new Cloud+ pass.
-    func linkPurchase(originalTransactionID: UInt64, context: ModelContext) async {
+    /// Tells Fanficly Cloud an App Store subscription is this account's (a
+    /// purchase here, one made before signing in, or one approved later),
+    /// then syncs for the new Cloud+ pass.
+    func linkPurchase(_ purchase: CloudPlusPurchase, context: ModelContext) async {
         guard enabled, isSignedIn else { return }
         do {
-            try await withToken { try await service.linkPurchase(originalTransactionID: String(originalTransactionID), token: $0) }
+            try await withToken {
+                try await service.linkPurchase(originalTransactionID: String(purchase.originalID),
+                                               signedTransaction: purchase.signedTransaction, token: $0)
+            }
         } catch {
             Self.logger.error("Linking the purchase to Fanficly Cloud failed")
         }

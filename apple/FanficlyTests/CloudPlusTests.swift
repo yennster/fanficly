@@ -60,6 +60,23 @@ final class CloudPlusTests: XCTestCase {
         XCTAssertNil(CloudPlus.appAccountToken)
     }
 
+    func test_purchaseLinks_onlyWhileSignedIn_withoutCloudPlus_oncePerAccount() {
+        let purchase = CloudPlusPurchase(originalID: 42, signedTransaction: "jws")
+        let account = UUID()
+        let key = CloudPlus.linkKey(purchase, account: account)
+        let now = Date()
+        let plus = CloudPass(account: account, entitlements: [CloudPlus.entitlement], expiresAt: now.addingTimeInterval(3600))
+        let lapsed = CloudPass(account: account, entitlements: [CloudPlus.entitlement], expiresAt: now.addingTimeInterval(-1))
+        let free = CloudPass(account: account, entitlements: [], expiresAt: now.addingTimeInterval(3600))
+        XCTAssertFalse(CloudPlus.needsLink(signedIn: false, pass: nil, tried: [], key: key, now: now), "signed out")
+        XCTAssertTrue(CloudPlus.needsLink(signedIn: true, pass: nil, tried: [], key: key, now: now), "no pass yet")
+        XCTAssertTrue(CloudPlus.needsLink(signedIn: true, pass: free, tried: [], key: key, now: now), "bought before signing in")
+        XCTAssertTrue(CloudPlus.needsLink(signedIn: true, pass: lapsed, tried: [], key: key, now: now), "the pass ran out")
+        XCTAssertFalse(CloudPlus.needsLink(signedIn: true, pass: plus, tried: [], key: key, now: now), "the account already has Cloud+")
+        XCTAssertFalse(CloudPlus.needsLink(signedIn: true, pass: free, tried: [key], key: key, now: now), "once a run")
+        XCTAssertNotEqual(key, CloudPlus.linkKey(purchase, account: UUID()), "another account asks again")
+    }
+
     func test_subscriptionLinks_areHTTPS() {
         for url in [CloudPlus.privacyURL, CloudPlus.termsURL, CloudPlus.manageURL] {
             XCTAssertEqual(url.scheme, "https", url.absoluteString)
