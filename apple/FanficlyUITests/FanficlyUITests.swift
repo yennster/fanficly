@@ -1482,8 +1482,9 @@ final class WhatsNewScreenshotTests: XCTestCase {
     }
 }
 
-/// The Library's Fanficly Cloud line: it shows whether the library syncs and
-/// opens Fanficly Cloud. Saved beside the reader layout pictures for review.
+/// The Library's + menu adds EPUBs, and its Fanficly Cloud line shows whether
+/// the library syncs and opens Fanficly Cloud. Saved beside the reader layout
+/// pictures for review.
 final class LibraryCloudStatusTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -1510,6 +1511,17 @@ final class LibraryCloudStatusTests: XCTestCase {
         usleep(800_000)
         capture("library-cloud-1-status")
         XCTAssertTrue(status.label.contains("Fanficly Cloud"), status.label)
+        let add = app.buttons["library.addEPUBs"].firstMatch
+        XCTAssertTrue(add.exists, "the + button")
+        XCTAssertEqual(add.label, "Add EPUBs")
+        if add.exists {
+            add.tap()
+            XCTAssertTrue(app.buttons["Add EPUB Files…"].waitForExistence(timeout: 5), "the + menu")
+            usleep(600_000)
+            capture("library-cloud-0-add-menu")
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)).tap()
+            usleep(600_000)
+        }
         guard status.exists else { return }
 
         status.tap()

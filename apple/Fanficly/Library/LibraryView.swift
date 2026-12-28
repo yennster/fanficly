@@ -107,11 +107,11 @@ struct LibraryView: View {
                 ContentUnavailableView {
                     Label("Nothing saved yet", systemImage: "books.vertical")
                 } description: {
-                    Text("Tap the bookmark to follow a story, or Download to read it without a connection. No AO3 account needed. Already have EPUB files, like AO3 downloads? Import them to read here.")
+                    Text("Tap the bookmark to follow a story, or Download to read it without a connection. No AO3 account needed. Already have EPUB files, like AO3 downloads? Add them to read here.")
                 } actions: {
-                    Button("Import EPUB…") { epubPick = .files }
+                    Button("Add EPUB Files…") { epubPick = .files }
                         .disabled(epubImport.isImporting)
-                    Button("Import Folder…") { epubPick = .folder }
+                    Button("Add Folder of EPUBs…") { epubPick = .folder }
                         .disabled(epubImport.isImporting)
                         .help("Import every EPUB in a folder, subfolders included")
                         .accessibilityHint("Adds every EPUB file in a folder and its subfolders to the Library.")
@@ -389,26 +389,27 @@ struct LibraryView: View {
                     Button {
                         epubPick = .files
                     } label: {
-                        Label("EPUB Files…", systemImage: "doc")
+                        Label("Add EPUB Files…", systemImage: "doc")
                     }
                     .accessibilityHint("Adds EPUB files from your device to the Library to read offline.")
                     Button {
                         epubPick = .folder
                     } label: {
-                        Label("Folder of EPUBs…", systemImage: "folder")
+                        Label("Add Folder of EPUBs…", systemImage: "folder")
                     }
                     .accessibilityHint("Adds every EPUB file in a folder and its subfolders to the Library.")
                 } label: {
                     if epubImport.isImporting {
                         ProgressView()
                     } else {
-                        Label("Import EPUB", systemImage: "square.and.arrow.down")
+                        Label("Add EPUBs", systemImage: "plus")
                     }
                 }
                 .disabled(epubImport.isImporting)
-                .help("Import EPUB files, like AO3 downloads, or a whole folder of them (subfolders included) to read offline")
-                .accessibilityLabel("Import EPUB")
-                .accessibilityInputLabels(["Import EPUB", "Import"])
+                .help("Add EPUB files, like AO3 downloads, or a whole folder of them (subfolders included) to read offline")
+                .accessibilityLabel("Add EPUBs")
+                .accessibilityInputLabels(["Add EPUBs", "Add", "Import EPUB"])
+                .accessibilityIdentifier("library.addEPUBs")
                 .accessibilityHint("Adds EPUB files, or every EPUB in a folder, to the Library to read offline.")
             }
         }
