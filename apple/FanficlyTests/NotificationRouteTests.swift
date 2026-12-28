@@ -141,6 +141,14 @@ final class NotificationsSettingsTests: XCTestCase {
 
 /// Which shared, dropped, pasted or opened links import a work (#176).
 final class ImportLinkTests: XCTestCase {
+    func test_onlyTheBareWorkLinksAskFirst() {
+        XCTAssertTrue(ImportLink.asksFirst(URL(string: "fanficly://works/12")!))
+        XCTAssertTrue(ImportLink.asksFirst(URL(string: "FANFICLY://Work/12")!))
+        XCTAssertFalse(ImportLink.asksFirst(URL(string: "fanficly://import?url=https%3A%2F%2Farchiveofourown.org%2Fworks%2F12")!))
+        XCTAssertFalse(ImportLink.asksFirst(URL(string: "https://archiveofourown.org/works/12")!))
+        XCTAssertFalse(ImportLink.asksFirst(URL(string: "fanficly://resume/12")!))
+    }
+
     private func id(_ link: String) -> Int? {
         guard let url = URL(string: link) else { return nil }
         return ImportLink.workId(from: url)

@@ -105,6 +105,14 @@ public abstract record DeepLink
     private static readonly char[] WordPunctuation = "<>()[]{}\"'.,;:!?".ToCharArray();
     private static readonly Regex SchemePrefix = new(@"^[A-Za-z][A-Za-z0-9+.-]*://", RegexOptions.CultureInvariant);
 
+    /// <summary>Whether opening the link asks before importing:
+    /// <c>fanficly://works/&lt;id&gt;</c> and <c>fanficly://work/&lt;id&gt;</c>, which any
+    /// web page or app can open. The share target's <c>fanficly://import</c> and
+    /// AO3 links come from the reader's own share or tap (Swift: <c>ImportLink.asksFirst</c>).</summary>
+    public static bool AsksFirst(Uri url) =>
+        url.IsAbsoluteUri && url.Scheme.Equals(Scheme, StringComparison.OrdinalIgnoreCase)
+        && (url.Host.Equals("works", StringComparison.OrdinalIgnoreCase) || url.Host.Equals("work", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Whether a link was meant as something to import: a web link, or
     /// the share target's <c>fanficly://import</c>. Those say "That isn't an AO3
     /// work link" when they aren't a work; widget links don't.</summary>

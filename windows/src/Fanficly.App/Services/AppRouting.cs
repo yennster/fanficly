@@ -1,4 +1,5 @@
 using Fanficly.App.Shell;
+using Fanficly.App.UI;
 using Fanficly.App.Views;
 using Fanficly.Core;
 using Microsoft.Windows.AppLifecycle;
@@ -23,9 +24,11 @@ public static partial class AppHost
                 // of it (RootView's "tab already on screen" case).
                 window.Navigator.ReplacePath(Routes.Resume?.Invoke(r.Route) ?? new PlaceholderScreen("Work"));
                 break;
+            case DeepLink.Import i when DeepLink.AsksFirst(uri):
+                _ = ImportAfterYesAsync(i.WorkId);
+                break;
             case DeepLink.Import i:
-                if (Routes.Import is { } import) import(i.WorkId);
-                else Routes.OpenWork(i.WorkId);
+                Import(i.WorkId);
                 break;
             case DeepLink.LibraryFolder f:
                 window.Select(SidebarItem.Library);
@@ -45,6 +48,17 @@ public static partial class AppHost
                     Log($"Unhandled link: {uri}");
                 break;
         }
+    }
+
+    private static void Import(int workId)
+    {
+        if (Routes.Import is { } import) import(workId);
+        else Routes.OpenWork(workId);
+    }
+
+    private static async Task ImportAfterYesAsync(int workId)
+    {
+        if (await Dialogs.ConfirmAsync("Add this work to your Library?", $"archiveofourown.org/works/{workId}", "Add")) Import(workId);
     }
 
     static partial void HandleShare(ShareOperation operation) => _ = HandleShareAsync(operation);

@@ -52,6 +52,8 @@ struct RootView: View {
     @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
     
     @State private var importingWorkId: Int? = nil
+    /// A `fanficly://works/<id>` link from another app or a web page, waiting for the reader's yes.
+    @State private var confirmingLinkWorkId: Int? = nil
     @State private var showNotAWorkLink = false
     @State private var compactSelection: SidebarItem?
     @State private var detailPath = NavigationPath()
@@ -420,6 +422,14 @@ struct RootView: View {
             .modifier(OpenAO3LinkModifier { workId in runAfterAgeGate { importingWorkId = workId } })
             // A shared or dropped link Fanficly can't open (a series, an
             // author, a tag, another site) says so instead of doing nothing.
+            .alert("Add this work to your Library?",
+                   isPresented: Binding(get: { confirmingLinkWorkId != nil }, set: { if !$0 { confirmingLinkWorkId = nil } }),
+                   presenting: confirmingLinkWorkId) { workId in
+                Button("Add") { importingWorkId = workId }
+                Button("Cancel", role: .cancel) {}
+            } message: { workId in
+                Text("archiveofourown.org/works/\(String(workId))")
+            }
             .alert("Fanficly can open AO3 work links", isPresented: $showNotAWorkLink) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -548,7 +558,7 @@ struct RootView: View {
         }
 
         if let workId = ImportLink.workId(from: url) {
-            importingWorkId = workId
+            if ImportLink.asksFirst(url) { confirmingLinkWorkId = workId } else { importingWorkId = workId }
             return
         }
 
@@ -758,6 +768,15 @@ enum ImportLink {
             }
         }
         return workId(fromWebLink: url.absoluteString)
+    }
+
+    /// Whether opening the link asks before importing: `fanficly://works/<id>`
+    /// and `fanficly://work/<id>`, which any web page or app can open. The share
+    /// extension's `fanficly://import` and AO3 links come from the reader's own
+    /// share or tap.
+    static func asksFirst(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "fanficly" else { return false }
+        return ["works", "work"].contains(url.host?.lowercased() ?? "")
     }
 
     /// Whether the link was meant as something to import: a web link, or the
