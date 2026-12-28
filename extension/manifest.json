@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Fanficly",
+  "short_name": "Fanficly",
+  "version": "1.0.0",
+  "description": "Save AO3 works to your Fanficly library: the work you're reading, or every work on a list.",
+  "homepage_url": "https://fanficly.app",
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "96": "icons/icon-96.png", "128": "icons/icon-128.png" },
+  "action": {
+    "default_title": "Save to Fanficly",
+    "default_popup": "src/popup.html",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png" }
+  },
+  "background": { "service_worker": "src/background.js" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://cloud.fanficly.app/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://cloud.fanficly.app/extension/signed-in*"],
+      "js": ["src/callback.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "content_security_policy": { "extension_pages": "default-src 'self'; script-src 'self'; connect-src https://cloud.fanficly.app; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" }
+}

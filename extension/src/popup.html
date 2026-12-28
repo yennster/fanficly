@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Fanficly</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="head">
+  <img src="../icons/icon-48.png" alt="" width="24" height="24">
+  <span class="brand">Fanficly</span>
+  <span class="plan" id="plan" hidden></span>
+  <button type="button" class="icon-button" id="menu-button" aria-label="Account" aria-haspopup="menu" aria-expanded="false" hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+  </button>
+  <div class="menu" id="menu" role="menu" hidden>
+    <a role="menuitem" id="open-library" target="_blank" rel="noopener">Open your library</a>
+    <button type="button" role="menuitem" id="sign-out">Sign out</button>
+  </div>
+</header>
+
+<main id="view" aria-live="polite"></main>
+
+<template id="t-loading">
+  <div class="center"><span class="spinner" aria-label="Loading"></span></div>
+</template>
+
+<template id="t-message">
+  <div class="message">
+    <h1></h1>
+    <p class="quiet"></p>
+    <div class="actions"></div>
+  </div>
+</template>
+
+<template id="t-home">
+  <label class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span class="visually-hidden">Search your library or paste an AO3 link</span>
+    <input type="search" id="find" maxlength="300" autocomplete="off" spellcheck="false" placeholder="Search your library or paste an AO3 link">
+  </label>
+  <div id="home" aria-live="off"></div>
+  <div class="foot"><span class="quiet small" id="foot-count" role="status"></span><a id="foot-library" target="_blank" rel="noopener">Open your library</a></div>
+</template>
+
+<template id="t-work">
+  <article class="card">
+    <p class="in-library" tabindex="-1" hidden><span class="tick" aria-hidden="true">✓</span> In your library</p>
+    <h1 class="title"></h1>
+    <p class="by"></p>
+    <p class="fandom"></p>
+    <ul class="facts"></ul>
+    <p class="when" hidden></p>
+  </article>
+  <button type="button" class="primary" id="save">Save to library</button>
+  <h2 class="section">Folders</h2>
+  <div class="chips" id="folders" role="group" aria-label="Folders"></div>
+  <div class="row">
+    <button type="button" class="chip" id="star" aria-pressed="false">☆ Star</button>
+    <label class="select-chip">
+      <span class="visually-hidden">Add to shelf</span>
+      <select id="shelf"><option value="">Add to shelf</option></select>
+    </label>
+  </div>
+  <label class="visually-hidden" for="note">Note</label>
+  <textarea id="note" rows="3" maxlength="10000" placeholder="Note for yourself"></textarea>
+</template>
+
+<template id="t-list">
+  <div class="list-head">
+    <label class="check-row">
+      <input type="checkbox" id="all">
+      <span class="count" id="new-count"></span>
+    </label>
+    <span class="quiet small" id="saved-count"></span>
+  </div>
+  <ul class="list" id="list"></ul>
+  <div class="row spread">
+    <label for="folder" class="quiet">Folder</label>
+    <select id="folder"></select>
+  </div>
+  <button type="button" class="primary" id="save"></button>
+</template>
+
+<p class="problem" id="problem" role="alert" hidden></p>
+
+<script src="config.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
