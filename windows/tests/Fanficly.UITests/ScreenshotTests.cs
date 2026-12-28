@@ -197,8 +197,9 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
     }
 
     /// <summary>The Library's Fanficly Cloud line and + menu for review, into
-    /// <c>library-cloud/&lt;size&gt;</c>: the line, the + menu open, and the line
-    /// opening Settings → Fanficly Cloud.</summary>
+    /// <c>library-cloud/&lt;size&gt;</c>: the line and the line opening Settings →
+    /// Fanficly Cloud. The + menu's two items are checked, not pictured (a flyout
+    /// is a popup the window capture leaves out).</summary>
     [Theory]
     [InlineData("desktop")]
     [InlineData("compact")]
@@ -215,15 +216,15 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         if (s.ById("library.addEPUBs") is { } add)
         {
             s.Activate(add);
-            s.Settle(800);
-            s.Snap(folder, "library-cloud-2-add-menu");
+            Assert.NotNull(s.ById("library.addEPUBFiles", 4));
+            Assert.NotNull(s.ById("library.addEPUBFolder", 2));
             s.Keys(VirtualKeyShort.ESCAPE);
             s.Settle(400);
         }
         s.Activate(status);
         Assert.True(s.WaitForHeader("Fanficly Cloud"), $"Fanficly Cloud's header reads \"{s.HeaderTitle}\".");
         s.Settle(1000);
-        s.Snap(folder, "library-cloud-3-settings");
+        s.Snap(folder, "library-cloud-2-settings");
     }
 
     /// <summary>Settings → Get Help for review, into <c>get-help/&lt;size&gt;</c> (not a
