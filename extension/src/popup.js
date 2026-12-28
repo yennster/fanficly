@@ -104,8 +104,137 @@
     message('The extension comes with Cloud+', isSafari ? 'Get Cloud+ in the Fanficly app, then open this again.' : null, actions);
   }
 
-  function notOnAo3() {
-    message('Open a work or a list on AO3', null);
+  // --- Anywhere else: the library -----------------------------------------------
+
+  const AO3_WORK = /^(?:https?:\/\/)?(?:www\.)?(?:archiveofourown\.org|ao3\.org)\/(?:collections\/[^/\s]+\/)?works\/(\d{1,12})(?:[/?#]\S*)?$/i;
+  const ao3Href = (w) => (/^https:\/\/(?:www\.)?archiveofourown\.org\/works\/\d+/.test(w.ao3Url ?? '') ? w.ao3Url : `https://archiveofourown.org/works/${encodeURIComponent(w.key)}`);
+  const STATUS = { reading: 'Reading', finished: 'Finished' };
+
+  function when(iso) {
+    const t = iso ? new Date(iso) : null;
+    if (!t || Number.isNaN(t.getTime())) return null;
+    const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((day(new Date()) - day(t)) / 86_400_000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    if (days < 7) return `${days} days ago`;
+    return t.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(t.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+  }
+
+  const percent = (w) => (typeof w.progressPercent === 'number' ? Math.max(0, Math.min(100, Math.round(w.progressPercent))) : null);
+
+  function workRow(w, line, aside) {
+    const a = el('a', { class: 'row-link', href: /^\d+$/.test(w.key) ? ao3Href(w) : null, target: '_blank', rel: 'noopener' });
+    const text = el('span', { class: 'grow' });
+    text.append(el('span', { class: 't' }, w.title), el('span', { class: 's' }, line));
+    const p = percent(w);
+    if (p !== null && w.status === 'reading') {
+      const bar = el('span', { class: 'bar', role: 'progressbar', 'aria-valuenow': String(p), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': `${p}% read` });
+      const fill = el('i');
+      fill.style.width = `${p}%`;
+      bar.append(fill);
+      text.append(bar);
+    }
+    a.append(text, aside ?? el('span', { class: 'go', 'aria-hidden': 'true' }, '↗'));
+    const li = el('li');
+    li.append(a);
+    return li;
+  }
+
+  function section(title, rows) {
+    const part = el('section');
+    part.append(el('h2', { class: 'section' }, title));
+    const list = el('ul', { class: 'rows' });
+    list.append(...rows);
+    part.append(list);
+    return part;
+  }
+
+  const readingLine = (w) => [percent(w) === null ? null : `${percent(w)}% read`, when(w.lastReadAt) && `read ${when(w.lastReadAt)}`].filter(Boolean).join(' · ') || w.author;
+  const byLine = (w) => [w.author || null, wordsFact(w)].filter(Boolean).join(' · ');
+  const statusTag = (w) => {
+    if (STATUS[w.status]) return el('span', { class: w.status === 'reading' ? 'tag ok' : 'tag' }, STATUS[w.status]);
+    return el('span', { class: 'tag' }, w.wantToRead ? 'Read later' : 'Saved');
+  };
+
+  async function home(folders) {
+    const [reading, later] = await Promise.all([
+      api('GET', 'reading_now'),
+      api('GET', 'works?want_to_read=true&sort=saved&limit=4'),
+    ]);
+    show('t-home');
+    const find = view.querySelector('#find');
+    const box = view.querySelector('#home');
+    const count = view.querySelector('#foot-count');
+    view.querySelector('#foot-library').href = `${cloud}/library`;
+
+    function lists() {
+      const now = reading.data.works.slice(0, 4);
+      const next = later.data.works.filter((w) => w.status !== 'reading' && !now.some((x) => x.key === w.key)).slice(0, 3);
+      const parts = [];
+      if (now.length) parts.push(section('Reading now', now.map((w) => workRow(w, readingLine(w)))));
+      if (next.length) parts.push(section('Read later', next.map((w) => workRow(w, byLine(w)))));
+      if (!parts.length) parts.push(el('p', { class: 'empty' }, 'Open a work or a list on AO3'));
+      box.replaceChildren(...parts);
+      count.textContent = reading.data.total ? `${n(reading.data.total)} in progress` : '';
+    }
+
+    async function pasted(id, mine) {
+      const lookup = await api('GET', `work?ids=${id}`);
+      if (mine !== seq) return;
+      const have = lookup.data.works[0];
+      count.textContent = '';
+      if (have) {
+        box.replaceChildren(section('In your library', [workRow(have, have.status === 'reading' ? readingLine(have) : `Saved ${when(have.savedAt) ?? ''}`.trim(), statusTag(have))]));
+        return;
+      }
+      const panel = el('div', { class: 'paste' });
+      const title = el('p', { class: 'paste-title' }, `AO3 work ${id}`);
+      const row = el('div', { class: 'row spread' });
+      const label = el('label', { class: 'quiet', for: 'paste-folder' }, 'Folder');
+      const folder = el('select', { id: 'paste-folder' });
+      folder.append(el('option', { value: '' }, 'None'), ...folders.map((f) => el('option', { value: f.name }, f.name)));
+      row.append(label, folder);
+      const save = el('button', { type: 'button', class: 'primary', id: 'save-link' }, 'Save to read later');
+      save.addEventListener('click', async () => {
+        say(null);
+        save.disabled = true;
+        save.textContent = 'Saving…';
+        try {
+          await api('POST', 'save', { resource: 'link', id });
+          if (folder.value) await api('POST', 'save', { resource: 'folders', id, add: [folder.value] });
+          await update();
+        } catch (e) {
+          failed(e);
+          save.disabled = false;
+          save.textContent = 'Save to read later';
+        }
+      });
+      panel.append(title, row, save);
+      box.replaceChildren(panel);
+    }
+
+    let seq = 0;
+    let timer;
+    async function update() {
+      const q = find.value.trim();
+      const mine = ++seq;
+      say(null);
+      if (!q) return lists();
+      const link = q.match(AO3_WORK);
+      if (link) return pasted(Number(link[1]), mine);
+      const found = await api('GET', `works?${new URLSearchParams({ query: q, limit: '8' })}`);
+      if (mine !== seq) return;
+      const { works, total } = found.data;
+      box.replaceChildren(works.length ? section('Your library', works.map((w) => workRow(w, byLine(w), statusTag(w)))) : el('p', { class: 'empty' }, 'No works match'));
+      count.textContent = total > works.length ? `${n(works.length)} of ${n(total)}` : '';
+    }
+    find.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => update().catch(failed), 200);
+    });
+    lists();
+    find.focus();
   }
 
   // --- A work's page ---------------------------------------------------------
@@ -124,7 +253,8 @@
     const facts = [wordsFact(work), chaptersFact(work), RATING_SHORT[work.rating]].filter(Boolean);
     view.querySelector('.facts').replaceChildren(...facts.map((f) => el('li', {}, f)));
 
-    const savedLine = view.querySelector('.saved-line');
+    const badge = view.querySelector('.in-library');
+    const whenLine = view.querySelector('.when');
     const save = view.querySelector('#save');
     const chips = view.querySelector('#folders');
     const star = view.querySelector('#star');
@@ -188,14 +318,16 @@
 
     let isSaved = Boolean(saved);
     function paint() {
-      savedLine.hidden = !isSaved;
-      save.classList.remove('done');
+      badge.hidden = !isSaved;
+      const p = percent(saved ?? {});
+      const line = isSaved ? [`Saved ${when(saved?.savedAt ?? new Date().toISOString())}`, p ? `${p}% read` : null].filter(Boolean).join(' · ') : '';
+      whenLine.textContent = line;
+      whenLine.hidden = !line;
     }
     function changed() {
       save.hidden = false;
       save.disabled = false;
       save.textContent = isSaved ? 'Save changes' : 'Save to library';
-      save.classList.remove('done');
     }
     paint();
     save.hidden = isSaved;
@@ -218,8 +350,7 @@
         shelf.value = '';
         isSaved = true;
         paint();
-        save.textContent = 'Saved';
-        save.classList.add('done');
+        save.hidden = true;
       } catch (e) {
         failed(e);
         changed();
@@ -323,7 +454,7 @@
     header(account);
     if (!account.browserExtension) return needsCloudPlus();
     const page = await readTab().catch(() => ({ kind: 'none', works: [] }));
-    if (page.kind === 'none') return notOnAo3();
+    if (page.kind === 'none') return home((await api('GET', 'folders')).data);
     const ids = page.works.map((w) => w.ao3Id).join(',');
     const [lookup, folders, shelves] = await Promise.all([
       api('GET', `work?ids=${ids}`),

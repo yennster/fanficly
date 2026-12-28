@@ -1,4 +1,4 @@
-# The Fanficly extension for Safari and Chrome
+# The Fanficly extension for Safari, Chrome and Opera
 
 Saves AO3 works to a reader's Fanficly library from a desktop browser. It is a
 Fanficly Cloud+ feature (and part of the trial); everything it saves reaches the
@@ -6,15 +6,20 @@ apps through Fanficly Cloud's sync.
 
 - **On a work's page** the toolbar popup shows the work as a card: save it, put
   it in folders, star it, add it to a hand-picked shelf and write a note. A work
-  already saved opens as saved, and saving again sends only what changed.
+  already saved opens with an "In your library" badge and its saved date, and
+  saving again sends only what changed.
 - **On a list page** (search, tags, bookmarks, Marked for Later, history,
   series, collections) it lists every work there, ticks the new ones, and saves
   them in one call, into a folder if picked.
+- **Anywhere else** it shows the library: Reading now with progress and Read
+  later, each opening the work on AO3. One box searches the library, or, given
+  an AO3 work link, saves that link (into a folder if picked).
 
 ![The work card on a work's page](docs/work-page.png)
 ![Saving every new work on a list page](docs/list-page.png)
 ![The work card in dark mode](docs/dark-work-page.png)
-![Signed out, on the free plan, off AO3, and after saving](docs/states.png)
+![Reading now, a library search and a pasted link](docs/anywhere-else.png)
+![Signed out, on the free plan, and after saving](docs/states.png)
 
 The pictures are the popup as the end-to-end test renders it
 (`SCREENSHOTS=<folder> npm run e2e`), framed on a stand-in AO3 page.
@@ -68,6 +73,9 @@ One zip serves every store:
 
 - **Chrome Web Store** (and Edge Add-ons): upload the zip. The privacy policy is
   `https://cloud.fanficly.app/privacy`.
+- **Opera add-ons** (addons.opera.com): upload the same zip. Opera runs Manifest
+  V3 extensions; older forum reports say the store once refused MV3 uploads, so
+  if it still does, Opera readers can install the Chrome Web Store listing.
 - **Safari** (Mac, iPhone and iPad): App Store Connect's Safari Web Extension
   Packager (Users and Access, Xcode Cloud) turns the zip into an app, after an
   app record for it is made. It's a small app of its own, because Xcode won't

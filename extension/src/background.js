@@ -102,7 +102,7 @@ async function accessToken() {
   return (await store.get('tokens')).tokens?.access ?? null;
 }
 
-const PATHS = /^(?:account|folders|shelves|work(?:\?ids=[\d,]+)?|save)$/;
+const PATHS = /^(?:account|folders|shelves|reading_now|work(?:\?ids=[\d,]+)?|works\?[\w%+.~*=&-]{1,700}|save)$/;
 
 /** One API call for the popup. Only the few paths the popup uses, and only to Fanficly Cloud. */
 async function api(method, path, body) {

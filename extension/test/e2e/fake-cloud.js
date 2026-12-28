@@ -6,10 +6,12 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
-export function fakeCloud({ plan = 'paid', saved = [], folders = ['Comfort reads', 'Rec’d by friends'] } = {}) {
+export function fakeCloud({ plan = 'paid', saved = [], works = [], folders = ['Comfort reads', 'Rec’d by friends'] } = {}) {
   const codes = new Map();
   const tokens = new Set();
-  const library = new Map(saved.map((id) => [id, { key: String(id), folders: [], starred: false, note: '' }]));
+  const stub = (id, more = {}) => ({ key: String(id), ao3Url: `https://archiveofourown.org/works/${id}`, title: `AO3 work ${id}`, author: '', words: null, status: 'unread', progressPercent: null, lastReadAt: null, savedAt: new Date().toISOString(), wantToRead: true, folders: [], starred: false, note: '', ...more });
+  const library = new Map([...saved.map((id) => [id, stub(id)]), ...works.map((w) => [Number(w.key), stub(w.key, w)])]);
+  const list = (pick) => [...library.values()].filter(pick);
   const state = { plan, saves: [], authorizations: [] };
 
   const server = createServer(async (req, res) => {
@@ -56,6 +58,16 @@ export function fakeCloud({ plan = 'paid', saved = [], folders = ['Comfort reads
       if (!extension) return json(402, { error: 'not_on_plan', message: 'The browser extension is part of Fanficly Cloud+.' });
       if (path === 'folders') return json(200, { data: folders.map((name) => ({ name, works: 1 })) });
       if (path === 'shelves') return json(200, { data: { shelves: [{ id: 'sh1', name: 'Summer reads', smart: false }, { id: 'sh2', name: 'Long WIPs', smart: true }] } });
+      if (path === 'reading_now') {
+        const reading = list((w) => w.status === 'reading').sort((a, b) => (b.lastReadAt ?? '').localeCompare(a.lastReadAt ?? ''));
+        return json(200, { data: { total: reading.length, works: reading.slice(0, 20) } });
+      }
+      if (path === 'works') {
+        const p = url.searchParams;
+        const words = (p.get('query') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+        const found = list((w) => (p.get('want_to_read') !== 'true' || w.wantToRead) && words.every((x) => `${w.title} ${w.author}`.toLowerCase().includes(x)));
+        return json(200, { data: { total: found.length, works: found.slice(0, Number(p.get('limit') ?? 20)) } });
+      }
       if (path === 'work') {
         const ids = (url.searchParams.get('ids') ?? '').split(',').map(Number);
         return json(200, { data: { works: ids.filter((id) => library.has(id)).map((id) => library.get(id)), missing: ids.filter((id) => !library.has(id)).map(String) } });
@@ -63,9 +75,10 @@ export function fakeCloud({ plan = 'paid', saved = [], folders = ['Comfort reads
       if (path === 'save' && req.method === 'POST') {
         const input = JSON.parse(body);
         state.saves.push(input);
-        if (input.resource === 'link') {
+        if (input.resource === 'link' && !input.works && !library.has(Number(input.id))) library.set(Number(input.id), stub(input.id));
+        if (input.resource === 'link' && input.works) {
           for (const w of input.works) {
-            const work = library.get(w.ao3Id) ?? { key: String(w.ao3Id), folders: [], starred: false, note: '' };
+            const work = library.get(w.ao3Id) ?? stub(w.ao3Id, { title: w.title, author: w.author, words: w.words });
             work.folders = [...new Set([...work.folders, ...(input.add ?? [])])];
             library.set(w.ao3Id, work);
           }
@@ -73,7 +86,7 @@ export function fakeCloud({ plan = 'paid', saved = [], folders = ['Comfort reads
         const work = library.get(Number(input.id));
         if (work && input.resource === 'star') work.starred = input.starred;
         if (work && input.resource === 'note') work.note = input.note;
-        if (work && input.resource === 'folders') work.folders = work.folders.filter((f) => !(input.remove ?? []).includes(f));
+        if (work && input.resource === 'folders') work.folders = [...new Set([...work.folders, ...(input.add ?? [])])].filter((f) => !(input.remove ?? []).includes(f));
         return json(200, { data: {} });
       }
       return json(404, { error: 'not_found' });

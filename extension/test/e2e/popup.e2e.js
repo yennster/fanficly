@@ -54,7 +54,15 @@ async function shoot(page, name) {
 }
 
 before(async () => {
-  cloud = await fakeCloud({ saved: [12345] });
+  const day = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
+  cloud = await fakeCloud({
+    saved: [12345],
+    works: [
+      { key: '48213377', title: 'The Long Way Round', author: 'wrenfield', words: 12040, status: 'reading', progressPercent: 30, lastReadAt: day(2), wantToRead: false },
+      { key: '47190023', title: 'Salt and Starlight', author: 'ottermoss', words: 96210, status: 'reading', progressPercent: 88, lastReadAt: day(4), wantToRead: false },
+      { key: '45550001', title: 'Paper Boats', author: 'harbor', words: 6120, status: 'unread', wantToRead: true },
+    ],
+  });
   dir = testBuild(cloud.state.origin);
   ctx = await chromium.launchPersistentContext('', {
     headless: true,
@@ -113,7 +121,9 @@ test('saves the work on a work page with a folder, a star, a shelf and a note', 
   await page.fill('#note', 'Re-read in winter');
   await shoot(page, '3-work-filled');
   await page.click('#save');
-  await page.waitForSelector('#save.done');
+  await page.waitForSelector('.in-library:not([hidden])');
+  assert.equal(await page.isVisible('#save'), false, 'the badge says it is saved, not the button');
+  assert.match(await page.textContent('.card .when'), /^Saved today/);
   await shoot(page, '4-work-saved');
   const [link, star, note, shelf] = cloud.state.saves;
   assert.equal(link.resource, 'link');
@@ -129,7 +139,7 @@ test('saves the work on a work page with a folder, a star, a shelf and a note', 
 test('opens a saved work as saved, and saves only what changed', async () => {
   cloud.state.saves.length = 0;
   const page = await popup('4-work-in-library');
-  assert.equal(await page.isVisible('.saved-line'), true);
+  assert.equal(await page.isVisible('.in-library'), true);
   assert.equal(await page.isVisible('#save'), false);
   assert.equal(await page.getAttribute('#folders button:text("Comfort reads")', 'aria-pressed'), 'true');
   assert.equal(await page.inputValue('#note'), 'Re-read in winter');
@@ -137,7 +147,7 @@ test('opens a saved work as saved, and saves only what changed', async () => {
   await page.click('#star');
   assert.equal(await page.textContent('#save'), 'Save changes');
   await page.click('#save');
-  await page.waitForSelector('#save.done');
+  await page.waitForSelector('#save', { state: 'hidden' });
   assert.deepEqual(cloud.state.saves.map((s) => s.resource), ['link', 'folders', 'star']);
   assert.deepEqual(cloud.state.saves[1], { resource: 'folders', id: 40211873, remove: ['Comfort reads'] });
   assert.equal(cloud.state.saves[2].starred, false);
@@ -168,13 +178,45 @@ test('says the extension comes with Cloud+ on the free plan', async () => {
   cloud.state.plan = 'paid';
 });
 
-test('asks for an AO3 page anywhere else', async () => {
+test('anywhere else shows reading now, searches the library and saves a pasted link', async () => {
+  cloud.state.saves.length = 0;
   await ao3.goto('https://archiveofourown.org/');
   await ctx.unroute('https://archiveofourown.org/**');
   await ctx.route('https://archiveofourown.org/**', (route) => route.fulfill({ contentType: 'text/html', body: '<html><body><h1>Welcome</h1></body></html>' }));
   await ao3.reload();
-  const page = await popup('8-not-ao3');
-  assert.match(await page.textContent('h1'), /Open a work or a list on AO3/);
+  const page = await popup('8-home');
+  assert.deepEqual(await page.$$eval('#home section h2', (h) => h.map((x) => x.textContent)), ['Reading now', 'Read later']);
+  assert.deepEqual(await page.$$eval('#home section:first-child .t', (t) => t.map((x) => x.textContent)), ['The Long Way Round', 'Salt and Starlight']);
+  assert.equal(await page.textContent('#home section:first-child .s'), '30% read · read 2 days ago');
+  assert.equal(await page.getAttribute('#home .row-link', 'href'), 'https://archiveofourown.org/works/48213377');
+  assert.equal(await page.textContent('#foot-count'), '2 in progress');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'find');
+
+  await page.fill('#find', 'salt');
+  await page.waitForSelector('#home h2:text("Your library")');
+  assert.deepEqual(await page.$$eval('#home .t', (t) => t.map((x) => x.textContent)), ['Salt and Starlight']);
+  assert.equal(await page.textContent('#home .tag'), 'Reading');
+  await shoot(page, '9-search');
+
+  await page.fill('#find', 'nothing like this');
+  await page.waitForSelector('#home .empty');
+
+  await page.fill('#find', 'https://archiveofourown.org/works/50001234/chapters/1');
+  await page.waitForSelector('#save-link');
+  assert.equal(await page.textContent('.paste-title'), 'AO3 work 50001234');
+  await page.selectOption('#paste-folder', 'Rec’d by friends');
+  await shoot(page, '10-paste');
+  await page.click('#save-link');
+  await page.waitForSelector('#home h2:text("In your library")');
+  assert.deepEqual(cloud.state.saves, [
+    { resource: 'link', id: 50001234 },
+    { resource: 'folders', id: 50001234, add: ['Rec’d by friends'] },
+  ]);
+  assert.equal(await page.textContent('#home .tag'), 'Read later');
+  await shoot(page, '11-paste-saved');
+
+  await page.fill('#find', '');
+  await page.waitForSelector('#home h2:text("Reading now")');
 });
 
 test('signs out', async () => {

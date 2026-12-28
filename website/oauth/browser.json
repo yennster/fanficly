@@ -1,6 +1,6 @@
 {
   "client_id": "https://fanficly.app/oauth/browser.json",
-  "client_name": "Fanficly for Safari and Chrome",
+  "client_name": "Fanficly for Safari, Chrome and Opera",
   "client_uri": "https://fanficly.app",
   "logo_uri": "https://fanficly.app/assets/icon.png",
   "policy_uri": "https://cloud.fanficly.app/privacy",

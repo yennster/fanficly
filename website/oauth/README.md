@@ -12,7 +12,7 @@ save works but never sync.
 | --- | --- | --- |
 | `apple.json` | iPhone, iPad and Mac (`apple/Fanficly/Cloud/FanficlyCloud.swift`) | `io.github.yennster.fanficly:/oauth/callback`, a private-use scheme (RFC 8252) |
 | `windows.json` | Windows (`windows/src/Fanficly.Core/Cloud/FanficlyCloud.cs`) | `http://127.0.0.1/oauth/callback` on any port (RFC 8252 loopback) |
-| `browser.json` | The extension for Safari and Chrome (`extension/src/config.js`) | `https://cloud.fanficly.app/extension/signed-in`, a page on Fanficly Cloud the extension's content script reads; the code is useless without the extension's PKCE verifier |
+| `browser.json` | The extension for Safari, Chrome and Opera (`extension/src/config.js`) | `https://cloud.fanficly.app/extension/signed-in`, a page on Fanficly Cloud the extension's content script reads; the code is useless without the extension's PKCE verifier |
 
 Changing a redirect here changes where codes may go: keep each app's own
 constants in step, and never add a redirect the app doesn't own.

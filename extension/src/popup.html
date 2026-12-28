@@ -34,14 +34,25 @@
   </div>
 </template>
 
+<template id="t-home">
+  <label class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span class="visually-hidden">Search your library or paste an AO3 link</span>
+    <input type="search" id="find" maxlength="300" autocomplete="off" spellcheck="false" placeholder="Search your library or paste an AO3 link">
+  </label>
+  <div id="home"></div>
+  <div class="foot"><span class="quiet small" id="foot-count"></span><a id="foot-library" target="_blank" rel="noopener">Open your library</a></div>
+</template>
+
 <template id="t-work">
   <article class="card">
+    <p class="in-library" hidden><span class="tick" aria-hidden="true">✓</span> In your library</p>
     <h1 class="title"></h1>
     <p class="by"></p>
     <p class="fandom"></p>
     <ul class="facts"></ul>
+    <p class="when" hidden></p>
   </article>
-  <p class="saved-line" hidden><span class="tick" aria-hidden="true">✓</span> In your library</p>
   <button type="button" class="primary" id="save">Save to library</button>
   <h2 class="section">Folders</h2>
   <div class="chips" id="folders" role="group" aria-label="Folders"></div>
