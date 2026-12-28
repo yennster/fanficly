@@ -43,8 +43,12 @@ public sealed record SupportDiagnostics
     public required AO3ErrorSummary Errors { get; init; }
     public required CrashHistory Crashes { get; init; }
 
-    public string Text(DateTimeOffset now)
+    /// <summary>The text. <paramref name="forPublic"/> is the GitHub Discussions
+    /// version: no Cloud+ or mature filter line, and counts as ranges, so a public post
+    /// can't be matched to an AO3 account or a subscription.</summary>
+    public string Text(DateTimeOffset now, bool forPublic = false)
     {
+        string N(int value) => forPublic ? Range(value) : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var ao3 = AO3 switch
         {
             AO3SessionState.SignedIn => "Signed in",
@@ -58,15 +62,31 @@ public sealed record SupportDiagnostics
             $"{Device} ({Model}) · {OsName} {OsVersion}",
             $"Language: {Language} · Text size: {TextSize}",
             $"AO3: {ao3}",
-            $"Fanficly Cloud: {(CloudSignedIn ? "On" : "Off")} · Cloud+: {(CloudPlus ? "Yes" : "No")}",
+            forPublic
+                ? $"Fanficly Cloud: {(CloudSignedIn ? "On" : "Off")}"
+                : $"Fanficly Cloud: {(CloudSignedIn ? "On" : "Off")} · Cloud+: {(CloudPlus ? "Yes" : "No")}",
             $"Library backup: {backup}",
-            $"Library: {Works} works · {Downloaded} downloaded · {Folders} folders",
-            $"Following: {FollowedWorks} works · {FollowedAuthors} authors · {Subscriptions} AO3 subscriptions",
-            $"Content: mature filter {(FilterMature ? "on" : "off")} · {HiddenWorks} hidden works · {BlockedTerms} blocked tags or authors",
+            $"Library: {N(Works)} works · {N(Downloaded)} downloaded · {N(Folders)} folders",
+            $"Following: {N(FollowedWorks)} works · {N(FollowedAuthors)} authors · {N(Subscriptions)} AO3 subscriptions",
+            forPublic
+                ? $"Content: {N(HiddenWorks)} hidden works · {N(BlockedTerms)} blocked tags or authors"
+                : $"Content: mature filter {(FilterMature ? "on" : "off")} · {HiddenWorks} hidden works · {BlockedTerms} blocked tags or authors",
             $"Reader: {ReadingMode} · {FontSize} pt · story images {(StoryImages ? "on" : "off")}",
             Errors.Line(now),
             Crashes.Line(now));
     }
+
+    /// <summary>A count as the range it falls in: 0, 1–9, 10–49, 50–99, 100–499, 500–999, 1000+.</summary>
+    public static string Range(int value) => value switch
+    {
+        < 1 => "0",
+        < 10 => "1–9",
+        < 50 => "10–49",
+        < 100 => "50–99",
+        < 500 => "100–499",
+        < 1000 => "500–999",
+        _ => "1000+",
+    };
 }
 
 /// <summary>The two places a reader asks for help, both opened with the diagnostics
@@ -86,11 +106,11 @@ public static class SupportLinks
         return new Uri($"mailto:{EmailAddress}?subject={Encode(subject)}&body={Encode(body)}");
     }
 
-    /// <summary>A new Q&amp;A discussion with the diagnostics folded under a summary.</summary>
+    /// <summary>A new Q&amp;A discussion with the public diagnostics folded under a summary.</summary>
     public static Uri Discussion(SupportDiagnostics diagnostics, DateTimeOffset now)
     {
         var body = "\n\n<details>\n<summary>Diagnostics</summary>\n\n```text\n"
-            + diagnostics.Text(now) + "\n```\n\n</details>\n";
+            + diagnostics.Text(now, forPublic: true) + "\n```\n\n</details>\n";
         return new Uri($"{DiscussionsUrl}/new?category=q-a&body={Encode(body)}");
     }
 

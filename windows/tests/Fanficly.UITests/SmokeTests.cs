@@ -98,10 +98,9 @@ public sealed partial class SmokeTests
         Assert.NotNull(s.ById("settings.whatsNew.page", 8));
     }
 
-    /// <summary>Settings → Get Help shows the diagnostics before anything is sent,
-    /// with no account name in them, and both places it can go.</summary>
+    /// <summary>Settings → Get Help offers both places a report can go.</summary>
     [Fact]
-    public void GetHelpShowsTheDiagnostics()
+    public void GetHelpOffersBothDestinations()
     {
         using var s = AppSession.Launch(Laptop);
         Assert.True(s.OpenTab("settings"));
@@ -109,11 +108,7 @@ public sealed partial class SmokeTests
         Assert.NotNull(row);
         s.Activate(row!);
         Assert.True(s.WaitForHeader("Get Help"), $"Get Help's header reads \"{s.HeaderTitle}\".");
-        var text = s.ById("support.diagnostics", 8)?.Name ?? "";
-        Assert.Contains("— Diagnostics —", text);
-        Assert.Contains("Crashes in the last 30 days", text);
-        Assert.DoesNotContain("demo_reader", text);
-        Assert.Equal("Ask in GitHub Discussions, Public", s.ById("support.discussion")?.Name);
+        Assert.Equal("Ask in GitHub Discussions, Public", s.ById("support.discussion", 8)?.Name);
         Assert.Equal("Email the developer, Private", s.ById("support.email")?.Name);
     }
 

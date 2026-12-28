@@ -72,6 +72,28 @@ public sealed class SupportDiagnosticsTests
     }
 
     [Fact]
+    public void PublicTextDropsCloudPlusAndTheMatureFilterAndRoundsCounts()
+    {
+        Assert.Equal("""
+            — Diagnostics —
+            Fanficly 1.0.3 (1.0.3.0)
+            PC (x64) · Windows 10.0.26100
+            Language: en-US · Text size: 100%
+            AO3: Signed in
+            Fanficly Cloud: On
+            Library backup: On
+            Library: 100–499 works · 50–99 downloaded · 1–9 folders
+            Following: 10–49 works · 1–9 authors · 10–49 AO3 subscriptions
+            Content: 1–9 hidden works · 1–9 blocked tags or authors
+            Reader: Page-by-page · 18 pt · story images off
+            AO3 errors since launch: none
+            Crashes in the last 30 days: none
+            """.ReplaceLineEndings("\n"), Sample().Text(Now, forPublic: true));
+        Assert.Equal(["0", "1–9", "1–9", "10–49", "10–49", "50–99", "50–99", "100–499", "100–499", "500–999", "500–999", "1000+", "1000+"],
+            new[] { 0, 1, 9, 10, 49, 50, 99, 100, 499, 500, 999, 1000, 50_000 }.Select(SupportDiagnostics.Range));
+    }
+
+    [Fact]
     public void DiscussionIsANewQAndAWithFoldedDiagnostics()
     {
         var url = SupportLinks.Discussion(Sample(), Now);
@@ -80,7 +102,7 @@ public sealed class SupportDiagnosticsTests
         var query = Query(url);
         Assert.Equal("q-a", query["category"]);
         Assert.Contains("<details>\n<summary>Diagnostics</summary>", query["body"]);
-        Assert.Contains("```text\n" + Sample().Text(Now) + "\n```", query["body"]);
+        Assert.Contains("```text\n" + Sample().Text(Now, forPublic: true) + "\n```", query["body"]);
     }
 
     [Fact]
