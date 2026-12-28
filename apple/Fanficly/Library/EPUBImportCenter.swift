@@ -458,11 +458,18 @@ private struct EPUBFolderImportBanner: View {
 
 private struct EPUBImportAlert: ViewModifier {
     @State private var center = EPUBImportCenter.shared
+    /// How it went shows in one window, however many are open (RM-041).
+    @MainActor private static let outcome = OneWindowClaim()
+    @State private var window = UUID()
 
     func body(content: Content) -> some View {
-        content.alert(
+        let here = Self.outcome.shows(in: window)
+        content
+        .claimsOneWindow(Self.outcome, isUp: center.outcome != nil, window: window)
+        .alert(
             center.outcome?.title ?? "",
-            isPresented: Binding(get: { center.outcome != nil }, set: { if !$0 { center.outcome = nil } }),
+            isPresented: Binding(get: { center.outcome != nil && here },
+                                 set: { if !$0 { center.outcome = nil } }),
             presenting: center.outcome
         ) { _ in
             Button("OK", role: .cancel) {}

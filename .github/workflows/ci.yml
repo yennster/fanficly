@@ -213,7 +213,8 @@ jobs:
 
   ui:
     # ReaderLayoutTests, NonReaderAccessibilityTests and
-    # WhatsNewScreenshotTests (scheme FanficlyCIUITests) on the iPhone and the iPad, whose layouts differ.
+    # WhatsNewScreenshotTests, CloudPlusUnlockTests and MultipleWindowsScreenshotTests (iPad only)
+    # (scheme FanficlyCIUITests) on the iPhone and the iPad, whose layouts differ.
     # One simulator per runner: with both booted on one xcode-27 runner, UI
     # queries timed out ("Timed out while evaluating UI query").
     name: UI tests (${{ matrix.device }})

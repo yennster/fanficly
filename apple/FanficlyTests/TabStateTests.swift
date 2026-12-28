@@ -209,4 +209,22 @@ final class TabStateTests: XCTestCase {
         XCTAssertTrue(session.hasSearched)
         XCTAssertFalse(session.isSearching)
     }
+
+    /// iPad, the Mac and the unfolded iPhone Duo offer a second window only
+    /// when the app declares it. The target writes its own Info.plist, so
+    /// the build setting that would add this key does nothing there.
+    func test_appSupportsMoreThanOneWindow() {
+        let manifest = Bundle.main.object(forInfoDictionaryKey: "UIApplicationSceneManifest") as? [String: Any]
+        XCTAssertEqual(manifest?["UIApplicationSupportsMultipleScenes"] as? Bool, true)
+    }
+
+    /// A saved search's link runs in the window it opened, not in whichever
+    /// window's Search tab saw it first.
+    func test_aSavedSearchRouteWaitsInItsOwnWindow() {
+        let opened = TabState()
+        let other = TabState()
+        opened.search.pendingQuery = "slow burn"
+        XCTAssertEqual(opened.search.pendingQuery, "slow burn")
+        XCTAssertEqual(other.search.pendingQuery, "")
+    }
 }

@@ -42,6 +42,13 @@ enum VolumeButtonTurn {
 /// The hidden MPVolumeView keeps the system volume HUD away and is the only
 /// public way to set the volume back.
 @MainActor final class VolumeButtonPageTurner {
+    /// Readers that want the volume buttons, oldest first. One press turns
+    /// one reader: with readers in two windows, the one that asked last has
+    /// them, and the one before gets them back when it lets go. None has them
+    /// while narration or Play Sample holds the audio session.
+    private static var wanting: [WeakTurner] = []
+    private struct WeakTurner { weak var turner: VolumeButtonPageTurner? }
+
     private var observation: NSKeyValueObservation?
     private var routeObserver: NSObjectProtocol?
     private var baseline: Float = 0.5
@@ -52,6 +59,8 @@ enum VolumeButtonTurn {
     private weak var catcher: MPVolumeView?
     var onTurn: ((Bool) -> Void)?
 
+    var isRunning: Bool { observation != nil }
+
     private var slider: UISlider? {
         catcher?.subviews.compactMap { $0 as? UISlider }.first
     }
@@ -60,12 +69,48 @@ enum VolumeButtonTurn {
         self.catcher = catcher
     }
 
+    /// This reader wants the volume buttons (shown, active, setting on).
     func start() {
+        Self.wanting.removeAll { $0.turner == nil || $0.turner === self }
+        Self.wanting.append(WeakTurner(turner: self))
+        Self.settle()
+    }
+
+    /// This reader lets go of them.
+    func stop() {
+        Self.wanting.removeAll { $0.turner == nil || $0.turner === self }
+        if isRunning, !SpokenAudioSession.isHeld, let next = Self.wanting.last?.turner {
+            // Handed back: the restore must not reach the next one as a press.
+            next.original = next.original ?? original
+            original = nil
+        }
+        end()
+        Self.settle()
+    }
+
+    /// Gives the buttons to the newest reader that wants them, unless spoken
+    /// audio holds the session. Called again when that changes.
+    static func settle() {
+        wanting.removeAll { $0.turner == nil }
+        let owner = SpokenAudioSession.isHeld ? nil : wanting.last?.turner
+        for case let turner? in wanting.map(\.turner) where turner !== owner && turner.isRunning {
+            // Handed straight on: the next reader keeps the volume to put
+            // back, so the restore isn't read as a press.
+            if let owner {
+                owner.original = owner.original ?? turner.original
+                turner.original = nil
+            }
+            turner.end()
+        }
+        owner?.begin()
+    }
+
+    private func begin() {
         guard observation == nil else { return }
         let session = AVAudioSession.sharedInstance()
         // Ambient mixes with whatever's playing, so music keeps going (the
-        // default category would stop it). Narration, which sets its own
-        // .playback, never runs at the same time (see the modifier below).
+        // default category would stop it). Narration and Play Sample, which
+        // set their own .playback, never run at the same time (`settle`).
         try? session.setCategory(.ambient)
         try? session.setActive(true)
         holdCurrentVolume()
@@ -83,7 +128,7 @@ enum VolumeButtonTurn {
         }
     }
 
-    func stop() {
+    private func end() {
         guard observation != nil else { return }
         observation?.invalidate()
         observation = nil

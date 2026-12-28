@@ -37,11 +37,16 @@ struct FolderRouteDetailLoader: View {
 struct RootView: View {
     // Start with no selection so the app opens on the sidebar menu
     // (on iPhone) rather than pushing straight into Search.
-    @AppStorage("app.selectedTabRaw") private var selectedTabRaw: String = "search"
+    /// This window's tab. Each window keeps its own, so a second window
+    /// (iPad, the Mac, iPhone Duo) doesn't follow the first; a new one opens
+    /// on the tab last picked in any window, which `app.selectedTabRaw` keeps
+    /// for the next launch too.
+    @State private var selectedTabRaw: String = RootView.storedTab
     @Environment(\.modelContext) private var context
     @Environment(\.ao3Client) private var client
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(ContentControl.ageConfirmedKey) private var ageConfirmed: Bool = false
     /// Settings → Reading Stats. Off, the Stats tab leaves the sidebar.
     @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
@@ -308,6 +313,7 @@ struct RootView: View {
             .onAppear { leaveHiddenTab() }
             .onChange(of: readingStatsEnabled) { _, _ in leaveHiddenTab() }
             .onChange(of: selectedTabRaw) { _, raw in
+                UserDefaults.standard.set(raw, forKey: RootView.selectedTabKey)
                 guard horizontalSizeClass == .compact,
                       let item = SidebarItem(rawValue: raw),
                       compactSelection != item else { return }
@@ -365,20 +371,17 @@ struct RootView: View {
                     openResumeRoute(ResumeWorkRoute(workId: workId, anchor: nil))
                 }
             }
-            // The "Continue Reading" App Shortcut. `initial: true` catches a run
-            // that launched the app before this view existed.
-            .onChange(of: ContinueReadingRouter.shared.pendingRequest, initial: true) { _, pending in
-                guard pending else { return }
-                ContinueReadingRouter.shared.pendingRequest = false
-                runAfterAgeGate { openContinueReading() }
+            // The "Continue Reading" App Shortcut and notification taps.
+            // `initial: true` catches a run or tap that launched the app
+            // before this view existed. With more than one window, the first
+            // active one takes it, so it doesn't open out of sight.
+            .onChange(of: ContinueReadingRouter.shared.pendingRequest, initial: true) { _, _ in
+                takeRoutes()
             }
-            // `initial: true` catches a tap that cold-launched the app and
-            // landed before this view existed.
-            .onChange(of: NotificationRouter.shared.pendingRoute, initial: true) { _, route in
-                guard let route else { return }
-                NotificationRouter.shared.pendingRoute = nil
-                runAfterAgeGate { openNotificationRoute(route) }
+            .onChange(of: NotificationRouter.shared.pendingRoute, initial: true) { _, _ in
+                takeRoutes()
             }
+            .onChange(of: scenePhase) { _, _ in takeRoutes() }
             // The rating prompt, shown just after a reader closes on a finished
             // story; the short delay lets the pop settle so it lands over the
             // list rather than mid-transition. See `ReviewPrompter`.
@@ -436,6 +439,29 @@ struct RootView: View {
             .focusedSceneValue(\.selectTab, SelectTabAction { item in
                 if !isAgeGateUp { select(item) }
             })
+            // The Library's stats strip opens Stats in its own window.
+            .environment(\.selectTab, SelectTabAction { item in select(item) })
+    }
+
+    static let selectedTabKey = "app.selectedTabRaw"
+
+    /// The tab last picked in any window; Search on a first launch.
+    static var storedTab: String {
+        UserDefaults.standard.string(forKey: selectedTabKey) ?? SidebarItem.search.rawValue
+    }
+
+    /// Opens a waiting Continue Reading run or notification tap here, if this
+    /// window is active.
+    private func takeRoutes() {
+        guard scenePhase == .active else { return }
+        if ContinueReadingRouter.shared.pendingRequest {
+            ContinueReadingRouter.shared.pendingRequest = false
+            runAfterAgeGate { openContinueReading() }
+        }
+        if let route = NotificationRouter.shared.pendingRoute {
+            NotificationRouter.shared.pendingRoute = nil
+            runAfterAgeGate { openNotificationRoute(route) }
+        }
     }
 
     /// The 17+ confirmation is on screen (skipped in demo mode).
@@ -544,7 +570,7 @@ struct RootView: View {
         // Saved Searches Shortcut routing (fanficly://search?query=queryText)
         if let queryValue = WidgetSavedSearch.routeQuery(from: url) {
             select(.search)
-            UserDefaults.standard.set(queryValue, forKey: "search.pendingQuery")
+            tabState.search.pendingQuery = queryValue
             return
         }
     }
@@ -1061,6 +1087,18 @@ struct SelectTabAction {
 
 private struct SelectTabKey: FocusedValueKey {
     typealias Value = SelectTabAction
+}
+
+private struct SelectTabEnvironmentKey: EnvironmentKey {
+    static var defaultValue: SelectTabAction? { nil }
+}
+
+extension EnvironmentValues {
+    /// Switches the tab of the window a view is in (`RootView.select(_:)`).
+    var selectTab: SelectTabAction? {
+        get { self[SelectTabEnvironmentKey.self] }
+        set { self[SelectTabEnvironmentKey.self] = newValue }
+    }
 }
 
 extension FocusedValues {
