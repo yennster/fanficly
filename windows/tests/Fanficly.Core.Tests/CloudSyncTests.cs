@@ -383,6 +383,12 @@ public sealed class CloudSyncTests : IDisposable
     {
         public readonly List<CloudSyncRequest> Requests = [];
         public Func<CloudSyncRequest, CloudSyncResponse> Answer = _ => new CloudSyncResponse { Cursor = "c" };
+        public readonly List<CloudTokens> Revoked = [];
+        public Task RevokeAsync(CloudTokens tokens)
+        {
+            lock (Revoked) Revoked.Add(tokens);
+            return Task.CompletedTask;
+        }
         public Task<CloudTokens> TokensAsync(string code, CloudSignInRequest request, CancellationToken ct) =>
             Task.FromResult(new CloudTokens("a", "r", DateTimeOffset.MaxValue));
         public Task<CloudTokens> RefreshedAsync(CloudTokens tokens, CancellationToken ct) => Task.FromResult(tokens);
@@ -398,6 +404,7 @@ public sealed class CloudSyncTests : IDisposable
         public Task<CloudTokens> TokensAsync(string code, CloudSignInRequest request, CancellationToken ct) => throw new CloudException(CloudErrorKind.SignedOut, null);
         public Task<CloudTokens> RefreshedAsync(CloudTokens tokens, CancellationToken ct) => throw new CloudException(CloudErrorKind.SignedOut, null);
         public Task<CloudSyncResponse> SyncAsync(CloudSyncRequest body, string token, CancellationToken ct) => throw new CloudException(CloudErrorKind.SignedOut, null);
+        public Task RevokeAsync(CloudTokens tokens) => Task.CompletedTask;
     }
 
     private static InMemoryCloudTokenStore SignedIn()
@@ -661,6 +668,20 @@ public sealed class CloudSyncTests : IDisposable
         Assert.False(sync.IsSignedIn);
         Assert.Null(tokens.Load());
         Assert.Equal(new CloudException(CloudErrorKind.SignedOut, null).Message, sync.LastError);
+    }
+
+    [Fact]
+    public async Task SignOut_EndsTheConnectionOnTheServer()
+    {
+        using var store = LibraryStore.OpenInMemory();
+        var server = new FakeServer();
+        var tokens = SignedIn();
+        var sync = MakeSync(store, server, tokens);
+        sync.SignOut();
+        Assert.False(sync.IsSignedIn);
+        Assert.Null(tokens.Load());
+        await sync.Revoking;
+        Assert.Equal(["r"], server.Revoked.Select(t => t.RefreshToken));
     }
 
     [Fact]
