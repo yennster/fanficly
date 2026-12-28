@@ -13,7 +13,7 @@ final class SupportDiagnosticsTests: XCTestCase {
             ao3: .signedIn, cloudSignedIn: true, cloudPlus: false, libraryBackup: true, backupProblem: false,
             works: 214, downloaded: 88, folders: 6, followedWorks: 31, followedAuthors: 9, subscriptions: 40,
             filterMature: true, hiddenWorks: 5, blockedTerms: 3, readingMode: "Page-by-page", fontSize: 18,
-            storyImages: false, errors: errors)
+            storyImages: false, errors: errors, crashes: CrashHistory(entries: []))
     }
 
     override func tearDown() {
@@ -36,6 +36,7 @@ final class SupportDiagnosticsTests: XCTestCase {
         Content: mature filter on · 5 hidden works · 3 blocked tags or authors
         Reader: Page-by-page · 18 pt · story images off
         AO3 errors since launch: none
+        Crashes in the last 30 days: none
         """)
     }
 
@@ -93,6 +94,42 @@ final class SupportDiagnosticsTests: XCTestCase {
         XCTAssertEqual(AO3ErrorLog.kind(of: .http(status: 503)), "HTTP 503")
         XCTAssertEqual(AO3ErrorLog.kind(of: URLError(.timedOut)), "Timed out")
         XCTAssertEqual(AO3ErrorLog.kind(of: URLError(.badServerResponse)), "Network (-1011)")
+    }
+
+    func test_crashLine_countsTheLast30Days() {
+        let history = CrashHistory(entries: [
+            .init(at: now.addingTimeInterval(-40 * 86400), version: "build 50", kind: "SIGABRT"),
+            .init(at: now.addingTimeInterval(-5 * 86400), version: "build 56", kind: "SIGSEGV (EXC_BAD_ACCESS)"),
+            .init(at: now.addingTimeInterval(-3 * 86400), version: "build 57", kind: "SIGTRAP (EXC_BREAKPOINT)"),
+        ])
+        XCTAssertEqual(history.line(now: now),
+                       "Crashes in the last 30 days: 2 · last: SIGTRAP (EXC_BREAKPOINT), build 57, 3 days ago")
+        XCTAssertEqual(CrashHistory(entries: [history.entries[0]]).line(now: now), "Crashes in the last 30 days: none")
+    }
+
+    func test_crashHistory_keepsTheNewestTenOnce() {
+        let entries = (0..<12).map { CrashHistory.Entry(at: now.addingTimeInterval(Double($0) * 60), version: "build 57", kind: "SIGSEGV") }
+        let history = CrashHistory(entries: []).adding(entries).adding([entries[11]])
+        XCTAssertEqual(history.entries.count, 10)
+        XCTAssertEqual(history.entries.first, entries[2])
+        XCTAssertEqual(history.entries.last, entries[11])
+    }
+
+    func test_crashHistory_roundTripsThroughDefaults() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "SupportDiagnosticsTests"))
+        defaults.removePersistentDomain(forName: "SupportDiagnosticsTests")
+        let history = CrashHistory(entries: [.init(at: now, version: "build 57", kind: "SIGABRT")])
+        history.save(to: defaults)
+        XCTAssertEqual(CrashHistory.load(from: defaults), history)
+        defaults.removePersistentDomain(forName: "SupportDiagnosticsTests")
+    }
+
+    func test_crashKind_namesSignalAndException() {
+        XCTAssertEqual(CrashHistory.kind(signal: 11, exceptionType: 1), "SIGSEGV (EXC_BAD_ACCESS)")
+        XCTAssertEqual(CrashHistory.kind(signal: 6, exceptionType: nil), "SIGABRT")
+        XCTAssertEqual(CrashHistory.kind(signal: nil, exceptionType: 12), "EXC_GUARD")
+        XCTAssertEqual(CrashHistory.kind(signal: 30, exceptionType: 99), "signal 30 (exception 99)")
+        XCTAssertEqual(CrashHistory.kind(signal: nil, exceptionType: nil), "Crash")
     }
 
     func test_client_recordsAFailedRequestOnce() async {

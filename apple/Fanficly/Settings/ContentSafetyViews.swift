@@ -133,7 +133,7 @@ struct ContentPolicyView: View {
                     "• Mature/Explicit filtering (Settings → Content & Safety).\n• Hide any work from your results.\n• Block tags and authors (Settings → Content & Safety).\n• You confirmed you are 17 or older on first launch."
                 )
 
-                Link("Email the developer", destination: SettingsView.feedbackMailto)
+                SupportEmailButton()
                     .font(.subheadline)
                     .padding(.top, 4)
             }

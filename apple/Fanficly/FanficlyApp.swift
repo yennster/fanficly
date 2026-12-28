@@ -67,6 +67,7 @@ struct FanficlyApp: App {
             }
             #endif
         } else if !Self.isTestMode {
+            CrashReportReceiver.shared.install()
             WidgetProgressStore.installCloudSyncObserver()
             ReaderProfileSyncStore.installCloudSyncObserver()
             StreakStore.installCloudSyncObserver()

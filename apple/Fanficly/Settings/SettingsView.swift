@@ -13,6 +13,7 @@ struct SettingsView: View {
         case contentPolicy
         case privacy
         case whatsNew
+        case support
     }
 
     @Environment(AuthState.self) private var auth
@@ -42,11 +43,6 @@ struct SettingsView: View {
     @State private var showingImporter = false
     @State private var fileAlert: LibraryFileAlert? = nil
     private let syncManager = iCloudSyncManager.shared
-
-    /// Pre-filled feedback email (subject percent-encoded so it survives the mailto).
-    static let feedbackMailto = URL(
-        string: "mailto:jenny+fanficly@jennyplunkett.me?subject=Fanficly%20feedback"
-    )!
 
     var body: some View {
         List {
@@ -305,9 +301,10 @@ struct SettingsView: View {
                 Link(destination: URL(string: "https://github.com/yennster/fanficly")!) {
                     Label("Source on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
-                Link(destination: Self.feedbackMailto) {
-                    Label("Send feedback", systemImage: "envelope")
+                NavigationLink(value: SettingsRoute.support) {
+                    Label("Get Help", systemImage: "questionmark.circle")
                 }
+                .accessibilityIdentifier("settings.support")
                 Link(destination: ReviewPrompter.writeReviewURL) {
                     Label("Rate Fanficly on the App Store", systemImage: "star")
                 }
@@ -345,6 +342,8 @@ struct SettingsView: View {
                 PrivacyTransparencyView()
             case .whatsNew:
                 WhatsNewHistoryView()
+            case .support:
+                SupportView()
             }
         }
         .onAppear {

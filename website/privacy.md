@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective: 2026-12-10
+Effective: 2026-12-28
 
 This policy covers Fanficly for iPhone, iPad and Mac. Fanficly for Windows has [its own policy](https://fanficly.app/privacy/windows).
 
@@ -8,7 +8,7 @@ This policy covers Fanficly for iPhone, iPad and Mac. Fanficly for Windows has [
 
 **Nothing**, unless you choose to sign in to Fanficly Cloud, the optional account described [below](https://fanficly.app/privacy#fanficly-cloud-optional-account).
 
-The app itself talks to no server of ours. There is no analytics, no crash reporting, no telemetry, no advertising SDKs, no device identifiers logged anywhere outside your device.
+The app itself talks to no server of ours. There is no analytics, no automatic crash reporting, no telemetry, no advertising SDKs, no device identifiers logged anywhere outside your device. Diagnostics for a support request leave your device only when you send them yourself (see [Getting help](https://fanficly.app/privacy#getting-help)).
 
 ## What is stored on your device
 
@@ -18,6 +18,8 @@ The app itself talks to no server of ours. There is no analytics, no crash repor
 - **Your searches** — recent searches stay on this device only (never synced or included in the iCloud library backup; clear them from the Search screen); saved searches, and for those with new-fic alerts on the ids of the works the alerts have already seen, are kept in app storage and included in the optional iCloud library backup
 - **Widget data**, kept in a private app-group container shared only between the app and its widgets: the story you read last and how far you got, your reading streak (the days you read), and short lists of your saved searches, folders, subscription updates and the works the recommendation widget picks from (title, author, a short summary and a few tags)
 - **The title, author, summary and tags of each work in your Library**, in your device's on-device Spotlight index so you can find them from system search; a work leaves the index when you remove it from your Library
+- **A short record of recent app crashes**: for each of the last 10 crashes, its date, the app build and the kind of crash (for example "SIGSEGV (EXC_BAD_ACCESS)"), taken from the crash reports your device's system gives the app (MetricKit). No call stacks, logs or story content are kept. It stays in app storage and is only shown on Settings → Get Help
+- **A count of AO3 errors since launch** and the kind of the last one (for example "HTTP 503" or "Timed out"), kept in memory only and gone when the app quits
 - **Your Fanficly Cloud sign-in**, if you sign in: the access and refresh tokens Fanficly Cloud issues, kept in the Keychain, and a record of what was last synced (in the app's private storage). Signing out deletes both
 
 None of this is sent to us unless you sign in to Fanficly Cloud (below). Otherwise, the only place any of it goes off-device is your own iCloud account, described next. Like any app's data, it is also included in your device's own iCloud or computer backup if you have one turned on. You can also choose to export your library as a file (Settings → Library File), as a spreadsheet of your works (Settings → Library File → Export Spreadsheet), or as EPUB files of your downloaded stories (Settings → Storage → Export All Downloaded EPUBs); those files are made on your device and go only where you send or save them, and importing a library file only reads the file you pick.
@@ -68,6 +70,13 @@ Fanficly Cloud keeps this data under its own [privacy policy](https://cloud.fanf
 ## Fanficly Cloud+ (optional subscription)
 
 Fanficly is free to read. **Fanficly Cloud+** is an optional subscription that unlocks the app's other colors and icons and a Cloud+ badge for the reading card you share from Stats. In the app it's an App Store subscription: Apple handles the purchase, the payment, renewals, cancellation and any refund under Apple's own privacy policy, and we never see your name, Apple Account or payment details. The app asks the App Store on your device whether a Cloud+ subscription is current (StoreKit) and remembers the answer in app storage; signed out of Fanficly Cloud, the app sends nothing about it to us. Signed in, the purchase carries your Fanficly Cloud account's id (as the App Store's app account token), and the app sends Fanficly Cloud the purchase's original transaction id, so Fanficly Cloud can confirm the subscription with Apple and turn Cloud+ on for your account everywhere. Cloud+ bought on the web reaches the app as the Cloud+ pass described above. As the developer, Apple shows us only the anonymous totals it shows every developer (how many subscriptions there were, and where).
+
+## Getting help
+
+Settings → Get Help shows the diagnostics that go with a support request, so you can read them first. They hold only versions, settings, counts and kinds: the app version and build, the device model and OS version, language and text size, whether you are signed in to AO3 and Fanficly Cloud (never the account names), whether the library backup is on, how many works, folders, follows, subscriptions, hidden works and blocked tags you have, your reader mode, font size and image setting, the AO3 error count and the crash record above. They never include your username, email address, work titles, links, notes or searches.
+
+- **Email the developer** opens your own mail app with the diagnostics in a new message. Nothing is sent until you press Send, and you can edit or delete any of it first.
+- **Ask in GitHub Discussions** opens a new discussion on GitHub in your browser with the diagnostics in the post. GitHub Discussions are **public**: read and edit the text before you post it. GitHub's own [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers what you post there.
 
 ## Clipboard, drag and drop, and sharing
 

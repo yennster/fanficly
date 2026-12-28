@@ -8,7 +8,7 @@ import UIKit
 /// The app's state, put at the end of a support email or GitHub discussion so
 /// a report says which app, device and setup it came from. GitHub Discussions
 /// are public, so it holds no username, email, work, tag, link or error text:
-/// only versions, on/off states, counts and kinds of error. Windows builds the
+/// only versions, on/off states, counts and kinds of error and crash. Windows builds the
 /// same text in `SupportDiagnostics.cs`.
 struct SupportDiagnostics: Equatable, Sendable {
     enum AO3Session: Equatable, Sendable {
@@ -41,6 +41,7 @@ struct SupportDiagnostics: Equatable, Sendable {
     var fontSize: Int
     var storyImages: Bool
     var errors: AO3ErrorLog.Summary
+    var crashes: CrashHistory
 
     static let header = "— Diagnostics —"
 
@@ -64,6 +65,7 @@ struct SupportDiagnostics: Equatable, Sendable {
             "Content: mature filter \(filterMature ? "on" : "off") · \(hiddenWorks) hidden works · \(blockedTerms) blocked tags or authors",
             "Reader: \(readingMode) · \(fontSize) pt · story images \(storyImages ? "on" : "off")",
             errors.line(now: now),
+            crashes.line(now: now),
         ].joined(separator: "\n")
     }
 }
@@ -196,7 +198,8 @@ extension SupportDiagnostics {
             readingMode: mode.displayName,
             fontSize: Int((storedSize ?? ReaderMetrics.systemFontSize).rounded()),
             storyImages: defaults.bool(forKey: "reader.showImages"),
-            errors: AO3ErrorLog.shared.summary)
+            errors: AO3ErrorLog.shared.summary,
+            crashes: CrashHistory.load(from: defaults))
     }
 
     @MainActor
