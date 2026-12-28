@@ -27,6 +27,7 @@ internal static class LibraryModule
 
         RestoreBanner.Install();
 
+        Symbols.Add("plus", '\uE710');                         // Add
         Symbols.Add("pin", '');                // Pin
         Symbols.Add("pencil", '');             // Edit
         Symbols.Add("doc.on.doc", '');         // Copy

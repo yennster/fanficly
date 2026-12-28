@@ -196,6 +196,36 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         s.Snap(folder, "whats-new-2-history");
     }
 
+    /// <summary>The Library's Fanficly Cloud line and + menu for review, into
+    /// <c>library-cloud/&lt;size&gt;</c>: the line, the + menu open, and the line
+    /// opening Settings → Fanficly Cloud.</summary>
+    [Theory]
+    [InlineData("desktop")]
+    [InlineData("compact")]
+    public void CaptureLibraryCloudStatus(string size)
+    {
+        var folder = Path.Combine(OutputRoot, "library-cloud", size);
+        using var s = AppSession.Launch(FormFactor.Named(size));
+        Assert.True(s.OpenTab("library"));
+        var status = s.ById("library.cloudStatus");
+        Assert.NotNull(status);
+        Assert.Contains("Fanficly Cloud", status!.Name ?? "");
+        s.Settle(800);
+        s.Snap(folder, "library-cloud-1-status");
+        if (s.ById("library.addEpubs") is { } add)
+        {
+            s.Activate(add);
+            s.Settle(800);
+            s.Snap(folder, "library-cloud-2-add-menu");
+            s.Keys(VirtualKeyShort.ESCAPE);
+            s.Settle(400);
+        }
+        s.Activate(status);
+        Assert.True(s.WaitForHeader("Fanficly Cloud"), $"Fanficly Cloud's header reads \"{s.HeaderTitle}\".");
+        s.Settle(1000);
+        s.Snap(folder, "library-cloud-3-settings");
+    }
+
     /// <summary>Settings → Get Help for review, into <c>get-help/&lt;size&gt;</c> (not a
     /// folder the docs or Store art read): the Settings row and the screen.</summary>
     [Theory]

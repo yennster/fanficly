@@ -1,5 +1,6 @@
 using Fanficly.App.Shell;
 using Fanficly.App.UI;
+using Fanficly.App.Views.Settings;
 using Fanficly.Core;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -38,6 +39,7 @@ public sealed class LibraryScreen : Screen
     private AutoSuggestBox _search = null!;
     private VirtualList<object> _list = null!;
     private Border _statsHost = null!;
+    private LibraryCloudStatus _cloudStatus = null!;
     private SelectorBar _filterBar = null!;
     private readonly List<SelectorBarItem> _filterItems = [];
     private Button _newFolder = null!;
@@ -57,6 +59,10 @@ public sealed class LibraryScreen : Screen
     {
         Title = "Library";
         _root = UI.UI.Grid("*", "Auto,Auto,*");
+
+        _cloudStatus = new LibraryCloudStatus(() => Navigator.Push(new CloudSettingsScreen()));
+        _cloudStatus.Element.Margin = new Thickness(24, 4, 24, 4);
+        _root.Children.Add(_cloudStatus.Element.Row(0));
 
         _search = new AutoSuggestBox
         {
@@ -157,17 +163,21 @@ public sealed class LibraryScreen : Screen
 
     public override IEnumerable<ICommandBarElement> PrimaryCommands()
     {
-        var import = UI.UI.ToolbarButton("square.and.arrow.down", "Import EPUB", () => _ = EpubImporter.PickAndImportAsync(), showLabel: true);
-        import.IsEnabled = !EpubImporter.IsImporting;
-        AutomationProperties.SetAutomationId(import, "library.importEpub");
-        ToolTipService.SetToolTip(import, "Import EPUB files, like AO3 downloads, to read offline");
-        yield return import;
-        var folder = UI.UI.ToolbarButton("folder.badge.plus", "Import Folder", () => _ = EpubImporter.PickFolderAndImportAsync(), showLabel: true);
-        folder.IsEnabled = !EpubImporter.IsImporting;
-        AutomationProperties.SetAutomationId(folder, "library.importFolder");
+        var add = UI.UI.ToolbarButton("plus", "Add EPUBs", () => { }, showLabel: true);
+        add.IsEnabled = !EpubImporter.IsImporting;
+        AutomationProperties.SetAutomationId(add, "library.addEpubs");
+        AutomationProperties.SetHelpText(add, "Adds EPUB files, or every EPUB in a folder, to the Library to read offline.");
+        ToolTipService.SetToolTip(add, "Add EPUB files, like AO3 downloads, or a whole folder of them (subfolders included) to read offline");
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
+        var files = UI.UI.MenuItem("Add EPUB Files...", () => _ = EpubImporter.PickAndImportAsync(), "doc.text");
+        AutomationProperties.SetAutomationId(files, "library.addEpubFiles");
+        menu.Items.Add(files);
+        var folder = UI.UI.MenuItem("Add Folder of EPUBs...", () => _ = EpubImporter.PickFolderAndImportAsync(), "folder");
+        AutomationProperties.SetAutomationId(folder, "library.addEpubFolder");
         AutomationProperties.SetHelpText(folder, "Adds every EPUB file in a folder and its subfolders to the Library.");
-        ToolTipService.SetToolTip(folder, "Import every EPUB in a folder, subfolders included");
-        yield return folder;
+        menu.Items.Add(folder);
+        add.Flyout = menu;
+        yield return add;
     }
 
     private void OnImportingChanged() => InvalidateChrome();
@@ -212,6 +222,8 @@ public sealed class LibraryScreen : Screen
         LibrarySortMenu.Changed += ScheduleRebuild;
         LibraryActions.FilesChanged += ScheduleRebuild;
         EpubImporter.IsImportingChanged += OnImportingChanged;
+        if (CloudSync.Shared is { } cloud) cloud.Changed += OnCloudChanged;
+        if (IsBuilt) _cloudStatus.Update();
     }
 
     private void Unsubscribe()
@@ -222,7 +234,14 @@ public sealed class LibraryScreen : Screen
         LibrarySortMenu.Changed -= ScheduleRebuild;
         LibraryActions.FilesChanged -= ScheduleRebuild;
         EpubImporter.IsImportingChanged -= OnImportingChanged;
+        if (CloudSync.Shared is { } cloud) cloud.Changed -= OnCloudChanged;
     }
+
+    /// <summary>The sync engine reports from its own threads.</summary>
+    private void OnCloudChanged() => MainWindow.Current?.DispatcherQueue.TryEnqueue(() =>
+    {
+        if (_subscribed && IsBuilt) _cloudStatus.Update();
+    });
 
     private void OnStoreChanged(LibraryEntityKinds kinds)
     {
@@ -270,8 +289,8 @@ public sealed class LibraryScreen : Screen
         {
             _list.Element.Visibility = Visibility.Collapsed;
             _emptyHost.Content = UI.UI.EmptyState("books.vertical", "Nothing saved yet",
-                "Click the bookmark to follow a story, or Download to read it without a connection. No AO3 account needed. Already have EPUB files, like AO3 downloads? Import them to read here.",
-                "Import EPUB...", () => _ = EpubImporter.PickAndImportAsync());
+                "Click the bookmark to follow a story, or Download to read it without a connection. No AO3 account needed. Already have EPUB files, like AO3 downloads? Add them to read here.",
+                "Add EPUB Files...", () => _ = EpubImporter.PickAndImportAsync());
             _list.Reset([]);
             return;
         }
