@@ -129,7 +129,7 @@ final class CloudPlusTests: XCTestCase {
 
     func test_unlockSheet_listsEachFeatureOnce_withCurrentCounts() {
         let features = CloudPlus.features
-        XCTAssertEqual(features.map(\.id), ["colors", "icons", "badge", "edits", "shelves", "stats"])
+        XCTAssertEqual(features.map(\.id), ["colors", "icons", "badge", "edits", "extension", "shelves", "stats"])
         XCTAssertEqual(Set(features.map(\.symbol)).count, features.count, "each row has its own symbol")
         let details = features.map { String(localized: $0.detail) }
         XCTAssertTrue(details[0].hasPrefix("\(ColorTheme.allCases.count) colors"), details[0])
