@@ -45,7 +45,11 @@ struct SupportDiagnostics: Equatable, Sendable {
 
     static let header = "— Diagnostics —"
 
-    func text(now: Date = Date()) -> String {
+    /// The text. `forPublic` is the GitHub Discussions version: no Cloud+
+    /// or mature filter line, and counts as ranges, so a public post can't be
+    /// matched to an AO3 account or a subscription.
+    func text(now: Date = Date(), forPublic: Bool = false) -> String {
+        func n(_ value: Int) -> String { forPublic ? Self.range(value) : "\(value)" }
         let ao3Line: String = switch ao3 {
         case .signedIn: "Signed in"
         case .sessionExpired: "Session expired"
@@ -58,15 +62,32 @@ struct SupportDiagnostics: Equatable, Sendable {
             "\(device) (\(model)) · \(osName) \(osVersion)",
             "Language: \(language) · Text size: \(textSize)",
             "AO3: \(ao3Line)",
-            "Fanficly Cloud: \(cloudSignedIn ? "On" : "Off") · Cloud+: \(cloudPlus ? "Yes" : "No")",
+            forPublic
+                ? "Fanficly Cloud: \(cloudSignedIn ? "On" : "Off")"
+                : "Fanficly Cloud: \(cloudSignedIn ? "On" : "Off") · Cloud+: \(cloudPlus ? "Yes" : "No")",
             "Library backup: \(backup)",
-            "Library: \(works) works · \(downloaded) downloaded · \(folders) folders",
-            "Following: \(followedWorks) works · \(followedAuthors) authors · \(subscriptions) AO3 subscriptions",
-            "Content: mature filter \(filterMature ? "on" : "off") · \(hiddenWorks) hidden works · \(blockedTerms) blocked tags or authors",
+            "Library: \(n(works)) works · \(n(downloaded)) downloaded · \(n(folders)) folders",
+            "Following: \(n(followedWorks)) works · \(n(followedAuthors)) authors · \(n(subscriptions)) AO3 subscriptions",
+            forPublic
+                ? "Content: \(n(hiddenWorks)) hidden works · \(n(blockedTerms)) blocked tags or authors"
+                : "Content: mature filter \(filterMature ? "on" : "off") · \(hiddenWorks) hidden works · \(blockedTerms) blocked tags or authors",
             "Reader: \(readingMode) · \(fontSize) pt · story images \(storyImages ? "on" : "off")",
             errors.line(now: now),
             crashes.line(now: now),
         ].joined(separator: "\n")
+    }
+
+    /// A count as the range it falls in: 0, 1–9, 10–49, 50–99, 100–499, 500–999, 1000+.
+    static func range(_ value: Int) -> String {
+        switch value {
+        case ..<1: "0"
+        case 1..<10: "1–9"
+        case 10..<50: "10–49"
+        case 50..<100: "50–99"
+        case 100..<500: "100–499"
+        case 500..<1000: "500–999"
+        default: "1000+"
+        }
     }
 }
 
@@ -85,10 +106,10 @@ enum SupportLinks {
         return URL(string: "mailto:\(emailAddress)?subject=\(encode(subject))&body=\(encode(body))")!
     }
 
-    /// A new Q&A discussion with the diagnostics folded under a summary.
+    /// A new Q&A discussion with the public diagnostics folded under a summary.
     static func discussion(_ diagnostics: SupportDiagnostics, now: Date = Date()) -> URL {
         let body = "\n\n<details>\n<summary>Diagnostics</summary>\n\n```text\n"
-            + diagnostics.text(now: now) + "\n```\n\n</details>\n"
+            + diagnostics.text(now: now, forPublic: true) + "\n```\n\n</details>\n"
         return URL(string: "\(discussionsURL.absoluteString)/new?category=q-a&body=\(encode(body))")!
     }
 

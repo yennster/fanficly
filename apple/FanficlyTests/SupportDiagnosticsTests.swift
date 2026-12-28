@@ -71,6 +71,26 @@ final class SupportDiagnosticsTests: XCTestCase {
         XCTAssertEqual(items["body"], "\n\n\n" + sample().text(now: now))
     }
 
+    func test_publicText_dropsCloudPlusAndTheMatureFilterAndRoundsCounts() {
+        XCTAssertEqual(sample().text(now: now, forPublic: true), """
+        — Diagnostics —
+        Fanficly 1.12 (57)
+        iPhone (iPhone19,4) · iOS 27.2.1
+        Language: en-US · Text size: L
+        AO3: Signed in
+        Fanficly Cloud: On
+        Library backup: On
+        Library: 100–499 works · 50–99 downloaded · 1–9 folders
+        Following: 10–49 works · 1–9 authors · 10–49 AO3 subscriptions
+        Content: 1–9 hidden works · 1–9 blocked tags or authors
+        Reader: Page-by-page · 18 pt · story images off
+        AO3 errors since launch: none
+        Crashes in the last 30 days: none
+        """)
+        XCTAssertEqual([0, 1, 9, 10, 49, 50, 99, 100, 499, 500, 999, 1000, 50_000].map(SupportDiagnostics.range),
+                       ["0", "1–9", "1–9", "10–49", "10–49", "50–99", "50–99", "100–499", "100–499", "500–999", "500–999", "1000+", "1000+"])
+    }
+
     func test_discussion_isANewQAndAWithFoldedDiagnostics() throws {
         let url = SupportLinks.discussion(sample(), now: now)
         let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
@@ -80,7 +100,7 @@ final class SupportDiagnosticsTests: XCTestCase {
         XCTAssertEqual(items["category"], "q-a")
         let body = try XCTUnwrap(items["body"])
         XCTAssertTrue(body.contains("<details>\n<summary>Diagnostics</summary>"))
-        XCTAssertTrue(body.contains("```text\n" + sample().text(now: now) + "\n```"))
+        XCTAssertTrue(body.contains("```text\n" + sample().text(now: now, forPublic: true) + "\n```"))
     }
 
     func test_encode_escapesEverythingButUnreserved() {
