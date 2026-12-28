@@ -80,10 +80,10 @@ jobs:
           path: extension/dist
       - name: Upload${{ inputs.submit && ' and submit' || '' }}
         env:
-          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
-          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
-          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID || 'a76ec43d-5bd8-45cc-9447-30622cc8d31e' }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID || 'donmeicjcopigdbiboloanmclnmhlkpl' }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || 'projects/249866093260/locations/global/workloadIdentityPools/github/providers/fanficly' }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT || 'chrome-web-store@fanficly-releases-515574.iam.gserviceaccount.com' }}
           PUBLISH: ${{ inputs.submit }}
         run: sh extension/scripts/chrome-web-store.sh
 
