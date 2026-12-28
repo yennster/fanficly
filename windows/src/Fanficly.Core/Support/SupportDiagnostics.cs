@@ -10,7 +10,7 @@ public enum AO3SessionState { SignedIn, SessionExpired, SignedOut }
 /// so a report says which app, device and setup it came from (Swift's
 /// <c>SupportDiagnostics</c>, the same text line for line). GitHub Discussions are
 /// public, so it holds no username, email, work, tag, link or error text: only
-/// versions, on/off states, counts and kinds of error.</summary>
+/// versions, on/off states, counts and kinds of error and crash.</summary>
 public sealed record SupportDiagnostics
 {
     public const string Header = "— Diagnostics —";
@@ -41,6 +41,7 @@ public sealed record SupportDiagnostics
     public required int FontSize { get; init; }
     public required bool StoryImages { get; init; }
     public required AO3ErrorSummary Errors { get; init; }
+    public required CrashHistory Crashes { get; init; }
 
     public string Text(DateTimeOffset now)
     {
@@ -63,7 +64,8 @@ public sealed record SupportDiagnostics
             $"Following: {FollowedWorks} works · {FollowedAuthors} authors · {Subscriptions} AO3 subscriptions",
             $"Content: mature filter {(FilterMature ? "on" : "off")} · {HiddenWorks} hidden works · {BlockedTerms} blocked tags or authors",
             $"Reader: {ReadingMode} · {FontSize} pt · story images {(StoryImages ? "on" : "off")}",
-            Errors.Line(now));
+            Errors.Line(now),
+            Crashes.Line(now));
     }
 }
 

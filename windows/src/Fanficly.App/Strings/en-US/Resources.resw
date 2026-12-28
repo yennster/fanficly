@@ -54,13 +54,37 @@
   <data name="About_Source" xml:space="preserve">
     <value>Source on GitHub</value>
   </data>
-  <data name="About_Feedback" xml:space="preserve">
-    <value>Send feedback</value>
-  </data>
   <data name="About_Rate" xml:space="preserve">
     <value>Rate Fanficly in the Microsoft Store</value>
   </data>
   <data name="About_RateTooltip" xml:space="preserve">
     <value>Opens Fanficly's page in the Microsoft Store</value>
+  </data>
+  <data name="Support_Title" xml:space="preserve">
+    <value>Get Help</value>
+  </data>
+  <data name="Support_Sent" xml:space="preserve">
+    <value>Sent with your message</value>
+  </data>
+  <data name="Support_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Support_Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Support_CopyFailed" xml:space="preserve">
+    <value>Couldn't copy</value>
+  </data>
+  <data name="Support_Discussion" xml:space="preserve">
+    <value>Ask in GitHub Discussions</value>
+  </data>
+  <data name="Support_Public" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="Support_Email" xml:space="preserve">
+    <value>Email the developer</value>
+  </data>
+  <data name="Support_Private" xml:space="preserve">
+    <value>Private</value>
   </data>
 </root>

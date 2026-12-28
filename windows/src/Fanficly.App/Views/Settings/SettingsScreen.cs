@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Fanficly.App.Platform;
+using Fanficly.App.Services;
 using Fanficly.App.Shell;
 using Fanficly.App.UI;
 using Fanficly.App.Views.Account;
@@ -80,6 +81,8 @@ public sealed class SettingsScreen : Screen
                 // Every release's highlights (#422), as the dialog after an update shows them.
                 SettingsKit.LinkRow("What's New", () => Navigator.Push(new WhatsNewScreen()), "sparkles",
                     automationId: "settings.whatsNew"),
+                SettingsKit.LinkRow(Strings.Get("Support_Title"), () => Navigator.Push(new SupportScreen()), "questionmark.circle",
+                    automationId: "settings.support"),
             ]));
         return SettingsKit.Page(page, "settings.list");
     }

@@ -53,6 +53,7 @@ public static class Symbols
         ["book.pages"] = "",           // Page
         ["doc.text"] = "",
         ["doc.richtext"] = "",         // PDF
+        ["doc.on.doc"] = "",         // Copy
         ["textformat"] = "",           // Font
         ["textformat.size"] = "",      // FontSize
         ["character"] = "",

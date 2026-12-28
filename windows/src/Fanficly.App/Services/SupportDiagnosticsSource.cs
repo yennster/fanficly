@@ -48,10 +48,11 @@ internal static class SupportDiagnosticsSource
             FontSize = (int)Math.Round(ReaderPrefs.FontSizePt),
             StoryImages = settings.GetBool(ReaderPrefs.ShowImagesKey),
             Errors = AO3ErrorLog.Shared.Summary,
+            Crashes = AppHost.IsDemoMode ? CrashHistory.Empty : CrashHistory.Load(AppPaths.CrashHistory),
         };
     }
 
-    private static string PackageBuild()
+    internal static string PackageBuild()
     {
         if (!AppPaths.IsPackaged) return "unpackaged";
         try

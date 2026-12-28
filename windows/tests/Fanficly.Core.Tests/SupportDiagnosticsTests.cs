@@ -18,7 +18,7 @@ public sealed class SupportDiagnosticsTests
         CloudSignedIn = true, CloudPlus = false, LibraryBackup = true, BackupProblem = false,
         Works = 214, Downloaded = 88, Folders = 6, FollowedWorks = 31, FollowedAuthors = 9, Subscriptions = 40,
         FilterMature = true, HiddenWorks = 5, BlockedTerms = 3, ReadingMode = "Page-by-page", FontSize = 18,
-        StoryImages = false, Errors = errors,
+        StoryImages = false, Errors = errors, Crashes = CrashHistory.Empty,
     };
 
     [Fact]
@@ -35,6 +35,7 @@ public sealed class SupportDiagnosticsTests
         Content: mature filter on · 5 hidden works · 3 blocked tags or authors
         Reader: Page-by-page · 18 pt · story images off
         AO3 errors since launch: none
+        Crashes in the last 30 days: none
         """.ReplaceLineEndings("\n"), Sample().Text(Now));
 
     [Fact]
@@ -115,4 +116,65 @@ public sealed class SupportDiagnosticsTests
         url.OriginalString[(url.OriginalString.IndexOf('?') + 1)..].Split('&')
             .Select(p => p.Split('=', 2))
             .ToDictionary(p => p[0], p => Uri.UnescapeDataString(p[1]));
+
+    [Fact]
+    public void CrashLineCountsTheLast30Days()
+    {
+        var history = CrashHistory.Empty.Adding([
+            new(Now.AddDays(-40), "build 1.0.2.0", "InvalidOperationException"),
+            new(Now.AddDays(-10), "build 1.0.3.0", "NullReferenceException"),
+            new(Now.AddDays(-3), "build 1.0.3.0", "COMException"),
+        ]);
+        Assert.Equal("Crashes in the last 30 days: 2 · last: COMException, build 1.0.3.0, 3 days ago", history.Line(Now));
+        Assert.Contains("Crashes in the last 30 days: 2", (Sample() with { Crashes = history }).Text(Now));
+        Assert.Equal("Crashes in the last 30 days: none", CrashHistory.Empty.Adding([new(Now.AddDays(-31), "b", "k")]).Line(Now));
+    }
+
+    [Fact]
+    public void CrashAgesReadAsWords()
+    {
+        Assert.Equal("just now", CrashHistory.Ago(Now, Now));
+        Assert.Equal("90 min ago", CrashHistory.Ago(Now.AddMinutes(-90), Now));
+        Assert.Equal("30 hr ago", CrashHistory.Ago(Now.AddHours(-30), Now));
+        Assert.Equal("2 days ago", CrashHistory.Ago(Now.AddHours(-49), Now));
+    }
+
+    [Fact]
+    public void CrashHistoryKeepsTheNewestTenOnce()
+    {
+        var entries = Enumerable.Range(0, 12).Select(i => new CrashHistory.Entry(Now.AddHours(-i), "build 1", "Crash")).ToList();
+        var history = CrashHistory.Empty.Adding(entries).Adding([entries[0]]);
+        Assert.Equal(CrashHistory.Keep, history.Entries.Count);
+        Assert.Equal(Now, history.Entries[^1].At);
+        Assert.Equal(Now.AddHours(-9), history.Entries[0].At);
+    }
+
+    [Fact]
+    public void CrashHistoryRoundTripsThroughItsFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"fanficly-crashes-{Guid.NewGuid():N}.txt");
+        try
+        {
+            Assert.Equal(CrashHistory.Empty, CrashHistory.Load(path));
+            CrashHistory.Record(path, new(Now.AddDays(-1), "build 1.0.3.0", "NullReferenceException"));
+            CrashHistory.Record(path, new(Now, "build 1.0.3.0", "Access\tViolation\nForged"));
+            var loaded = CrashHistory.Load(path);
+            Assert.Equal(2, loaded.Entries.Count);
+            Assert.Equal(Now, loaded.Entries[1].At);
+            Assert.Equal("AccessViolationForged", loaded.Entries[1].Kind);
+            File.AppendAllText(path, "not a crash\n\t\t\n");
+            Assert.Equal(loaded, CrashHistory.Load(path));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void CrashKindIsTheExceptionTypeOnly()
+    {
+        Assert.Equal("NullReferenceException", CrashHistory.KindOf(new NullReferenceException("work 12345 by someone")));
+        Assert.Equal("InvalidOperationException", CrashHistory.KindOf(new AggregateException(new InvalidOperationException("x"))));
+        Assert.Equal("AggregateException", CrashHistory.KindOf(new AggregateException(new Exception(), new Exception())));
+        Assert.Equal("Crash", CrashHistory.KindOf("not an exception"));
+        Assert.Equal("Crash", CrashHistory.KindOf(null));
+    }
 }
