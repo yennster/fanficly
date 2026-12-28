@@ -39,8 +39,8 @@ main{padding:16px}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 .message{text-align:center;padding:10px 6px 4px}
-.message h1{font:500 21px/1.2 var(--serif);margin:0 0 6px;letter-spacing:-.01em}
-.message p{margin:0 0 14px}
+.message h1{font:500 21px/1.2 var(--serif);margin:0 0 14px;letter-spacing:-.01em}
+.message p{margin:-8px 0 14px}
 .message .actions{display:flex;flex-direction:column;gap:8px}
 
 .card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:14px 15px}
