@@ -61,7 +61,7 @@ npm ci
 npm test                         # the AO3 page reader against fixtures (jsdom)
 npm run e2e                      # the extension in Chromium against a stand-in Cloud
 SCREENSHOTS=shots npm run e2e    # also saves the popup in each state
-npm run build                    # dist/fanficly-extension-<version>.zip
+npm run build                    # dist/: the store zip, and the Safari copy (safari/ and its zip)
 ```
 
 The end-to-end test loads a copy of the extension pointed at
@@ -70,20 +70,39 @@ the copy AO3 as a host permission, because a test can't click the toolbar
 button that grants `activeTab`. `.github/workflows/extension.yml` runs all of
 it and uploads the zip and the screenshots.
 
-## Publishing (the maintainer's)
+## Releasing (the maintainer's)
 
-One zip serves every store:
+`.github/workflows/extension-release.yml` sends a version to the stores. Raise
+`version` in `manifest.json`, merge, then run the workflow from `main` and
+approve its jobs:
 
-- **Chrome Web Store** (and Edge Add-ons): upload the zip. The privacy policy is
-  `https://cloud.fanficly.app/privacy`.
-- **Opera add-ons** (addons.opera.com): upload the same zip. Opera runs Manifest
-  V3 extensions; older forum reports say the store once refused MV3 uploads, so
-  if it still does, Opera readers can install the Chrome Web Store listing.
-- **Safari** (Mac, iPhone and iPad): App Store Connect's Safari Web Extension
-  Packager (Users and Access, Xcode Cloud) turns the zip into an app, after an
-  app record for it is made. It's a small app of its own, because Xcode won't
-  build a Safari extension into a Mac Catalyst app, which is how the Mac app is
-  built.
+- **Chrome Web Store** (`chrome`): uploads `dist/fanficly-extension-<version>.zip`
+  through the Chrome Web Store API v2 (`scripts/chrome-web-store.sh`). It waits
+  as a draft unless `submit` is ticked. Edge Add-ons takes the same zip.
+- **Safari** (`safari`): Apple's command-line packager turns `dist/safari/`
+  into the "Fanficly for Safari" Mac app, fastlane signs it with the match
+  profiles and uploads it to TestFlight (`safari/fastlane/Fastfile`).
+  Submitting stays a click in App Store Connect. The Safari copy's manifest is
+  named "Fanficly for Safari", because the packager wants the app's name.
+- **Opera add-ons**: by hand, with the same zip. If the store still refuses
+  Manifest V3, Opera readers install the Chrome Web Store listing.
+
+The Chrome Web Store API can't create an item, so version 1.0.0 was set up in
+the dashboard. The workflow's chrome job holds no key: it trades GitHub's OIDC
+token for a ten-minute token of a Google service account (Workload Identity
+Federation, limited to this repository's `extension-release.yml` on `main`).
+It reads these repository variables:
+
+| Variable | Value |
+| --- | --- |
+| `CWS_PUBLISHER_ID` | Developer Dashboard, Settings |
+| `CWS_EXTENSION_ID` | the item's 32-letter ID |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>` |
+| `GCP_SERVICE_ACCOUNT` | the service account's email, also added in the dashboard's Account settings |
+
+The safari job uses the Apple release secrets (`ASC_*`, `MATCH_*`,
+`APPLE_TEAM_ID`). Run it once with `safari_signing_setup` to add the app's
+profiles to the match repo.
 
 Before the first release, `website/oauth/browser.json` must be live on
 fanficly.app and Fanficly Cloud must have the extension's API.
