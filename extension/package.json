@@ -1,0 +1,14 @@
+{
+  "name": "fanficly-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "e2e": "node --test test/e2e/*.e2e.js",
+    "build": "sh scripts/build.sh"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "playwright": "1.63.0"
+  }
+}
