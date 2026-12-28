@@ -167,7 +167,6 @@ extension SupportDiagnostics {
     static func current(auth: AuthState, context: ModelContext, defaults: UserDefaults = .standard) -> SupportDiagnostics {
         let info = Bundle.main.infoDictionary ?? [:]
         let platform = Platform.current
-        let works = (try? context.fetch(FetchDescriptor<Work>())) ?? []
         let mode = ReadingMode(rawValue: defaults.string(forKey: ReaderProfile.deviceKey("reader.mode")) ?? "")
             ?? .continuous
         let storedSize = defaults.object(forKey: ReaderProfile.deviceKey("reader.fontSizePt")) as? Double
@@ -186,10 +185,10 @@ extension SupportDiagnostics {
             cloudPlus: CloudPlusStore.shared.isUnlocked,
             libraryBackup: defaults.bool(forKey: "settings.iCloudSyncEnabled"),
             backupProblem: iCloudSyncManager.shared.backupProblem != nil,
-            works: works.count,
-            downloaded: works.filter { WorkPersistence.isDownloaded($0) }.count,
+            works: count(Work.self, in: context),
+            downloaded: downloadedCount(in: context),
             folders: count(CustomFolder.self, in: context),
-            followedWorks: works.filter(\.isFollowed).count,
+            followedWorks: (try? context.fetchCount(FetchDescriptor<Work>(predicate: #Predicate { $0.isFollowed == true }))) ?? 0,
             followedAuthors: count(FollowedAuthor.self, in: context),
             subscriptions: count(SubscriptionRecord.self, in: context),
             filterMature: filterMature,
@@ -205,6 +204,15 @@ extension SupportDiagnostics {
     @MainActor
     private static func count<T: PersistentModel>(_ type: T.Type, in context: ModelContext) -> Int {
         (try? context.fetchCount(FetchDescriptor<T>())) ?? 0
+    }
+
+    /// Works with saved chapter text, counted in the store so no chapter body
+    /// is loaded; the slow walk is only a fallback for a store that can't.
+    @MainActor
+    private static func downloadedCount(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<Work>(predicate: #Predicate { !$0.chapters.isEmpty })
+        if let count = try? context.fetchCount(descriptor) { return count }
+        return ((try? context.fetch(FetchDescriptor<Work>())) ?? []).filter { WorkPersistence.isDownloaded($0) }.count
     }
 
     private struct Platform {

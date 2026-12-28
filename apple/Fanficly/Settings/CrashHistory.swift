@@ -15,6 +15,9 @@ struct CrashHistory: Equatable, Sendable {
         var at: Date
         var version: String
         var kind: String
+        /// Which report it came from (its window and place in it), so two crashes
+        /// in one report stay two and a report MetricKit hands over again adds nothing.
+        var report: String = ""
     }
 
     static let storageKey = "support.crashes"
@@ -93,11 +96,12 @@ final class CrashReportReceiver: NSObject, MXMetricManagerSubscriber, Sendable {
 
     private func receive(_ payloads: [MXDiagnosticPayload]) {
         let entries = payloads.flatMap { payload in
-            (payload.crashDiagnostics ?? []).map { crash in
+            (payload.crashDiagnostics ?? []).enumerated().map { index, crash in
                 CrashHistory.Entry(
                     at: payload.timeStampEnd,
                     version: "build \(crash.metaData.applicationBuildVersion)",
-                    kind: CrashHistory.kind(signal: crash.signal?.intValue, exceptionType: crash.exceptionType?.intValue))
+                    kind: CrashHistory.kind(signal: crash.signal?.intValue, exceptionType: crash.exceptionType?.intValue),
+                    report: "\(payload.timeStampBegin.timeIntervalSince1970)-\(payload.timeStampEnd.timeIntervalSince1970)-\(index)")
             }
         }
         guard !entries.isEmpty else { return }

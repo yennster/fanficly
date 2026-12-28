@@ -598,7 +598,7 @@ struct PrivacyTransparencyView: View {
 
                 section(
                     "What we collect",
-                    "Nothing. No analytics, no crash reports, no device IDs, no telemetry."
+                    "Nothing. No analytics, no automatic crash reports, no device IDs, no telemetry."
                 )
                 section(
                     "What's stored on your device",
@@ -609,6 +609,7 @@ struct PrivacyTransparencyView: View {
                     • Your preferences (theme, font size).
                     • What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.
                     • The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it.
+                    • A short record of recent app crashes (when, which build and what kind), shown only in Settings → About → Get Help.
                     """
                 )
                 section(
@@ -619,6 +620,7 @@ struct PrivacyTransparencyView: View {
                     • An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.
                     • Images in stories, fetched from the author's image host, only if you turn on Show images in stories.
                     • Your library's works with their AO3 details, your notes, tags, folders, stars and pins, reading places and reading time, to Fanficly Cloud, only if you sign in to it in Settings → Fanficly Cloud. Chapter text never leaves your device.
+                    • The diagnostics in Settings → About → Get Help (versions, settings and counts, never names or titles), only when you send them yourself by email or in GitHub Discussions, where you can read and edit them first.
                     Without a Fanficly Cloud account, nothing is ever sent to us.
                     """
                 )

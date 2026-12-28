@@ -115,6 +115,13 @@ final class SupportDiagnosticsTests: XCTestCase {
         XCTAssertEqual(history.entries.last, entries[11])
     }
 
+    func test_crashHistory_keepsTwoCrashesFromOneReport() {
+        let first = CrashHistory.Entry(at: now, version: "build 57", kind: "SIGABRT", report: "1-2-0")
+        let second = CrashHistory.Entry(at: now, version: "build 57", kind: "SIGABRT", report: "1-2-1")
+        let history = CrashHistory(entries: []).adding([first, second]).adding([first, second])
+        XCTAssertEqual(history.entries, [first, second])
+    }
+
     func test_crashHistory_roundTripsThroughDefaults() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "SupportDiagnosticsTests"))
         defaults.removePersistentDomain(forName: "SupportDiagnosticsTests")

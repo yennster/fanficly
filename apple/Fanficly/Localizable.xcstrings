@@ -191,6 +191,16 @@
         }
       }
     },
+    "Email" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email"
+          }
+        }
+      }
+    },
     "Export Failed" : {
       "localizations" : {
         "en" : {
@@ -327,6 +337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Free trial"
+          }
+        }
+      }
+    },
+    "GitHub Discussions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Discussions"
           }
         }
       }
@@ -541,12 +561,12 @@
         }
       }
     },
-    "Nothing. No analytics, no crash reports, no device IDs, no telemetry." : {
+    "Nothing. No analytics, no automatic crash reports, no device IDs, no telemetry." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing. No analytics, no crash reports, no device IDs, no telemetry."
+            "value" : "Nothing. No analytics, no automatic crash reports, no device IDs, no telemetry."
           }
         }
       }
@@ -2011,22 +2031,22 @@
         }
       }
     },
-    "• Requests to archiveofourown.org so you can read, search and log in, and so Fanficly can check works, authors and saved searches you follow for new chapters, sometimes in the background.\n• Your reader profiles, last-read progress and reading days, synced automatically through your own iCloud.\n• An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.\n• Images in stories, fetched from the author's image host, only if you turn on Show images in stories.\n• Your library's works with their AO3 details, your notes, tags, folders, stars and pins, reading places and reading time, to Fanficly Cloud, only if you sign in to it in Settings → Fanficly Cloud. Chapter text never leaves your device.\nWithout a Fanficly Cloud account, nothing is ever sent to us." : {
+    "• Requests to archiveofourown.org so you can read, search and log in, and so Fanficly can check works, authors and saved searches you follow for new chapters, sometimes in the background.\n• Your reader profiles, last-read progress and reading days, synced automatically through your own iCloud.\n• An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.\n• Images in stories, fetched from the author's image host, only if you turn on Show images in stories.\n• Your library's works with their AO3 details, your notes, tags, folders, stars and pins, reading places and reading time, to Fanficly Cloud, only if you sign in to it in Settings → Fanficly Cloud. Chapter text never leaves your device.\n• The diagnostics in Settings → About → Get Help (versions, settings and counts, never names or titles), only when you send them yourself by email or in GitHub Discussions, where you can read and edit them first.\nWithout a Fanficly Cloud account, nothing is ever sent to us." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• Requests to archiveofourown.org so you can read, search and log in, and so Fanficly can check works, authors and saved searches you follow for new chapters, sometimes in the background.\n• Your reader profiles, last-read progress and reading days, synced automatically through your own iCloud.\n• An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.\n• Images in stories, fetched from the author's image host, only if you turn on Show images in stories.\n• Your library's works with their AO3 details, your notes, tags, folders, stars and pins, reading places and reading time, to Fanficly Cloud, only if you sign in to it in Settings → Fanficly Cloud. Chapter text never leaves your device.\nWithout a Fanficly Cloud account, nothing is ever sent to us."
+            "value" : "• Requests to archiveofourown.org so you can read, search and log in, and so Fanficly can check works, authors and saved searches you follow for new chapters, sometimes in the background.\n• Your reader profiles, last-read progress and reading days, synced automatically through your own iCloud.\n• An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.\n• Images in stories, fetched from the author's image host, only if you turn on Show images in stories.\n• Your library's works with their AO3 details, your notes, tags, folders, stars and pins, reading places and reading time, to Fanficly Cloud, only if you sign in to it in Settings → Fanficly Cloud. Chapter text never leaves your device.\n• The diagnostics in Settings → About → Get Help (versions, settings and counts, never names or titles), only when you send them yourself by email or in GitHub Discussions, where you can read and edit them first.\nWithout a Fanficly Cloud account, nothing is ever sent to us."
           }
         }
       }
     },
-    "• Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.\n• Your Fanficly Cloud sign-in (in the Keychain), if you signed in.\n• Works you've saved offline, your notes and tags on them, and your reading position (in app storage).\n• Your preferences (theme, font size).\n• What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.\n• The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it." : {
+    "• Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.\n• Your Fanficly Cloud sign-in (in the Keychain), if you signed in.\n• Works you've saved offline, your notes and tags on them, and your reading position (in app storage).\n• Your preferences (theme, font size).\n• What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.\n• The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it.\n• A short record of recent app crashes (when, which build and what kind), shown only in Settings → About → Get Help." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.\n• Your Fanficly Cloud sign-in (in the Keychain), if you signed in.\n• Works you've saved offline, your notes and tags on them, and your reading position (in app storage).\n• Your preferences (theme, font size).\n• What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.\n• The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it."
+            "value" : "• Your AO3 username and AO3's sign-in cookies (in the Keychain), so you stay logged in. Your password is never stored.\n• Your Fanficly Cloud sign-in (in the Keychain), if you signed in.\n• Works you've saved offline, your notes and tags on them, and your reading position (in app storage).\n• Your preferences (theme, font size).\n• What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.\n• The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it.\n• A short record of recent app crashes (when, which build and what kind), shown only in Settings → About → Get Help."
           }
         }
       }

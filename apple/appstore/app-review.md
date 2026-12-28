@@ -23,7 +23,7 @@ App Review expects five things for apps that surface UGC. We have all five:
 | Method to filter objectionable material | Settings → Content & Safety → "Filter mature & explicit works" (ON by default) |
 | Mechanism to report content | Work "…" menu → "Report this work" (opens AO3's abuse form) |
 | Mechanism to block/hide | Work "…" menu → "Hide this work" (managed in Settings → Hidden works) |
-| Published contact info | Settings → Send feedback; Content policy → Email the developer |
+| Published contact info | Settings → About → Get Help (email or GitHub Discussions); Content policy → Email the developer |
 | Act on reports promptly | Content policy states a 24-hour review commitment |
 
 Plus a **17+ age confirmation** on first launch.
