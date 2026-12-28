@@ -157,15 +157,11 @@ public sealed class ColorThemeScreen : Screen
                 SettingsKit.LinkRow("Manage Fanficly Cloud+", () => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl), "arrow.up.right.square"),
             ]);
         }
-        var get = UI.UI.Button("Get Fanficly Cloud+", () => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl), kind: UI.UI.ButtonKind.Accent);
-        get.Margin = new Thickness(14, 2, 14, 12);
-        AutomationProperties.SetAutomationId(get, "settings.cloudPlus.get");
         return UI.UI.Section("Fanficly Cloud+",
         [
-            SettingsKit.Note("Every color and window icon, a badge for shared stats, unlimited AI assistant edits, deeper stats "
-                + "and a yearly recap on Fanficly Cloud. Reading stays free.", "sparkles"),
-            get,
-        ], footer: "Subscribe on the Fanficly website, then sign in to Fanficly Cloud in Settings.");
+            SettingsKit.LinkRow("Get Fanficly Cloud+", () => _ = CloudPlusUnlockDialog.ShowAsync(), "sparkles",
+                automationId: "settings.cloudPlus.get"),
+        ]);
     }
 
     private void OnUnlockChanged()
@@ -307,7 +303,7 @@ public sealed class ColorThemeScreen : Screen
             _offer.Message = $"You're trying {tried.Title()}. Fanficly Cloud+ keeps it and unlocks every color and icon.";
             var get = new Button { Content = "Get Fanficly Cloud+" };
             AutomationProperties.SetAutomationId(get, "settings.colorTheme.offer.get");
-            get.Click += (_, _) => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl);
+            get.Click += (_, _) => _ = CloudPlusUnlockDialog.ShowAsync();
             _offer.ActionButton = get;
             _offer.IsOpen = true;
             return;
