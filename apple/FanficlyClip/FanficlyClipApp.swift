@@ -22,7 +22,7 @@ struct FanficlyClipApp: App {
     /// `WidgetProgressStore`).
     private static let sharedModelContainer: ModelContainer = {
         let config = ModelConfiguration(isStoredInMemoryOnly: false, groupContainer: .none, cloudKitDatabase: .none)
-        return try! ModelContainer(for: AppSchema.schema, configurations: config)
+        return AppSchema.openContainer(config)
     }()
 
     var body: some Scene {

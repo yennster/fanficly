@@ -111,10 +111,8 @@ public static partial class HTMLToAttributed
         else if (trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
             absolute = "https://" + trimmed["http://".Length..];
         if (!IsHttpsWithHost(absolute, out var url)) return null;
-        // AO3 and its subdomains (www.) would get the session cookie.
-        var host = url.Host;
-        return host.Equals("archiveofourown.org", StringComparison.OrdinalIgnoreCase)
-               || host.EndsWith(".archiveofourown.org", StringComparison.OrdinalIgnoreCase) ? null : url;
+        // Any AO3 host or subdomain: the load would skip the throttle and could carry the session cookie.
+        return DeepLink.IsAO3Host(url.Host.TrimEnd('.')) ? null : url;
     }
 
     /// <summary>Resolves an <c>&lt;a href&gt;</c> to an openable URL: protocol-relative

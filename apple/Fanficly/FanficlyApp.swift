@@ -71,15 +71,20 @@ struct FanficlyApp: App {
             ReaderProfileSyncStore.installCloudSyncObserver()
             StreakStore.installCloudSyncObserver()
         }
+
+        // Open the store now, so a problem it hit shows on this launch.
+        _ = Self.sharedModelContainer
+        let defaults = UserDefaults.standard
+        _storeProblem = State(initialValue: defaults.bool(forKey: AppSchema.openFailedKey) ? .inMemory
+                              : defaults.string(forKey: AppSchema.movedAsideKey) != nil ? .movedAside : nil)
     }
 
     /// The launch work in the window's `.task` has started (see there).
     @MainActor private static var launchWorkStarted = false
 
     static let sharedModelContainer: ModelContainer = {
-        let schema = AppSchema.schema
         let config = ModelConfiguration(isStoredInMemoryOnly: isDemoMode, cloudKitDatabase: .none)
-        return try! ModelContainer(for: schema, configurations: config)
+        return AppSchema.openContainer(config)
     }()
 
     @AppStorage(ReaderProfile.deviceKey("reader.theme")) private var themeRaw: String = ReaderTheme.system.rawValue
@@ -88,6 +93,9 @@ struct FanficlyApp: App {
     @AppStorage(ColorTheme.storageKey) private var colorThemeRaw: String = ColorTheme.defaultTheme.rawValue
     /// Fanficly Cloud+ (#271): purple until a subscription is current.
     @State private var cloudPlus = CloudPlusStore.shared
+    /// The store couldn't be opened at launch (AppSchema.openContainer): moved
+    /// aside for a new one, or the library is in memory this run.
+    @State private var storeProblem: StoreProblem?
     @AppStorage(ReaderProfile.deviceKey("reader.fontSizePt")) private var fontSizePt: Double = ReaderMetrics.systemFontSize
 
     var body: some Scene {
@@ -107,6 +115,16 @@ struct FanficlyApp: App {
                                 : CloudPlus.effective(ColorTheme.stored(colorThemeRaw), unlocked: cloudPlus.isUnlocked),
                           controlTint: Self.isDemoMode ? Color.blue : nil)
                 .preferredColorScheme(Self.isDemoMode ? .light : nil)
+                .alert("Your library couldn't be opened",
+                       isPresented: Binding(get: { storeProblem != nil }, set: { if !$0 { storeProblem = nil } }),
+                       presenting: storeProblem) { _ in
+                    Button("OK") { UserDefaults.standard.removeObject(forKey: AppSchema.movedAsideKey) }
+                } message: { problem in
+                    switch problem {
+                    case .movedAside: Text("Fanficly started a new, empty library and kept the old file aside.")
+                    case .inMemory: Text("Nothing you change is saved this time. Try restarting Fanficly.")
+                    }
+                }
                 .onChange(of: cloudPlus.isUnlocked) { _, unlocked in
                     if !Self.isDemoMode && !Self.isTestMode {
                         AppIconChanger.applyDockIcon(unlocked: unlocked)
@@ -423,4 +441,10 @@ private struct GoCommands: Commands {
             button
         }
     }
+}
+
+/// Why the library couldn't be opened at launch, for the one alert that says so.
+enum StoreProblem: Hashable {
+    case movedAside
+    case inMemory
 }

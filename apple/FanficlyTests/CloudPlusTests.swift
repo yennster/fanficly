@@ -83,6 +83,24 @@ final class CloudPlusTests: XCTestCase {
         }
     }
 
+    func test_passMovesFromDefaultsToTheKeychain() {
+        let defaults = makeDefaults()
+        defaults.set("a.b.c", forKey: CloudPlus.passKey)
+        let passes = TestPassStore()
+        _ = CloudPlusStore(defaults: defaults, arguments: [], passStore: passes, signedIn: true)
+        XCTAssertNil(defaults.string(forKey: CloudPlus.passKey))
+        XCTAssertEqual(passes.token, "a.b.c")
+    }
+
+    func test_aPassThatDoesntCheckOut_isNotKept() {
+        let passes = TestPassStore()
+        passes.token = "old.pass.token"
+        let store = CloudPlusStore(defaults: makeDefaults(), arguments: [], passStore: passes, signedIn: true)
+        store.applyPass("not.a.pass")
+        XCTAssertNil(store.pass)
+        XCTAssertNil(passes.token)
+    }
+
     func test_newInstall_isLocked() {
         let defaults = makeDefaults()
         let store = CloudPlusStore(defaults: defaults, arguments: [])

@@ -1,4 +1,5 @@
 using Fanficly.App.Shell;
+using Fanficly.App.UI;
 using Fanficly.App.Views;
 using Fanficly.Core;
 using Microsoft.Windows.AppLifecycle;
@@ -24,8 +25,9 @@ public static partial class AppHost
                 window.Navigator.ReplacePath(Routes.Resume?.Invoke(r.Route) ?? new PlaceholderScreen("Work"));
                 break;
             case DeepLink.Import i:
-                if (Routes.Import is { } import) import(i.WorkId);
-                else Routes.OpenWork(i.WorkId);
+                // Any web page or app can open these links, so the reader says
+                // yes first. Shares, drops and pastes import at once (ImportOrWarn).
+                _ = ImportAfterYesAsync(i.WorkId);
                 break;
             case DeepLink.LibraryFolder f:
                 window.Select(SidebarItem.Library);
@@ -47,6 +49,17 @@ public static partial class AppHost
         }
     }
 
+    private static void Import(int workId)
+    {
+        if (Routes.Import is { } import) import(workId);
+        else Routes.OpenWork(workId);
+    }
+
+    private static async Task ImportAfterYesAsync(int workId)
+    {
+        if (await Dialogs.ConfirmAsync("Add this work to your Library?", $"archiveofourown.org/works/{workId}", "Add")) Import(workId);
+    }
+
     static partial void HandleShare(ShareOperation operation) => _ = HandleShareAsync(operation);
 
     /// <summary>The AO3 work a shared, dropped or pasted link points at, if any.</summary>
@@ -62,7 +75,7 @@ public static partial class AppHost
     /// <summary>Imports the work (the overlay, as for a shared link), or says why not.</summary>
     public static void ImportOrWarn(int? workId, string hint)
     {
-        if (workId is { } id) OpenUri(DeepLink.ImportUri($"https://archiveofourown.org/works/{id}"));
+        if (workId is { } id) Views.Account.ContentSafetyViews.RunAfterAgeGate(() => Import(id));
         else MainWindow.Current?.ShowMessage("That isn't an AO3 work link", hint, Microsoft.UI.Xaml.Controls.InfoBarSeverity.Warning);
     }
 
