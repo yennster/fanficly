@@ -60,6 +60,7 @@ public static class CloudPlusUnlock
         new("icons", "square.grid.2x2", "Every window icon", $"{AppIcons.All.Count} icons, from cute to incognito."),
         new("badge", "rosette", "Cloud+ badge", "On the Stats card you share."),
         new("edits", "sparkles", "Unlimited assistant edits", "With Fanficly Cloud, in Claude or ChatGPT."),
+        new("extension", "puzzlepiece.extension", "Browser extension", "Save AO3 works from Safari, Chrome or Opera."),
         new("shelves", "books.vertical", "Smart shelves", "Up to 100 on Fanficly Cloud, some that fill themselves."),
         new("stats", "chart.bar.xaxis", "Deeper stats & yearly recap", "On Fanficly Cloud, all your reading charted."),
     ];

@@ -295,7 +295,7 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             OpenColorThemes(s);
             Assert.True(s.Tap(4, "settings.cloudPlus.get"), "No Get Fanficly Cloud+ row.");
             Assert.True(s.ById("cloudPlus.unlock", 8) is not null, "Get Fanficly Cloud+ didn't open the unlock dialog.");
-            foreach (var feature in new[] { "colors", "icons", "badge", "edits", "shelves", "stats" })
+            foreach (var feature in new[] { "colors", "icons", "badge", "edits", "extension", "shelves", "stats" })
                 Assert.True(s.ById($"cloudPlus.feature.{feature}", 2) is not null, $"The unlock dialog left out {feature}.");
             s.Settle(1000);
             s.Snap(folder, "8-unlock");
