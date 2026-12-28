@@ -232,4 +232,6 @@ test('signs out', async () => {
   await page.click('#menu-button');
   await page.click('#sign-out');
   assert.match(await page.textContent('h1'), /Save works to Fanficly/);
+  for (let i = 0; i < 50 && cloud.state.revoked.length === 0; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(cloud.state.revoked.map((r) => [r.token, r.token_type_hint, r.client_id]), [['refresh-1', 'refresh_token', 'https://fanficly.app/oauth/browser.json']], 'sign-out ends the connection on Fanficly Cloud');
 });
