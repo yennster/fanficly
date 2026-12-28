@@ -196,6 +196,27 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         s.Snap(folder, "whats-new-2-history");
     }
 
+    /// <summary>Settings → Get Help for review, into <c>get-help/&lt;size&gt;</c> (not a
+    /// folder the docs or Store art read): the Settings row and the screen.</summary>
+    [Theory]
+    [InlineData("desktop")]
+    [InlineData("compact")]
+    public void CaptureGetHelp(string size)
+    {
+        var folder = Path.Combine(OutputRoot, "get-help", size);
+        using var s = AppSession.Launch(FormFactor.Named(size));
+        Assert.True(s.OpenTab("settings"));
+        var row = s.ById("settings.support");
+        Assert.NotNull(row);
+        row!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+        s.Settle(800);
+        s.Snap(folder, "get-help-1-settings-row");
+        s.Activate(row);
+        Assert.True(s.WaitForHeader("Get Help"), $"Get Help's header reads \"{s.HeaderTitle}\".");
+        s.Settle(1000);
+        s.Snap(folder, "get-help-2-screen");
+    }
+
     /// <summary>Settings → App color &amp; icon (#271) for review, into
     /// <c>color-themes/&lt;size&gt;</c> (not a folder the docs or Store art read):
     /// purple, then Red picked (the offer to match the icon, accepted), then

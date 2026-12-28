@@ -98,6 +98,20 @@ public sealed partial class SmokeTests
         Assert.NotNull(s.ById("settings.whatsNew.page", 8));
     }
 
+    /// <summary>Settings → Get Help offers both places a report can go.</summary>
+    [Fact]
+    public void GetHelpOffersBothDestinations()
+    {
+        using var s = AppSession.Launch(Laptop);
+        Assert.True(s.OpenTab("settings"));
+        var row = s.ById("settings.support");
+        Assert.NotNull(row);
+        s.Activate(row!);
+        Assert.True(s.WaitForHeader("Get Help"), $"Get Help's header reads \"{s.HeaderTitle}\".");
+        Assert.Equal("Ask in GitHub Discussions, Public", s.ById("support.discussion", 8)?.Name);
+        Assert.Equal("Email the developer, Private", s.ById("support.email")?.Name);
+    }
+
     [Fact]
     public void LaunchArgumentOpensATab()
     {

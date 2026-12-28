@@ -10,13 +10,10 @@ using Microsoft.UI.Xaml.Controls;
 namespace Fanficly.App.Views.Settings;
 
 /// <summary>Settings → About (SettingsView's About section): the version, the
-/// source, feedback, and the Microsoft Store rating page.</summary>
+/// source and the Microsoft Store rating page (help is Settings → Get Help).</summary>
 public sealed class AboutScreen : Screen
 {
     public const string SourceUrl = "https://github.com/yennster/fanficly";
-
-    /// <summary>Pre-filled feedback email (subject percent-encoded so it survives the mailto).</summary>
-    public const string FeedbackMailto = "mailto:jenny+fanficly@jennyplunkett.me?subject=Fanficly%20feedback";
 
     public AboutScreen() => Title = Strings.Get("About_Title");
 
@@ -53,8 +50,6 @@ public sealed class AboutScreen : Screen
                 UI.UI.SettingsRow(Strings.Get("About_Version"), version),
                 SettingsKit.LinkRow(Strings.Get("About_Source"), () => _ = SettingsKit.OpenUriAsync(SourceUrl),
                     "chevron.left.forwardslash.chevron.right", automationId: "settings.source", chevron: false),
-                SettingsKit.LinkRow(Strings.Get("About_Feedback"), () => _ = SettingsKit.OpenUriAsync(FeedbackMailto), "envelope",
-                    automationId: "settings.feedback", chevron: false),
                 rate,
             ]));
         return SettingsKit.Page(page, "settings.about.page");

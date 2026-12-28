@@ -17,6 +17,7 @@ public static class AppPaths
     public static string Settings => Path.Combine(LocalData, "settings.json");
     public static string Downloads => Ensure(Path.Combine(LocalData, "Downloads"));
     public static string Logs => Ensure(Path.Combine(LocalData, "Logs"));
+    public static string CrashHistory => Path.Combine(Logs, "crashes.txt");
 
     /// <summary>Shared with the widget provider and background task (same package).</summary>
     public static string Shared => Ensure(Path.Combine(LocalData, "Shared"));
