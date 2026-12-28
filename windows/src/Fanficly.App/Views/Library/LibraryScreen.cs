@@ -61,8 +61,7 @@ public sealed class LibraryScreen : Screen
         _root = UI.UI.Grid("*", "Auto,Auto,*");
 
         _cloudStatus = new LibraryCloudStatus(() => Navigator.Push(new CloudSettingsScreen()));
-        _cloudStatus.Element.Margin = new Thickness(24, 4, 24, 4);
-        _root.Children.Add(_cloudStatus.Element.Row(0));
+        if (LibraryCloudStatus.IsShown) _root.Children.Add(_cloudStatus.Host.Row(0));
 
         _search = new AutoSuggestBox
         {
@@ -165,15 +164,15 @@ public sealed class LibraryScreen : Screen
     {
         var add = UI.UI.ToolbarButton("plus", "Add EPUBs", () => { }, showLabel: true);
         add.IsEnabled = !EpubImporter.IsImporting;
-        AutomationProperties.SetAutomationId(add, "library.addEpubs");
+        AutomationProperties.SetAutomationId(add, "library.addEPUBs");
         AutomationProperties.SetHelpText(add, "Adds EPUB files, or every EPUB in a folder, to the Library to read offline.");
         ToolTipService.SetToolTip(add, "Add EPUB files, like AO3 downloads, or a whole folder of them (subfolders included) to read offline");
         var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
         var files = UI.UI.MenuItem("Add EPUB Files...", () => _ = EpubImporter.PickAndImportAsync(), "doc.text");
-        AutomationProperties.SetAutomationId(files, "library.addEpubFiles");
+        AutomationProperties.SetAutomationId(files, "library.addEPUBFiles");
         menu.Items.Add(files);
         var folder = UI.UI.MenuItem("Add Folder of EPUBs...", () => _ = EpubImporter.PickFolderAndImportAsync(), "folder");
-        AutomationProperties.SetAutomationId(folder, "library.addEpubFolder");
+        AutomationProperties.SetAutomationId(folder, "library.addEPUBFolder");
         AutomationProperties.SetHelpText(folder, "Adds every EPUB file in a folder and its subfolders to the Library.");
         menu.Items.Add(folder);
         add.Flyout = menu;

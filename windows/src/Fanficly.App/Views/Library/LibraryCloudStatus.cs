@@ -9,13 +9,19 @@ namespace Fanficly.App.Views.Library;
 /// <summary>
 /// The Library's Fanficly Cloud line over the search box (Swift:
 /// <c>LibraryCloudStatus</c>): whether the library syncs, and a click opens
-/// Settings → Fanficly Cloud to sign in or check the sync.
+/// Settings → Fanficly Cloud to sign in or check the sync. Demo mode, which has
+/// no Fanficly Cloud, leaves it out (the README and Store pictures) unless
+/// launched with <c>-demoCloudStatus</c>.
 /// </summary>
 public sealed class LibraryCloudStatus
 {
-    public enum State { Off, Syncing, Synced, Failed }
+    public enum State { Off, SigningIn, Waiting, Syncing, Synced, Failed }
+
+    public static bool IsShown => !AppHost.IsDemoMode || Environment.GetCommandLineArgs().Contains("-demoCloudStatus");
 
     public Button Element { get; }
+    /// <summary>The line in the search box's centered column.</summary>
+    public Grid Host { get; }
 
     public LibraryCloudStatus(Action open)
     {
@@ -27,6 +33,8 @@ public sealed class LibraryCloudStatus
             Padding = new Thickness(10, 4, 12, 4),
             HorizontalAlignment = HorizontalAlignment.Left,
         };
+        Host = new Grid { MaxWidth = 912, Margin = new Thickness(24, 4, 24, 4) };
+        Host.Children.Add(Element);
         AutomationProperties.SetAutomationId(Element, "library.cloudStatus");
         Element.Click += (_, _) => open();
         Update();
@@ -35,15 +43,18 @@ public sealed class LibraryCloudStatus
     public static State Of(CloudSync? cloud) => cloud switch
     {
         null => State.Off,
-        { IsSignedIn: false, IsSigningIn: true } => State.Syncing,
+        { IsSignedIn: false, IsSigningIn: true } => State.SigningIn,
         { IsSignedIn: false } => State.Off,
         { IsSyncing: true } => State.Syncing,
         { LastError: not null } => State.Failed,
+        { LastSyncedAt: null } => State.Waiting,
         _ => State.Synced,
     };
 
     public static string Title(State state) => state switch
     {
+        State.SigningIn => "Signing in to Fanficly Cloud",
+        State.Waiting => "Not synced with Fanficly Cloud yet",
         State.Syncing => "Syncing with Fanficly Cloud",
         State.Synced => "Synced with Fanficly Cloud",
         State.Failed => "Couldn't sync with Fanficly Cloud",
@@ -60,8 +71,13 @@ public sealed class LibraryCloudStatus
             _ => ("icloud", Theme.TextSecondary),
         };
         var title = Title(state);
-        Element.Content = UI.UI.Label(symbol, title, Theme.Style.Subheadline, brush, spacing: 6, maxLines: 1);
-        Element.Foreground = brush;
+        var label = UI.UI.Label(symbol, title, Theme.Style.Subheadline, Theme.TextPrimary, spacing: 6, maxLines: 1);
+        if (label.Children[0] is FrameworkElement icon)
+        {
+            if (icon is IconElement glyph) glyph.Foreground = brush;
+            icon.A11yHidden();
+        }
+        Element.Content = label;
         AutomationProperties.SetName(Element, title);
         var help = state == State.Off ? "Sign in to Fanficly Cloud" : "Fanficly Cloud settings";
         AutomationProperties.SetHelpText(Element, help);

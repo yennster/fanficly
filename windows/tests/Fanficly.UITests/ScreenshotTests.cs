@@ -205,14 +205,14 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
     public void CaptureLibraryCloudStatus(string size)
     {
         var folder = Path.Combine(OutputRoot, "library-cloud", size);
-        using var s = AppSession.Launch(FormFactor.Named(size));
+        using var s = AppSession.Launch(FormFactor.Named(size), "-demoCloudStatus");
         Assert.True(s.OpenTab("library"));
         var status = s.ById("library.cloudStatus");
         Assert.NotNull(status);
         Assert.Contains("Fanficly Cloud", status!.Name ?? "");
         s.Settle(800);
         s.Snap(folder, "library-cloud-1-status");
-        if (s.ById("library.addEpubs") is { } add)
+        if (s.ById("library.addEPUBs") is { } add)
         {
             s.Activate(add);
             s.Settle(800);
