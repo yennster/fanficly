@@ -40,13 +40,13 @@
     <span class="visually-hidden">Search your library or paste an AO3 link</span>
     <input type="search" id="find" maxlength="300" autocomplete="off" spellcheck="false" placeholder="Search your library or paste an AO3 link">
   </label>
-  <div id="home"></div>
-  <div class="foot"><span class="quiet small" id="foot-count"></span><a id="foot-library" target="_blank" rel="noopener">Open your library</a></div>
+  <div id="home" aria-live="off"></div>
+  <div class="foot"><span class="quiet small" id="foot-count" role="status"></span><a id="foot-library" target="_blank" rel="noopener">Open your library</a></div>
 </template>
 
 <template id="t-work">
   <article class="card">
-    <p class="in-library" hidden><span class="tick" aria-hidden="true">✓</span> In your library</p>
+    <p class="in-library" tabindex="-1" hidden><span class="tick" aria-hidden="true">✓</span> In your library</p>
     <h1 class="title"></h1>
     <p class="by"></p>
     <p class="fandom"></p>

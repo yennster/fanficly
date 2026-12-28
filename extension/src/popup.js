@@ -106,7 +106,7 @@
 
   // --- Anywhere else: the library -----------------------------------------------
 
-  const AO3_WORK = /^(?:https?:\/\/)?(?:www\.)?(?:archiveofourown\.org|ao3\.org)\/(?:collections\/[^/\s]+\/)?works\/(\d{1,12})(?:[/?#]\S*)?$/i;
+  const AO3_WORK = /^(?:https?:\/\/)?(?:www\.)?(?:archiveofourown\.org|ao3\.org)\/(?:collections\/[^/\s]+\/)?works\/0*([1-9]\d{0,11})(?:[/?#]\S*)?$/i;
   const ao3Href = (w) => (/^https:\/\/(?:www\.)?archiveofourown\.org\/works\/\d+/.test(w.ao3Url ?? '') ? w.ao3Url : `https://archiveofourown.org/works/${encodeURIComponent(w.key)}`);
   const STATUS = { reading: 'Reading', finished: 'Finished' };
 
@@ -158,10 +158,8 @@
   };
 
   async function home(folders) {
-    const [reading, later] = await Promise.all([
-      api('GET', 'reading_now'),
-      api('GET', 'works?want_to_read=true&sort=saved&limit=4'),
-    ]);
+    const load = () => Promise.all([api('GET', 'reading_now'), api('GET', 'works?want_to_read=true&status=unread&sort=saved&limit=10')]);
+    let [reading, later] = await load();
     show('t-home');
     const find = view.querySelector('#find');
     const box = view.querySelector('#home');
@@ -170,7 +168,7 @@
 
     function lists() {
       const now = reading.data.works.slice(0, 4);
-      const next = later.data.works.filter((w) => w.status !== 'reading' && !now.some((x) => x.key === w.key)).slice(0, 3);
+      const next = later.data.works.filter((w) => !now.some((x) => x.key === w.key)).slice(0, 3);
       const parts = [];
       if (now.length) parts.push(section('Reading now', now.map((w) => workRow(w, readingLine(w)))));
       if (next.length) parts.push(section('Read later', next.map((w) => workRow(w, byLine(w)))));
@@ -202,13 +200,19 @@
         save.textContent = 'Saving…';
         try {
           await api('POST', 'save', { resource: 'link', id });
-          if (folder.value) await api('POST', 'save', { resource: 'folders', id, add: [folder.value] });
-          await update();
         } catch (e) {
           failed(e);
           save.disabled = false;
           save.textContent = 'Save to read later';
+          return;
         }
+        try {
+          if (folder.value) await api('POST', 'save', { resource: 'folders', id, add: [folder.value] });
+          [reading, later] = await load();
+        } catch (e) {
+          failed(e);
+        }
+        await update().catch(failed);
       });
       panel.append(title, row, save);
       box.replaceChildren(panel);
@@ -219,15 +223,22 @@
     async function update() {
       const q = find.value.trim();
       const mine = ++seq;
+      const stale = () => mine !== seq;
       say(null);
       if (!q) return lists();
       const link = q.match(AO3_WORK);
-      if (link) return pasted(Number(link[1]), mine);
-      const found = await api('GET', `works?${new URLSearchParams({ query: q, limit: '8' })}`);
-      if (mine !== seq) return;
+      if (link) return pasted(Number(link[1]), mine).catch((e) => { if (!stale()) throw e; });
+      let found;
+      try {
+        found = await api('GET', `works?${new URLSearchParams({ query: q, limit: '8' })}`);
+      } catch (e) {
+        if (!stale()) throw e;
+        return;
+      }
+      if (stale()) return;
       const { works, total } = found.data;
       box.replaceChildren(works.length ? section('Your library', works.map((w) => workRow(w, byLine(w), statusTag(w)))) : el('p', { class: 'empty' }, 'No works match'));
-      count.textContent = total > works.length ? `${n(works.length)} of ${n(total)}` : '';
+      count.textContent = works.length ? (total > works.length ? `${n(works.length)} of ${n(total)}` : plural(total, 'result', 'results')) : 'No results';
     }
     find.addEventListener('input', () => {
       clearTimeout(timer);
@@ -317,10 +328,11 @@
     note.addEventListener('input', changed);
 
     let isSaved = Boolean(saved);
+    let savedAt = saved?.savedAt ?? null;
     function paint() {
       badge.hidden = !isSaved;
       const p = percent(saved ?? {});
-      const line = isSaved ? [`Saved ${when(saved?.savedAt ?? new Date().toISOString())}`, p ? `${p}% read` : null].filter(Boolean).join(' · ') : '';
+      const line = isSaved ? [when(savedAt) && `Saved ${when(savedAt)}`, p ? `${p}% read` : null].filter(Boolean).join(' · ') : '';
       whenLine.textContent = line;
       whenLine.hidden = !line;
     }
@@ -348,9 +360,11 @@
         had.starred = starred;
         had.note = note.value;
         shelf.value = '';
+        if (!isSaved) savedAt = new Date().toISOString();
         isSaved = true;
         paint();
         save.hidden = true;
+        badge.focus();
       } catch (e) {
         failed(e);
         changed();

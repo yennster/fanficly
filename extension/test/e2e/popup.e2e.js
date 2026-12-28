@@ -217,6 +217,14 @@ test('anywhere else shows reading now, searches the library and saves a pasted l
 
   await page.fill('#find', '');
   await page.waitForSelector('#home h2:text("Reading now")');
+  assert.equal(await page.textContent('#home section:nth-child(2) .t'), 'AO3 work 50001234', 'Read later has the link just saved');
+
+  cloud.state.saves.length = 0;
+  await page.fill('#find', 'archiveofourown.org/works/48213377');
+  await page.waitForSelector('#home h2:text("In your library")');
+  assert.equal(await page.textContent('#home .t'), 'The Long Way Round');
+  assert.equal(await page.isVisible('#save-link'), false);
+  assert.equal(cloud.state.saves.length, 0);
 });
 
 test('signs out', async () => {

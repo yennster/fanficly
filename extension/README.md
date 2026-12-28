@@ -47,8 +47,11 @@ verifier only it holds, closes that tab and brings back the reader's AO3 tab.
 Safari has no `identity.launchWebAuthFlow`, so both browsers use this one flow.
 
 Fanficly Cloud lets this client save and look up works (`save` with resource
-`link` and `works`, `get` with resource `work` and `ids`), answers `account` on
-any plan so the popup can say Cloud+ is needed, and refuses it the apps' sync.
+`link` and `works` or a pasted link's `id`, `folders` with `add`, `get` with
+resource `work` and `ids`), read Reading now and search the library (`get`
+`reading_now`, `GET works`), answers `account` on any plan so the popup can say
+Cloud+ is needed, and refuses it the apps' sync. The worker's `PATHS` allowlist
+holds exactly these.
 
 ## Checks
 

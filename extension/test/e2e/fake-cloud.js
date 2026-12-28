@@ -65,8 +65,8 @@ export function fakeCloud({ plan = 'paid', saved = [], works = [], folders = ['C
       if (path === 'works') {
         const p = url.searchParams;
         const words = (p.get('query') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-        const found = list((w) => (p.get('want_to_read') !== 'true' || w.wantToRead) && words.every((x) => `${w.title} ${w.author}`.toLowerCase().includes(x)));
-        return json(200, { data: { total: found.length, works: found.slice(0, Number(p.get('limit') ?? 20)) } });
+        const found = list((w) => (p.get('want_to_read') !== 'true' || w.wantToRead) && (!p.get('status') || w.status === p.get('status')) && words.every((x) => `${w.title} ${w.author}`.toLowerCase().includes(x)));
+        return json(200, { data: { total: found.length, works: found.sort((a, b) => b.savedAt.localeCompare(a.savedAt)).slice(0, Number(p.get('limit') ?? 20)) } });
       }
       if (path === 'work') {
         const ids = (url.searchParams.get('ids') ?? '').split(',').map(Number);
