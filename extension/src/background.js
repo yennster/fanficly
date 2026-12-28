@@ -82,6 +82,24 @@ async function finishSignIn(href, tabId) {
   return { ok: true };
 }
 
+/**
+ * Signs out here and ends the connection on Fanficly Cloud too (RFC 7009), so
+ * a copy of the refresh token stops working. Sign-out here never waits on it.
+ */
+async function signOut() {
+  const { tokens } = await store.get('tokens');
+  await store.remove(['tokens', 'pending']);
+  const token = tokens?.refresh ?? tokens?.access;
+  if (!token) return;
+  await fetch(new URL('/oauth/token', cloud), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: clientId, token, token_type_hint: tokens.refresh ? 'refresh_token' : 'access_token' }),
+    credentials: 'omit',
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => {});
+}
+
 let refreshing = null;
 
 async function accessToken() {
@@ -134,7 +152,7 @@ ext.runtime.onMessage.addListener((message, sender, reply) => {
   if (message?.type === 'signedIn' && fromCallback) work = finishSignIn(String(message.href), sender.tab?.id);
   else if (!fromPopup) return false;
   else if (message?.type === 'signIn') work = signIn(message.returnTabId).then(() => ({}));
-  else if (message?.type === 'signOut') work = store.remove(['tokens', 'pending']).then(() => ({}));
+  else if (message?.type === 'signOut') work = signOut().then(() => ({}));
   else if (message?.type === 'signedInNow') work = store.get('tokens').then(({ tokens }) => ({ signedIn: Boolean(tokens) }));
   else if (message?.type === 'api') work = api(message.method, String(message.path), message.body);
   else return false;
