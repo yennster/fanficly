@@ -1,3 +1,4 @@
+using Fanficly.App.Services;
 using Fanficly.App.Shell;
 using Fanficly.App.UI;
 using Fanficly.Core;
@@ -20,9 +21,6 @@ namespace Fanficly.App.Views.Account;
 /// </summary>
 public static class ContentSafetyViews
 {
-    /// <summary>The developer's feedback address (SettingsView.feedbackMailto).</summary>
-    public static readonly Uri FeedbackMailto = new("mailto:jenny+fanficly@jennyplunkett.me?subject=Fanficly%20feedback");
-
     // MARK: - Settings section
 
     /// <summary>
@@ -263,10 +261,12 @@ public static class ContentSafetyViews
         var email = new HyperlinkButton
         {
             Content = UI.UI.Text("Email the developer", Theme.Style.Subheadline, Theme.Accent),
-            NavigateUri = FeedbackMailto,
             Padding = new Thickness(0, 4, 0, 4),
             Margin = new Thickness(0, 4, 0, 0),
         }.Id("policy.email");
+        // The same email as Settings → Get Help, with the diagnostics read when it's clicked.
+        email.Click += (_, _) => _ = Views.Settings.SettingsKit.OpenUriAsync(
+            SupportLinks.Email(SupportDiagnosticsSource.Current(), DateTimeOffset.Now).AbsoluteUri);
         AutomationProperties.SetName(email, "Email the developer");
 
         var stack = UI.UI.VStack(16,

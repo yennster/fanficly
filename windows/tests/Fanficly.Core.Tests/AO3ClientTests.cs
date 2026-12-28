@@ -23,9 +23,12 @@ public sealed class AO3ClientTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch (DirectoryNotFoundException) { }
     }
 
+    private readonly AO3ErrorLog _errors = new();
+
     private AO3Client MakeClient(Throttle? throttle = null) =>
         new(Path.Combine(_dir, "library"), _vault, "9.9.9", handler: _handler, throttle: throttle ?? new Throttle(TimeSpan.Zero))
         {
+            ErrorLog = _errors,
             Sleep = (d, _) => { lock (_sleeps) _sleeps.Add(d); return Task.CompletedTask; },
             IsNetworkAvailable = () => _online,
             ExportsDirectory = Path.Combine(_dir, "exports"),
@@ -392,6 +395,28 @@ public sealed class AO3ClientTests : IDisposable
         Assert.Equal(3, meta.ChapterCount);
         Assert.Equal(3, _handler.Requests.Count);
         Assert.Equal([TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5)], _sleeps);
+    }
+
+    [Fact]
+    public async Task AFailedRequestIsNotedOnceAfterItsRetries()
+    {
+        _handler.Respond(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+
+        await Assert.ThrowsAsync<AO3Exception>(() => MakeClient().FetchWorkMetadataAsync(1));
+
+        Assert.Equal(3, _handler.Requests.Count);
+        Assert.Equal(1, _errors.Summary.Count);
+        Assert.Equal("HTTP 503", _errors.Summary.LastKind);
+    }
+
+    [Fact]
+    public async Task ARetriedSuccessNotesNothing()
+    {
+        _handler.Respond(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable), _ => FakeHandler.Html(WorkHtml));
+
+        await MakeClient().FetchWorkMetadataAsync(1);
+
+        Assert.Equal(0, _errors.Summary.Count);
     }
 
     [Fact]

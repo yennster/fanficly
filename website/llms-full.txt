@@ -352,7 +352,7 @@ This is the Markdown version of https://fanficly.app/privacy, published from [PR
 
 # Privacy Policy: Fanficly for Windows
 
-Effective: 2026-12-10
+Effective: 2026-12-28
 
 This policy covers Fanficly for Windows, the app in the Microsoft Store. The iPhone, iPad and Mac app has [its own policy](https://fanficly.app/privacy).
 
@@ -360,7 +360,7 @@ This policy covers Fanficly for Windows, the app in the Microsoft Store. The iPh
 
 **Nothing**, unless you choose to sign in to Fanficly Cloud, the optional account described [below](https://fanficly.app/privacy/windows#fanficly-cloud-optional-account).
 
-The app itself talks to no server of ours. It has no analytics, crash reporting, telemetry or advertising SDKs, and it logs no device identifiers anywhere off your PC.
+The app itself talks to no server of ours. It has no analytics, automatic crash reporting, telemetry or advertising SDKs, and it logs no device identifiers anywhere off your PC. Diagnostics for a support request leave your PC only when you send them yourself (see [Getting help](https://fanficly.app/privacy/windows#getting-help)).
 
 ## What is stored on your PC
 
@@ -382,10 +382,19 @@ Everything below lives in Fanficly's own app storage: the package's local data f
 - **Your Fanficly Cloud sign-in**, if you sign in: the access and refresh tokens Fanficly Cloud issues, encrypted with Windows Data Protection for your Windows account only (`Credentials\cloud_session.bin`), and a record of what was last synced, your account's email and plan and the Cloud+ pass (`FanficlyCloud\sync-state.json`). Signing out deletes both.
 - **Widget data.** The story you read last, your reading streak, your folders, saved searches, subscriptions and a recommendation are kept in a small file that Fanficly's own widgets read, so the Windows Widgets board can show them.
 - **A local diagnostic log** (`Logs\fanficly.log`). It records errors, which can include a work's title or number, an author, a fandom or tag name, a saved search's name, or a web address. It also records one line for each request to AO3 with only the kind of page (for example `/works/{id}`), the response code and how long it took, never which work, author, tag or search it was, and connection details such as whether a proxy is in use and which HTTP version AO3 answered with. It never records passwords or cookies. It's capped at 512 KB, Fanficly never sends it anywhere, and clearing Recently Viewed deletes it.
+- **A short record of recent app crashes** (`Logs\crashes.txt`): for each of the last 10 times the app closed on an error it couldn't handle, the date, the app build and the error's type name (for example `NullReferenceException`). No message, stack trace or story content is kept. Fanficly never sends it anywhere; it only goes into a message you send from Settings → About → Get Help.
+- **A count of AO3 errors since launch** and the kind of the last one (for example `HTTP 503` or `Timed out`), kept in memory only and gone when the app closes.
 - **The taskbar jump list.** Right-clicking Fanficly on the taskbar shows "Continue “title”" for the story you read last. Windows keeps that list on your PC.
 - **A cached Popular list.** This is the daily snapshot of popular fandoms, ships and characters.
 
 None of this is sent to us unless you sign in to Fanficly Cloud (below). Otherwise, the only way any of it leaves your PC is the optional sync described next. You can also choose to export your library as a file (Settings → Sync → Export Library File), as a spreadsheet of your works (Settings → Sync → Export Spreadsheet), or as EPUB files of your downloaded stories (Settings → Storage → Export All Downloaded EPUBs); those files are made on your PC and go only where you save them, and importing a library file only reads the file you pick.
+
+## Getting help
+
+Settings → About → Get Help adds diagnostics to a support request. You see them in the email or post before you send it, and you can edit or delete any of them. They hold only versions, settings, counts and kinds: the app version and build, the PC's maker model and processor type (never its name), the Windows version, language and text size, whether you are signed in to AO3 or your AO3 session has expired, whether you are signed in to Fanficly Cloud and have Cloud+ (never the account names), whether the library backup is on and whether its last run failed, how many works, downloaded works, folders, followed works and authors, AO3 subscriptions, hidden works and blocked tags or authors you have, whether the mature filter is on, your reader mode, font size and image setting, the AO3 error count and the crash record above. They never include your username, email address, work titles, links, notes or searches.
+
+- **Email the developer** opens your own mail app with the diagnostics in a new message. Nothing is sent until you press Send, and you can edit or delete any of it first.
+- **Ask in GitHub Discussions** opens a new discussion on GitHub in your browser with a shorter version of the diagnostics in the post: without Cloud+ or the mature filter, and with counts as ranges (for example "10–49 works"). GitHub Discussions are **public**: read and edit the text before you post it. GitHub's own [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers what you post there.
 
 ## Sync (your folder, not ours)
 
@@ -435,7 +444,7 @@ Notifications about new chapters and new fics are created on your PC and shown b
 ## Microsoft and Windows
 
 - **The Store.** Fanficly is distributed through the Microsoft Store. The Store handles installs, updates and ratings under Microsoft's own privacy statement. When you choose to rate Fanficly, the rating dialog belongs to the Store.
-- **Crash reports.** Like any Windows app, Windows' own error reporting may send crash data to Microsoft, depending on your Windows diagnostic data settings. Microsoft can share aggregated crash reports with app publishers. Fanficly adds nothing to those reports and has no crash reporter of its own.
+- **Crash reports.** Like any Windows app, Windows' own error reporting may send crash data to Microsoft, depending on your Windows diagnostic data settings. Microsoft can share aggregated crash reports with app publishers. Fanficly adds nothing to those reports and sends no crash reports of its own.
 - **Voices.** Listen uses the voices installed in Windows, and speech is generated on your PC.
 - **Clipboard and drag and drop.** Fanficly reads the clipboard only when you press Ctrl+V outside a text box, and reads a dropped item only when you drop it on its window, in both cases just to find an AO3 work link to open. Nothing else is kept.
 

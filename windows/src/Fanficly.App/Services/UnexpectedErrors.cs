@@ -1,3 +1,4 @@
+using Fanficly.App.Services;
 using Fanficly.App.Shell;
 using Microsoft.UI.Xaml.Controls;
 
@@ -24,7 +25,10 @@ internal static class UnexpectedErrors
     {
         Core.JsonFileKeyValueStore.WriteFailed = AppHost.Log;
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
             AppHost.Log($"Unhandled{(e.IsTerminating ? " (closing)" : "")}: {e.ExceptionObject}");
+            if (e.IsTerminating) RecordCrash(e.ExceptionObject);
+        };
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
             e.SetObserved();
@@ -34,6 +38,24 @@ internal static class UnexpectedErrors
             AppHost.Log($"Unobserved task error: {e.Exception}");
             Report(e.Exception.InnerExceptions.Count == 1 ? e.Exception.InnerException! : e.Exception);
         };
+    }
+
+    /// <summary>Notes the crash for Settings → About → Get Help (Swift's MetricKit
+    /// crash reports): the time, the build and the exception's type name only,
+    /// written before the process ends. Never in demo mode.</summary>
+    private static void RecordCrash(object? exception)
+    {
+        if (AppHost.IsDemoMode) return;
+        try
+        {
+            var entry = new Core.CrashHistory.Entry(
+                DateTimeOffset.Now, $"build {SupportDiagnosticsSource.PackageBuild()}", Core.CrashHistory.KindOf(exception));
+            Core.CrashHistory.Record(AppPaths.CrashHistory, entry);
+        }
+        catch (Exception e)
+        {
+            AppHost.Log($"Couldn't note the crash: {e.GetType().Name}");
+        }
     }
 
     /// <summary>XAML's <c>Application.UnhandledException</c>: log, keep running, say so.</summary>
