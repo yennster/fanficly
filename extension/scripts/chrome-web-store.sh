@@ -22,6 +22,8 @@ zip="dist/fanficly-extension-$version.zip"
 audience="//iam.googleapis.com/$GCP_WORKLOAD_IDENTITY_PROVIDER"
 oidc=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
   "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$(node -p 'encodeURIComponent(process.argv[1])' "$audience")" | jq -r .value)
+need() { [ -n "$2" ] && [ "$2" != null ] || { echo "::error::No $1 (check the workload identity provider and service account)"; exit 1; }; }
+need "GitHub OIDC token" "$oidc"
 echo "::add-mask::$oidc"
 federated=$(jq -n --arg a "$audience" --arg t "$oidc" '{
   grant_type: "urn:ietf:params:oauth:grant-type:token-exchange", audience: $a,
@@ -29,10 +31,12 @@ federated=$(jq -n --arg a "$audience" --arg t "$oidc" '{
   requested_token_type: "urn:ietf:params:oauth:token-type:access_token",
   subject_token_type: "urn:ietf:params:oauth:token-type:jwt", subject_token: $t}' |
   curl -fsS -H 'Content-Type: application/json' -d @- https://sts.googleapis.com/v1/token | jq -r .access_token)
+need "federated token" "$federated"
 echo "::add-mask::$federated"
 token=$(curl -fsS -H "Authorization: Bearer $federated" -H 'Content-Type: application/json' \
   -d '{"scope":["https://www.googleapis.com/auth/chromewebstore"],"lifetime":"600s"}' \
   "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/$GCP_SERVICE_ACCOUNT:generateAccessToken" | jq -r .accessToken)
+need "Chrome Web Store token" "$token"
 echo "::add-mask::$token"
 
 item="publishers/$CWS_PUBLISHER_ID/items/$CWS_EXTENSION_ID"

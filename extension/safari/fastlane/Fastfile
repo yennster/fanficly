@@ -42,10 +42,9 @@ platform :mac do
        "--swift", "--macos-only", "--copy-resources", "--no-open", "--no-prompt", "--force")
     project = Dir[File.join(project_dir, "**", "*.xcodeproj")].first || UI.user_error!("The packager made no Xcode project")
 
-    app_plist = Dir[File.join(File.dirname(project), APP_NAME, "Info.plist")].first
-    if app_plist
-      plist_set(app_plist, "LSApplicationCategoryType", "public.app-category.productivity")
-      plist_set(app_plist, "ITSAppUsesNonExemptEncryption", "false", "bool")
+    Dir[File.join(project_dir, "**", "Info.plist")].reject { |p| p.include?("Extension") }.each do |plist|
+      plist_set(plist, "LSApplicationCategoryType", "public.app-category.productivity")
+      plist_set(plist, "ITSAppUsesNonExemptEncryption", "false", "bool")
     end
 
     profiles = signing(readonly: true)

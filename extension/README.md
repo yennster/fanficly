@@ -90,7 +90,15 @@ approve its jobs:
 The Chrome Web Store API can't create an item, so version 1.0.0 was set up in
 the dashboard. The workflow's chrome job holds no key: it trades GitHub's OIDC
 token for a ten-minute token of a Google service account (Workload Identity
-Federation, limited to this repository's `extension-release.yml` on `main`).
+Federation). The provider's attribute condition admits only this workflow on
+`main`, run by the maintainer in its environment:
+
+```text
+assertion.repository == 'yennster/fanficly' &&
+assertion.job_workflow_ref == 'yennster/fanficly/.github/workflows/extension-release.yml@refs/heads/main' &&
+assertion.environment == 'chrome-web-store' && assertion.actor == 'yennster'
+```
+
 It reads these repository variables:
 
 | Variable | Value |
