@@ -11,6 +11,14 @@ apps through Fanficly Cloud's sync.
   series, collections) it lists every work there, ticks the new ones, and saves
   them in one call, into a folder if picked.
 
+![The work card on a work's page](docs/work-page.png)
+![Saving every new work on a list page](docs/list-page.png)
+![The work card in dark mode](docs/dark-work-page.png)
+![Signed out, on the free plan, off AO3, and after saving](docs/states.png)
+
+The pictures are the popup as the end-to-end test renders it
+(`SCREENSHOTS=<folder> npm run e2e`), framed on a stand-in AO3 page.
+
 ## Rules it keeps
 
 - **It never asks AO3 for anything.** It reads the page the reader already has
