@@ -1,50 +1,22 @@
 import SwiftUI
 import SwiftData
-#if canImport(UIKit)
-import UIKit
-#endif
 
-/// Settings → About → Get Help: the diagnostics a report carries, shown in
-/// full before anything is sent, with GitHub Discussions (public) and email
-/// (private). Both open with the diagnostics already in the text, in the
-/// browser and the default mail app, where the reader can still edit them.
+/// Settings → About → Get Help: GitHub Discussions (public) and email
+/// (private). Both open with the diagnostics already in the text, read when
+/// tapped, in the browser and the default mail app, where the reader sees
+/// and can edit them before sending.
 struct SupportView: View {
     @Environment(AuthState.self) private var auth
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
     @Environment(\.appOnAccent) private var onAccent
-    @State private var snapshot: Snapshot?
-    @State private var copied = false
-
-    private struct Snapshot {
-        var diagnostics: SupportDiagnostics
-        var now: Date
-        var text: String { diagnostics.text(now: now) }
-    }
 
     var body: some View {
         List {
-            Section("Sent with your message") {
-                Text(snapshot?.text ?? SupportDiagnostics.header)
-                    .font(.system(.footnote, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("support.diagnostics")
-                Button {
-                    guard let snapshot else { return }
-                    #if canImport(UIKit)
-                    UIPasteboard.general.string = snapshot.text
-                    #endif
-                    copied = true
-                } label: {
-                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                }
-                .accessibilityIdentifier("support.copy")
-            }
             Section {
                 VStack(spacing: 10) {
                     Button {
-                        if let snapshot { openURL(SupportLinks.discussion(snapshot.diagnostics, now: snapshot.now)) }
+                        openURL(SupportLinks.discussion(.current(auth: auth, context: context)))
                     } label: {
                         destinationLabel("Ask in GitHub Discussions", tag: "Public", systemImage: "bubble.left.and.bubble.right")
                             .foregroundStyle(onAccent)
@@ -54,7 +26,7 @@ struct SupportView: View {
                     .accessibilityInputLabels(["Ask in GitHub Discussions", "GitHub Discussions"])
                     .accessibilityIdentifier("support.discussion")
                     Button {
-                        if let snapshot { openURL(SupportLinks.email(snapshot.diagnostics, now: snapshot.now)) }
+                        openURL(SupportLinks.email(.current(auth: auth, context: context)))
                     } label: {
                         destinationLabel("Email the developer", tag: "Private", systemImage: "envelope")
                     }
@@ -64,15 +36,11 @@ struct SupportView: View {
                     .accessibilityIdentifier("support.email")
                 }
                 .controlSize(.large)
-                .disabled(snapshot == nil)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
         }
         .navigationTitle("Get Help")
-        .task {
-            snapshot = Snapshot(diagnostics: .current(auth: auth, context: context), now: Date())
-        }
     }
 
     private func destinationLabel(_ title: LocalizedStringKey, tag: LocalizedStringKey, systemImage: String) -> some View {

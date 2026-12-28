@@ -1621,8 +1621,8 @@ final class CloudPlusUnlockTests: XCTestCase {
     }
 }
 
-/// Settings → About → Get Help: the diagnostics a report carries and the
-/// two places it goes, at the default text size and the largest one. The
+/// Settings → About → Get Help: the two places a report goes, at the default
+/// text size and the largest one. The
 /// pictures go with the reader layout ones (CI's artifact).
 final class GetHelpScreenshotTests: XCTestCase {
     private var app: XCUIApplication!
@@ -1635,7 +1635,7 @@ final class GetHelpScreenshotTests: XCTestCase {
         #endif
     }
 
-    func test_getHelp_showsDiagnosticsAndBothDestinations() throws {
+    func test_getHelp_showsBothDestinations() throws {
         try openGetHelp(extraArguments: [], prefix: "get-help")
     }
 
@@ -1661,20 +1661,10 @@ final class GetHelpScreenshotTests: XCTestCase {
         guard found else { return }
         row.tap()
         XCTAssertTrue(app.navigationBars["Get Help"].waitForExistence(timeout: 5), "Get Help")
-        let diagnostics = app.staticTexts["support.diagnostics"].firstMatch
-        XCTAssertTrue(diagnostics.waitForExistence(timeout: 5), "the diagnostics")
-        XCTAssertTrue(diagnostics.label.contains("Diagnostics"), diagnostics.label)
-        XCTAssertTrue(diagnostics.label.contains("Crashes in the last 30 days"), diagnostics.label)
-        XCTAssertFalse(diagnostics.label.contains("demo_reader"), "no username in the diagnostics")
+        XCTAssertTrue(app.buttons["support.discussion"].firstMatch.waitForExistence(timeout: 5), "GitHub Discussions")
         usleep(800_000)
         capture("\(prefix)-2-screen")
-        let email = app.buttons["support.email"].firstMatch
-        if app.scrollUntilOnScreen(email, maxSwipes: 12) {
-            XCTAssertTrue(app.buttons["support.discussion"].firstMatch.exists, "GitHub Discussions")
-            capture("\(prefix)-3-destinations")
-        } else {
-            XCTFail("Email the developer")
-        }
+        XCTAssertTrue(app.scrollUntilOnScreen(app.buttons["support.email"].firstMatch, maxSwipes: 12), "Email the developer")
     }
 
     private func capture(_ name: String) {

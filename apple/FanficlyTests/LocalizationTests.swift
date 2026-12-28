@@ -42,7 +42,7 @@ final class LocalizationTests: XCTestCase {
             • Your preferences (theme, font size).
             • What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.
             • The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it.
-            • A short record of recent app crashes (when, which build and what kind), shown only in Settings → About → Get Help.
+            • A short record of recent app crashes (when, which build and what kind), only ever added to a message you send from Settings → About → Get Help.
             """,
             "What goes off your device",
             "Read the full privacy policy",
