@@ -11,6 +11,8 @@ const store = ext.storage.local;
 // Tokens stay out of reach of content scripts, where the browser allows it.
 store.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
 const PENDING_MS = 10 * 60 * 1000;
+/** Counts sign-outs, so a refresh that was out during one doesn't sign back in. */
+let signOuts = 0;
 
 const base64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const random = (n) => base64url(crypto.getRandomValues(new Uint8Array(n)));
@@ -87,11 +89,12 @@ async function finishSignIn(href, tabId) {
  * a copy of the refresh token stops working. Sign-out here never waits on it.
  */
 async function signOut() {
+  signOuts++;
   const { tokens } = await store.get('tokens');
   await store.remove(['tokens', 'pending']);
   const token = tokens?.refresh ?? tokens?.access;
   if (!token) return;
-  await fetch(new URL('/oauth/token', cloud), {
+  fetch(new URL('/oauth/token', cloud), {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: clientId, token, token_type_hint: tokens.refresh ? 'refresh_token' : 'access_token' }),
@@ -107,8 +110,9 @@ async function accessToken() {
   if (!tokens) return null;
   if (Date.now() < tokens.expiresAt) return tokens.access;
   if (!tokens.refresh) return null;
+  const generation = signOuts;
   refreshing ??= tokenRequest({ grant_type: 'refresh_token', refresh_token: tokens.refresh })
-    .then((t) => keep(t, tokens.refresh))
+    .then((t) => (signOuts === generation ? keep(t, tokens.refresh) : undefined))
     .catch(async (e) => {
       if (e.signedOut) await store.remove('tokens');
       throw e;
