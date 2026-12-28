@@ -90,7 +90,7 @@ jobs:
       notes: ${{ steps.collect.outputs.notes }}
       windows_notes: ${{ steps.collect.outputs.windows_notes }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0   # the tags, to find the previous release
           ref: ${{ inputs.sha || github.sha }}
@@ -126,7 +126,7 @@ jobs:
             cat build/release/changes.md
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-notes
           path: apple/build/release
@@ -154,9 +154,9 @@ jobs:
       LC_ALL: en_US.UTF-8
       LANG: en_US.UTF-8
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         if: needs.notes.result == 'success'
         with:
           name: release-notes
@@ -197,7 +197,7 @@ jobs:
             echo "RELEASE_NOTES_FILE=$PWD/build/release/notes.txt" >> "$GITHUB_ENV"
           fi
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         if: inputs.lane == 'attach_build' && inputs.art_run != ''
         with:
           name: store-art
@@ -212,7 +212,7 @@ jobs:
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
 
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: "3.4"
           bundler-cache: true
@@ -229,7 +229,7 @@ jobs:
       # Cloud (bin/xcode-cloud-release.py) and fastlane attaches the uploads
       # (ios_build:, mac_build:). fastlane's check_xcode refuses to build here
       # with anything older.
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: inputs.lane == 'beta' || inputs.lane == 'release'
         with:
           python-version: "3.11"
@@ -307,7 +307,7 @@ jobs:
 
       - name: Upload the downloaded store copy
         if: inputs.lane == 'pull_metadata'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: metadata
           path: |
@@ -470,7 +470,7 @@ jobs:
     permissions:
       contents: write   # tags vX.Y.Z and publishes the GitHub release
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: release-notes
           path: notes
