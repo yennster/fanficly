@@ -1,0 +1,96 @@
+# The Mac app that carries the Fanficly extension in Safari ("Fanficly for
+# Safari" on App Store Connect). The release workflow
+# (.github/workflows/extension-release.yml) runs these lanes from
+# extension/safari with apple/Gemfile, after `npm run build` wrote
+# extension/dist/safari/.
+#
+# Apple's command-line packager makes the Xcode project, match supplies the
+# certificates and profiles (the same private repo as the Fanficly app), and
+# the build goes to TestFlight. No lane submits for review.
+
+require "json"
+require "fileutils"
+
+default_platform(:mac)
+
+SAFARI_DIR = File.dirname(File.expand_path(__dir__))
+EXTENSION_DIR = File.dirname(SAFARI_DIR)
+SOURCE = File.join(EXTENSION_DIR, "dist", "safari")
+BUILD_DIR = File.join(SAFARI_DIR, "build")
+APP_NAME = "Fanficly for Safari"
+APP_ID = "io.github.yennster.fanficly.safari"
+TARGETS = { APP_NAME => APP_ID, "#{APP_NAME} Extension" => "#{APP_ID}.Extension" }.freeze
+# Builds 1 and 2 came from App Store Connect's web packager.
+FIRST_BUILD = 10
+
+platform :mac do
+  desc "One-time (or after a certificate expires): the Mac App Store profiles for the app and its extension"
+  lane :signing_setup do
+    api_key
+    signing(readonly: false)
+  end
+
+  desc "Package, sign and upload a build to TestFlight"
+  lane :beta do
+    api_key
+    UI.user_error!("No #{SOURCE}: run npm run build in extension/") unless File.exist?(File.join(SOURCE, "manifest.json"))
+    version = JSON.parse(File.read(File.join(SOURCE, "manifest.json"))).fetch("version")
+    project_dir = File.join(BUILD_DIR, "project")
+    FileUtils.rm_rf(project_dir)
+    sh("xcrun", "safari-web-extension-packager", SOURCE,
+       "--project-location", project_dir, "--app-name", APP_NAME, "--bundle-identifier", APP_ID,
+       "--swift", "--macos-only", "--copy-resources", "--no-open", "--no-prompt", "--force")
+    project = Dir[File.join(project_dir, "**", "*.xcodeproj")].first || UI.user_error!("The packager made no Xcode project")
+
+    Dir[File.join(project_dir, "**", "Info.plist")].reject { |p| p.include?("Extension") }.each do |plist|
+      plist_set(plist, "LSApplicationCategoryType", "public.app-category.productivity")
+      plist_set(plist, "ITSAppUsesNonExemptEncryption", "false", "bool")
+    end
+
+    profiles = signing(readonly: true)
+    TARGETS.each do |target, id|
+      update_code_signing_settings(path: project, use_automatic_signing: false, targets: [target],
+                                   team_id: ENV.fetch("APPLE_TEAM_ID"), bundle_identifier: id,
+                                   code_sign_identity: "Apple Distribution", profile_name: profiles.fetch(id))
+    end
+
+    latest = latest_testflight_build_number(app_identifier: APP_ID, platform: "osx", initial_build_number: 0).to_i
+    build = [latest + 1, FIRST_BUILD].max
+    UI.message("Building #{APP_NAME} #{version} (#{build})")
+    build_mac_app(project: project, scheme: APP_NAME, configuration: "Release", clean: true,
+                  output_directory: BUILD_DIR, output_name: "Fanficly-for-Safari",
+                  export_method: "app-store", installer_cert_name: installer_identity,
+                  export_options: { signingStyle: "manual", provisioningProfiles: profiles },
+                  xcargs: "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build} " \
+                          "INFOPLIST_KEY_LSApplicationCategoryType=public.app-category.productivity " \
+                          "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption=NO")
+    upload_to_testflight(pkg: lane_context[SharedValues::PKG_OUTPUT_PATH], app_platform: "osx",
+                         app_identifier: APP_ID, skip_waiting_for_build_processing: true)
+  end
+
+  private_lane :api_key do
+    app_store_connect_api_key(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+                              key_content: ENV.fetch("ASC_KEY_P8"))
+  end
+
+  private_lane :signing do |options|
+    setup_ci if ENV["CI"]
+    match(type: "appstore", platform: "macos", app_identifier: TARGETS.values,
+          readonly: options.fetch(:readonly), team_id: ENV.fetch("APPLE_TEAM_ID"),
+          git_url: ENV["MATCH_GIT_URL"] || "git@github.com:yennster/fanficly-certificates.git",
+          storage_mode: "git", additional_cert_types: ["mac_installer_distribution"])
+    lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING].dup
+  end
+
+  def plist_set(plist, key, value, type = "string")
+    sh("/usr/libexec/PlistBuddy", "-c", "Set :#{key} #{value}", plist, log: false)
+  rescue StandardError
+    sh("/usr/libexec/PlistBuddy", "-c", "Add :#{key} #{type} #{value}", plist, log: false)
+  end
+
+  def installer_identity
+    out = sh("security", "find-identity", "-v", log: false)
+    out[/"(3rd Party Mac Developer Installer[^"]*|Mac Installer Distribution[^"]*)"/, 1] ||
+      UI.user_error!("No Mac installer certificate in the keychain (run signing_setup)")
+  end
+end

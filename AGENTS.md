@@ -35,7 +35,8 @@ SUPPORT.md    where to get help (GitHub Discussions); GitHub shows it, the websi
               (windows/**), release.yml / store-assets.yml / xcode-cloud.yml (Apple releases
               and Xcode Cloud upkeep, run by hand; apple/docs/RELEASING.md),
               xcode-cloud-duo.yml (iPhone Duo tests in Xcode Cloud, by hand),
-              xcode-cloud-setup.yml (the Xcode Cloud CI and release workflows), the PR template
+              xcode-cloud-setup.yml (the Xcode Cloud CI and release workflows), extension.yml and
+              extension-release.yml (the extension's checks, and its store uploads, run by hand), the PR template
 ```
 
 ## Rules for both apps
