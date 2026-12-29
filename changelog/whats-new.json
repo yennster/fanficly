@@ -7,7 +7,7 @@
         { "icon": "person.wave.2", "title": "Voice Control", "detail": "Use the whole app by voice: every button has a name to say, and the Reader menu turns pages on Mac and iPad.", "platforms": ["apple"] },
         { "icon": "paintpalette", "title": "Your colors", "detail": "Pick the app's color, red included, with a matching icon, or a cute or incognito icon. Purple is free; the rest come with Fanficly Cloud+, Fanficly Cloud's optional paid plan." },
         { "icon": "chart.bar.xaxis", "title": "Stats, if you want them", "detail": "Turn reading stats and the streak off in Settings. What's already recorded is kept for if you turn them back on." },
-        { "icon": "icloud", "title": "Fanficly Cloud in your Library", "detail": "The Library shows whether it syncs with Fanficly Cloud and opens it to sign in. Add EPUBs with its + button.", "platforms": ["apple"] },
+        { "icon": "icloud", "title": "Fanficly Cloud in your Library", "detail": "The Library shows whether it syncs with Fanficly Cloud and opens it to sign in. Add EPUBs with its + button." },
         { "icon": "rectangle.split.3x1", "title": "More than one window", "detail": "Open Fanficly in two windows or more on iPad, Mac and the unfolded iPhone Duo, each on its own story.", "platforms": ["apple"] }
       ]
     },
