@@ -9,7 +9,7 @@ using Windows.Storage.Pickers;
 namespace Fanficly.App.Views.Library;
 
 /// <summary>Imports EPUB files into the Library (Swift: <c>EPUBImportCenter</c>):
-/// from the Library's Import EPUB and Import Folder buttons, files or folders
+/// from the Library's + Add EPUBs menu (Add EPUB Files, Add Folder of EPUBs), files or folders
 /// dropped on the window, or a file opened with Fanficly from File Explorer.
 /// A folder brings in every EPUB under it (#418, <see cref="EpubFolderImport"/>),
 /// with progress and Cancel in <see cref="EpubImportBanner"/>. Parsing
@@ -33,7 +33,7 @@ internal static class EpubImporter
     /// <summary>Stops a folder import after the file it's on. What it saved stays.</summary>
     public static void CancelFolderImport() => _folderCancel?.Cancel();
 
-    /// <summary>The Library's Import Folder button: picks a folder and imports
+    /// <summary>The Library's Add Folder of EPUBs: picks a folder and imports
     /// every EPUB in it and its subfolders.</summary>
     public static async Task PickFolderAndImportAsync()
     {

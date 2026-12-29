@@ -95,7 +95,7 @@ public static partial class AppHost
             if (!IsLinkDrag(e.DataView) && e.DataView.Contains(StandardDataFormats.StorageItems))
             {
                 e.AcceptedOperation = DataPackageOperation.Copy;
-                e.DragUIOverride.Caption = "Import EPUBs into the Library";
+                e.DragUIOverride.Caption = "Add EPUBs to the Library";
                 return;
             }
             if (e.DataView.Contains(StandardDataFormats.WebLink) || e.DataView.Contains(StandardDataFormats.Uri)
