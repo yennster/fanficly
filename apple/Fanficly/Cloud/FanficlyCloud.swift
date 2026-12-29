@@ -181,7 +181,19 @@ struct CloudHTTP: Sendable {
         ], keeping: refresh)
     }
 
-    private func token(_ form: [String: String], keeping refresh: String?) async throws -> CloudTokens {
+    /// Ends the connection on Fanficly Cloud (RFC 7009), so a copy of the
+    /// refresh token stops working. Best effort: sign-out never waits on it.
+    func revoke(_ tokens: CloudTokens) async {
+        var req = Self.tokenRequest([
+            "token": tokens.refreshToken ?? tokens.accessToken,
+            "token_type_hint": tokens.refreshToken == nil ? "access_token" : "refresh_token",
+            "client_id": FanficlyCloud.clientID,
+        ])
+        req.timeoutInterval = 10
+        _ = try? await send(req)
+    }
+
+    private static func tokenRequest(_ form: [String: String]) -> URLRequest {
         var req = URLRequest(url: FanficlyCloud.origin.appending(path: "oauth/token"))
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
@@ -192,7 +204,11 @@ struct CloudHTTP: Sendable {
             .map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }
             .joined(separator: "&")
             .data(using: .utf8)
-        let (data, response) = try await send(req)
+        return req
+    }
+
+    private func token(_ form: [String: String], keeping refresh: String?) async throws -> CloudTokens {
+        let (data, response) = try await send(Self.tokenRequest(form))
         if response.statusCode == 400 || response.statusCode == 401 {
             let error = try? Self.decoder.decode(ErrorResponse.self, from: data)
             if error?.error == "invalid_grant" || form["grant_type"] == "refresh_token" { throw CloudError.signedOut }
