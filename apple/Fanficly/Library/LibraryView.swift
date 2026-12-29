@@ -379,7 +379,7 @@ struct LibraryView: View {
                     .padding(.horizontal, 12)
                     .padding(.top, 8)
                     .padding(.bottom, 6)
-                    .background(Color(.systemBackground))
+                    .background(Color(.systemBackground), ignoresSafeAreaEdges: [])
                 }
             }
         }
