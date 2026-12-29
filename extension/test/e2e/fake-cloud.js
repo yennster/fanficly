@@ -12,7 +12,7 @@ export function fakeCloud({ plan = 'paid', saved = [], works = [], folders = ['C
   const stub = (id, more = {}) => ({ key: String(id), ao3Url: `https://archiveofourown.org/works/${id}`, title: `AO3 work ${id}`, author: '', words: null, status: 'unread', progressPercent: null, lastReadAt: null, savedAt: new Date().toISOString(), wantToRead: true, folders: [], starred: false, note: '', ...more });
   const library = new Map([...saved.map((id) => [id, stub(id)]), ...works.map((w) => [Number(w.key), stub(w.key, w)])]);
   const list = (pick) => [...library.values()].filter(pick);
-  const state = { plan, saves: [], authorizations: [] };
+  const state = { plan, saves: [], authorizations: [], revoked: [] };
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
@@ -40,6 +40,11 @@ export function fakeCloud({ plan = 'paid', saved = [], works = [], folders = ['C
     }
     if (url.pathname === '/oauth/token') {
       const f = Object.fromEntries(new URLSearchParams(body));
+      if (!f.grant_type && f.token) {
+        state.revoked.push(f);
+        res.writeHead(200);
+        return res.end();
+      }
       if (f.grant_type === 'authorization_code') {
         const asked = codes.get(f.code);
         codes.delete(f.code);
