@@ -228,7 +228,7 @@ jobs:
           ls /Library/Fonts | grep -E "NewYorkExtraLarge|SF-Pro-(Display|Text)" | head
           bundle exec fastlane frameit download_frames
 
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.capture.result == 'success'
         with:
           name: captures
@@ -340,7 +340,7 @@ jobs:
           python -m venv bin/.venv
           bin/.venv/bin/pip install --require-hashes -r bin/requirements.txt
 
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: store-art
           path: apple
