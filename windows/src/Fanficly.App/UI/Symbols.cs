@@ -83,6 +83,7 @@ public static class Symbols
         ["speedometer"] = "",
         ["moon.zzz"] = "\uE708",           // QuietHours (sleep timer)
         ["square.grid.2x2"] = "\uF0E2",    // GridView
+        ["puzzlepiece.extension"] = "\uEA86", // Puzzle
         ["rosette"] = "\uEC1B",            // Badge
         ["music.note"] = "",
 

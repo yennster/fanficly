@@ -102,6 +102,7 @@ $2.99 a month or $24.99 a year
 
 - Everything in Free
 - Unlimited assistant edits
+- The Fanficly extension for Safari, Chrome and Opera: save the AO3 work you're reading, or every new work from your lists
 - Deeper stats: when you read, your pace, ships, tropes and characters
 - A yearly reading recap, and a reading card to share for any month or year
 - Your whole reading history
@@ -123,7 +124,7 @@ Fanficly is an ad-free app for reading fanfiction from Archive of Our Own (AO3).
 
 ### Is Fanficly free?
 
-Fanficly is free to download and read on the App Store and the Microsoft Store, and it has no ads. Every reading feature stays free. Fanficly Cloud+, an optional paid subscription (the paid plan of Fanficly Cloud), makes your AI assistant's library edits unlimited, adds deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats.
+Fanficly is free to download and read on the App Store and the Microsoft Store, and it has no ads. Every reading feature stays free. Fanficly Cloud+, an optional paid subscription (the paid plan of Fanficly Cloud), makes your AI assistant's library edits unlimited, adds the Fanficly extension for Safari, Chrome and Opera to save AO3 works from a desktop browser, deeper reading stats and a yearly recap on the web, and includes every app color with a matching icon and a Cloud+ badge for shared stats.
 
 ### Which devices does Fanficly run on?
 

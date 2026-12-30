@@ -1,0 +1,52 @@
+name: Browser extension
+
+# The Fanficly extension for Safari, Chrome and Opera (extension/): the AO3 page
+# reader's tests, the popup end to end in Chromium against a stand-in Fanficly
+# Cloud (AO3 pages come from fixtures), and the zip every store takes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'extension/**'
+      - '.github/workflows/extension.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'extension/**'
+      - '.github/workflows/extension.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: End to end, with screenshots
+        run: |
+          mkdir -p screenshots/light screenshots/dark
+          SCREENSHOTS=screenshots/light npm run e2e
+          SCREENSHOTS=screenshots/dark SCREENSHOTS_DARK=1 npm run e2e
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: extension-screenshots
+          path: extension/screenshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fanficly-extension
+          path: extension/dist/*.zip

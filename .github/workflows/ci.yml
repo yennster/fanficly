@@ -40,9 +40,9 @@ jobs:
     name: Release and Xcode Cloud tooling
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: "3.4"
 
@@ -71,7 +71,7 @@ jobs:
       app: ${{ steps.diff.outputs.app }}
       layout: ${{ steps.diff.outputs.layout }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -113,7 +113,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Also switches off Spotlight, whose indexing of the checkout and the
       # build competes for the runner's few cores (and, in the UI jobs, with
@@ -138,7 +138,7 @@ jobs:
 
       - name: Upload the result bundle on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: xcresult-unit-iphone
           path: apple/build/*.xcresult
@@ -154,7 +154,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Xcode 27 or later
         run: *xcode
@@ -186,7 +186,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Xcode 27 or later
         run: *xcode
@@ -205,7 +205,7 @@ jobs:
 
       - name: Upload the result bundle on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: xcresult-unit-mac
           path: apple/build/*.xcresult
@@ -213,8 +213,8 @@ jobs:
 
   ui:
     # ReaderLayoutTests, NonReaderAccessibilityTests and
-    # WhatsNewScreenshotTests, CloudPlusUnlockTests, GetHelpScreenshotTests and
-    # MultipleWindowsScreenshotTests (iPad only)
+    # WhatsNewScreenshotTests, CloudPlusUnlockTests, LibraryCloudStatusTests,
+    # GetHelpScreenshotTests and MultipleWindowsScreenshotTests (iPad only)
     # (scheme FanficlyCIUITests) on the iPhone and the iPad, whose layouts differ.
     # One simulator per runner: with both booted on one xcode-27 runner, UI
     # queries timed out ("Timed out while evaluating UI query").
@@ -228,7 +228,7 @@ jobs:
       matrix:
         device: [iPhone, iPad]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Xcode 27 or later
         run: *xcode
@@ -275,7 +275,7 @@ jobs:
       # What the layout tests saw, step by step.
       - name: Upload the reader screenshots
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: reader-layout-screenshots-${{ matrix.device }}
           path: apple/build/reader-layout-screenshots
@@ -283,7 +283,7 @@ jobs:
 
       - name: Upload the result bundle on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: xcresult-ui-${{ matrix.device }}
           path: apple/build/*.xcresult
@@ -299,7 +299,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Xcode 27 or later
         run: *xcode
@@ -327,7 +327,7 @@ jobs:
 
       - name: Upload the Duo screenshots
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: duo-tests
           path: apple/build/reader-layout-screenshots
@@ -335,7 +335,7 @@ jobs:
 
       - name: Upload the result bundle on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: xcresult-duo
           path: apple/build/*.xcresult

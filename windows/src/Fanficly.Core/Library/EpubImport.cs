@@ -27,16 +27,28 @@ public static partial class EpubImport
     public static bool IsLocalWork(int id) => id < 0;
 
     /// <summary>Parses an EPUB's bytes into a work and its chapters.</summary>
-    public static AO3WorkPayload Parse(byte[] data)
+    public static AO3WorkPayload Parse(byte[] data) => Parse(data, MaxBookBytes);
+
+    internal static AO3WorkPayload Parse(byte[] data, long maxBookBytes)
     {
         ZipArchive zip;
         try { zip = new ZipArchive(new MemoryStream(data), ZipArchiveMode.Read); }
         catch (InvalidDataException) { throw new EpubImportException("This file isn't an EPUB e-book."); }
-        using (zip) return Parse(zip);
+        using (zip) return Parse(zip, new Budget { Remaining = maxBookBytes });
     }
 
-    private static AO3WorkPayload Parse(ZipArchive zip)
+    /// <summary>The most one entry may unpack to; a chapter is kilobytes.</summary>
+    public const long MaxEntryBytes = 32L * 1024 * 1024;
+
+    /// <summary>The most one book may unpack to across every read, so a spine
+    /// that lists one large entry many times can't exhaust memory.</summary>
+    public const long MaxBookBytes = 64L * 1024 * 1024;
+
+    private sealed class Budget { public long Remaining = MaxBookBytes; }
+
+    private static AO3WorkPayload Parse(ZipArchive zip, Budget budget)
     {
+        string? ReadText(ZipArchive z, string path) => EpubImport.ReadText(z, path, budget);
         var containerXml = ReadText(zip, "META-INF/container.xml")
             ?? throw new EpubImportException("This file isn't an EPUB e-book.");
         var container = ParseXml(containerXml);
@@ -60,7 +72,8 @@ public static partial class EpubImport
         foreach (var itemref in Elements(opf, "itemref"))
         {
             if ((string?)itemref.Attribute("idref") is not { } idref || !manifest.TryGetValue(idref, out var item)) continue;
-            if (item.Type.Contains("html") || item.Path.EndsWith("html", StringComparison.OrdinalIgnoreCase)) spinePaths.Add(item.Path);
+            // Each file once, in reading order: a spine that lists one file again and again would only repeat it.
+            if ((item.Type.Contains("html") || item.Path.EndsWith("html", StringComparison.OrdinalIgnoreCase)) && !spinePaths.Contains(item.Path)) spinePaths.Add(item.Path);
         }
         if (spinePaths.Count == 0) throw Damaged("no reading order");
 
@@ -558,16 +571,29 @@ public static partial class EpubImport
 
     /// <summary>An entry's text, or null when the book has no such file. Paths
     /// match exactly, then ignoring case (some tools change the case of hrefs).</summary>
-    private static string? ReadText(ZipArchive zip, string path)
+    private static string? ReadText(ZipArchive zip, string path, Budget budget)
     {
         var entry = zip.GetEntry(path)
             ?? zip.Entries.FirstOrDefault(e => string.Equals(e.FullName, path, StringComparison.OrdinalIgnoreCase));
         if (entry is null) return null;
-        // A chapter is kilobytes; refuse anything absurd rather than read it.
-        if (entry.Length > 256L * 1024 * 1024) throw Damaged("file too large");
+        // Refuse anything absurd rather than read it. The declared size can lie,
+        // so the read itself also stops at the limit.
+        var limit = Math.Min(MaxEntryBytes, budget.Remaining);
+        if (entry.Length > limit) throw Damaged("file too large");
         try
         {
-            using var reader = new StreamReader(entry.Open(), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            using var stream = entry.Open();
+            using var bytes = new MemoryStream();
+            var buffer = new byte[81920];
+            int n;
+            while ((n = stream.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                if (bytes.Length + n > limit) throw Damaged("file too large");
+                bytes.Write(buffer, 0, n);
+            }
+            budget.Remaining -= bytes.Length;
+            bytes.Position = 0;
+            using var reader = new StreamReader(bytes, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
             return reader.ReadToEnd();
         }
         catch (InvalidDataException) { throw Damaged("couldn't decompress"); }

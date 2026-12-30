@@ -1,0 +1,147 @@
+name: Extension release
+
+# Sends a new version of the Fanficly extension (extension/) to the stores. It
+# runs only when the maintainer starts it, and each store job waits for
+# approval in its protected environment. Raise "version" in
+# extension/manifest.json first: both stores refuse a version they have seen.
+#
+#   chrome   uploads the zip through the Chrome Web Store API. With `submit`, it
+#            also submits it for review; without, it waits as a draft.
+#   safari   packages the extension as the "Fanficly for Safari" Mac app and
+#            uploads it to TestFlight. Submitting stays a click in App Store Connect.
+#   safari_signing_setup   one time: the app's Mac App Store profiles in the match repo.
+#
+# No stored Google key: the chrome job swaps GitHub's OIDC token for a
+# ten-minute token of a service account (Workload Identity Federation). See
+# extension/README.md "Releasing".
+
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: Where to send it
+        type: choice
+        default: all
+        options: [all, chrome, safari, safari_signing_setup]
+      submit:
+        description: "Chrome: submit for review (goes live once approved)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: extension-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and package
+    if: github.repository == 'yennster/fanficly' && github.actor == 'yennster' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - id: version
+        run: echo "version=$(node -p "require('./manifest.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: extension-dist
+          path: extension/dist
+          include-hidden-files: false
+
+  chrome:
+    name: Chrome Web Store ${{ needs.build.outputs.version }}
+    needs: build
+    if: inputs.store == 'all' || inputs.store == 'chrome'
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: extension-dist
+          path: extension/dist
+      - name: Upload${{ inputs.submit && ' and submit' || '' }}
+        env:
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID || 'a76ec43d-5bd8-45cc-9447-30622cc8d31e' }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID || 'donmeicjcopigdbiboloanmclnmhlkpl' }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || 'projects/249866093260/locations/global/workloadIdentityPools/github/providers/fanficly' }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT || 'chrome-web-store@fanficly-releases-515574.iam.gserviceaccount.com' }}
+          PUBLISH: ${{ inputs.submit }}
+        run: sh extension/scripts/chrome-web-store.sh
+
+  safari:
+    name: Safari ${{ needs.build.outputs.version }} to TestFlight
+    needs: build
+    if: inputs.store == 'all' || startsWith(inputs.store, 'safari')
+    runs-on: xcode-27
+    timeout-minutes: 90
+    environment: app-store
+    env:
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+      LC_ALL: en_US.UTF-8
+      LANG: en_US.UTF-8
+      BUNDLE_GEMFILE: ${{ github.workspace }}/apple/Gemfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: extension-dist
+          path: extension/dist
+
+      - name: Select newest installed Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Using $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: apple
+
+      - name: Give match its deploy key
+        env:
+          MATCH_DEPLOY_KEY: ${{ secrets.MATCH_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$MATCH_DEPLOY_KEY" > ~/.ssh/match_deploy_key
+          chmod 600 ~/.ssh/match_deploy_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          echo "GIT_SSH_COMMAND=ssh -i ~/.ssh/match_deploy_key -o IdentitiesOnly=yes" >> "$GITHUB_ENV"
+
+      - name: fastlane ${{ inputs.store == 'safari_signing_setup' && 'signing_setup' || 'beta' }}
+        working-directory: extension/safari
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          MATCH_GIT_URL: ${{ vars.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          LANE: ${{ inputs.store == 'safari_signing_setup' && 'signing_setup' || 'beta' }}
+        run: bundle exec fastlane mac "$LANE"
+
+      - name: Remove keys
+        if: always()
+        run: rm -f ~/.ssh/match_deploy_key

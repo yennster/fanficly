@@ -52,6 +52,8 @@ struct RootView: View {
     @AppStorage(ReadingStatsSetting.storageKey) private var readingStatsEnabled = true
     
     @State private var importingWorkId: Int? = nil
+    /// A work link opened from another app or a web page, waiting for the reader's yes.
+    @State private var confirmingLinkWorkId: Int? = nil
     @State private var showNotAWorkLink = false
     @State private var compactSelection: SidebarItem?
     @State private var detailPath = NavigationPath()
@@ -418,6 +420,14 @@ struct RootView: View {
             // Like every other way in, nothing opens behind the 17+ cover.
             .onPasteWorkLink { workId in runAfterAgeGate { importingWorkId = workId } }
             .modifier(OpenAO3LinkModifier { workId in runAfterAgeGate { importingWorkId = workId } })
+            .alert("Add this work to your Library?",
+                   isPresented: Binding(get: { confirmingLinkWorkId != nil }, set: { if !$0 { confirmingLinkWorkId = nil } }),
+                   presenting: confirmingLinkWorkId) { workId in
+                Button("Add") { importingWorkId = workId }
+                Button("Cancel", role: .cancel) {}
+            } message: { workId in
+                Text("archiveofourown.org/works/\(String(workId))")
+            }
             // A shared or dropped link Fanficly can't open (a series, an
             // author, a tag, another site) says so instead of doing nothing.
             .alert("Fanficly can open AO3 work links", isPresented: $showNotAWorkLink) {
@@ -548,7 +558,10 @@ struct RootView: View {
         }
 
         if let workId = ImportLink.workId(from: url) {
-            importingWorkId = workId
+            // Any web page or app can open these links, the share extension's
+            // included, so the reader says yes first. In-app paste, drop and
+            // File → Open AO3 Link import at once.
+            confirmingLinkWorkId = workId
             return
         }
 

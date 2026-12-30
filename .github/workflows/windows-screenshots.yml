@@ -39,8 +39,8 @@ jobs:
       FANFICLY_EXE: ${{ github.workspace }}\artifacts\app-x64\Fanficly.exe
       FANFICLY_SCREENSHOTS: ${{ github.workspace }}\artifacts\ui-screenshots
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with: { global-json-file: windows/global.json }
       - name: Build the app (unpackaged, x64)
         run: >
@@ -65,7 +65,7 @@ jobs:
       - name: Copy into the repository
         shell: pwsh
         run: ./scripts/Copy-Screenshots.ps1 -From ../artifacts/ui-screenshots -Repo ..
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with: { python-version: '3.12' }
       - name: Build the Store art
         timeout-minutes: 20
@@ -104,6 +104,6 @@ jobs:
           }
           Write-Host "::error::Couldn't push to ${{ github.ref_name }}"
           exit 1
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with: { name: ui-screenshots, path: artifacts/ui-screenshots, if-no-files-found: ignore }

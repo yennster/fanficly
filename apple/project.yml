@@ -339,7 +339,7 @@ schemes:
     test:
       targets:
         - name: FanficlyUITests
-          selectedTests: [ReaderLayoutTests, NonReaderAccessibilityTests, WhatsNewScreenshotTests, MultipleWindowsScreenshotTests, CloudPlusUnlockTests, GetHelpScreenshotTests]
+          selectedTests: [ReaderLayoutTests, NonReaderAccessibilityTests, WhatsNewScreenshotTests, MultipleWindowsScreenshotTests, CloudPlusUnlockTests, LibraryCloudStatusTests, GetHelpScreenshotTests]
   # ScreenshotTests alone: the store art, in Xcode Cloud
   # (bin/xcode-cloud-store-art.py).
   FanficlyScreenshots:

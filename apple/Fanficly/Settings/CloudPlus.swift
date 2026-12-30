@@ -1,3 +1,4 @@
+import KeychainAccess
 import Observation
 import StoreKit
 import SwiftUI
@@ -26,7 +27,9 @@ enum CloudPlus {
     /// The last known answer, in `UserDefaults` (this device only), so launch
     /// paints the picked color at once. StoreKit's answer replaces it.
     static let cacheKey = "app.cloudPlus"
-    /// The last Cloud+ pass from Fanficly Cloud, checked again at each launch.
+    /// The last Cloud+ pass from Fanficly Cloud, checked again at each launch:
+    /// its Keychain key (`KeychainCloudPassStore`). Older builds kept it in
+    /// `UserDefaults` under the same key; launch moves it.
     static let passKey = "cloud.pass"
     /// Whether a subscriber's shared Stats card shows the badge (default on).
     static let badgeKey = "stats.cloudPlusBadge"
@@ -232,11 +235,23 @@ final class CloudPlusStore {
     /// check doesn't go by a pass saved on an earlier run.
     @ObservationIgnored private var passFromSync = false
 
-    init(defaults: UserDefaults = .standard, arguments: [String] = ProcessInfo.processInfo.arguments) {
+    private let passStore: CloudPassStore
+
+    /// `signedIn`: whether this device is signed in to Fanficly Cloud. A pass
+    /// only counts with a sign-in: one copied onto a device that isn't signed
+    /// in unlocks nothing.
+    init(defaults: UserDefaults = .standard, arguments: [String] = ProcessInfo.processInfo.arguments,
+         passStore: CloudPassStore = KeychainCloudPassStore(), signedIn: Bool? = nil) {
         self.defaults = defaults
+        self.passStore = passStore
         demoUnlocked = CloudPlus.demoUnlocked(arguments: arguments)
         storeUnlocked = defaults.bool(forKey: CloudPlus.cacheKey)
-        pass = demoUnlocked == nil ? defaults.string(forKey: CloudPlus.passKey).flatMap { CloudPass.verify($0) } : nil
+        if let old = defaults.string(forKey: CloudPlus.passKey) {
+            if passStore.load() == nil { passStore.save(old) }
+            defaults.removeObject(forKey: CloudPlus.passKey)
+        }
+        let signedIn = signedIn ?? (KeychainCloudTokenStore().load() != nil)
+        pass = demoUnlocked == nil && signedIn ? passStore.load().flatMap { CloudPass.verify($0) } : nil
     }
 
     /// Takes the pass from a Fanficly Cloud sync (nil: signed out, or the
@@ -244,7 +259,7 @@ final class CloudPlusStore {
     func applyPass(_ token: String?) {
         let verified = token.flatMap { CloudPass.verify($0) }
         if pass != verified { pass = verified }
-        defaults.set(verified == nil ? nil : token, forKey: CloudPlus.passKey)
+        passStore.save(verified == nil ? nil : token)
         if token == nil {
             passFromSync = false
             linksTried.removeAll()
@@ -417,5 +432,25 @@ final class CloudPlusStore {
         if value { unlockCount += 1 }
         if storeUnlocked != value { storeUnlocked = value }
         defaults.set(value, forKey: CloudPlus.cacheKey)
+    }
+}
+
+/// Where the Cloud+ pass is kept between launches: the Keychain, beside the
+/// Fanficly Cloud sign-in it belongs to.
+protocol CloudPassStore: Sendable {
+    func load() -> String?
+    func save(_ token: String?)
+}
+
+struct KeychainCloudPassStore: CloudPassStore {
+    private var keychain: Keychain {
+        _ = CredentialStore.shared
+        return Keychain(service: "io.github.yennster.fanficly")
+    }
+
+    func load() -> String? { try? keychain.getString(CloudPlus.passKey) }
+
+    func save(_ token: String?) {
+        if let token { try? keychain.set(token, key: CloudPlus.passKey) } else { try? keychain.remove(CloudPlus.passKey) }
     }
 }

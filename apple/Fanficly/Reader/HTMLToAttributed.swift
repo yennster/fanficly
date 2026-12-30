@@ -110,8 +110,16 @@ enum HTMLToAttributed {
         guard let url = URL(string: absolute),
               url.scheme?.lowercased() == "https",
               let host = url.host, !host.isEmpty,
-              host.lowercased() != "archiveofourown.org" else { return nil }
+              !isAO3Host(host) else { return nil }
         return url
+    }
+
+    /// Any of AO3's hosts (`ImportLink.ao3Hosts`) or their subdomains: an image
+    /// load would skip the AO3 client's throttle and could carry the session cookie.
+    static func isAO3Host(_ host: String) -> Bool {
+        var h = host
+        while h.hasSuffix(".") { h.removeLast() }
+        return ImportLink.isAO3Host(h)
     }
 
     /// One speech string per *rendered* paragraph — same count and order as

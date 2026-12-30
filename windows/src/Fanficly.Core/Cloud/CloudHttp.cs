@@ -12,6 +12,9 @@ public interface ICloudService
     /// when the server no longer honours it.</summary>
     Task<CloudTokens> RefreshedAsync(CloudTokens tokens, CancellationToken ct);
     Task<CloudSyncResponse> SyncAsync(CloudSyncRequest body, string token, CancellationToken ct);
+    /// <summary>Ends the connection on Fanficly Cloud (RFC 7009), so a copy of the
+    /// refresh token stops working. Best effort: never throws, never retried.</summary>
+    Task RevokeAsync(CloudTokens tokens);
 }
 
 /// <summary>
@@ -68,6 +71,27 @@ public sealed class CloudHttp : ICloudService, IDisposable
         if (status == 401) throw new CloudException(CloudErrorKind.SignedOut, null);
         if (status is < 200 or >= 300) throw Failure(status, data);
         return CloudJson.Response(data);
+    }
+
+    public async Task RevokeAsync(CloudTokens tokens)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{FanficlyCloud.Origin}/oauth/token")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["token"] = tokens.RefreshToken ?? tokens.AccessToken,
+                ["token_type_hint"] = tokens.RefreshToken is null ? "access_token" : "refresh_token",
+                ["client_id"] = FanficlyCloud.ClientId,
+            }),
+        };
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        try
+        {
+            await SendAsync(request, timeout.Token).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is CloudException or OperationCanceledException)
+        {
+        }
     }
 
     private async Task<CloudTokens> TokenAsync(Dictionary<string, string> form, string? keeping, CancellationToken ct)

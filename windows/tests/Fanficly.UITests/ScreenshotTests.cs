@@ -196,6 +196,37 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
         s.Snap(folder, "whats-new-2-history");
     }
 
+    /// <summary>The Library's Fanficly Cloud line and + menu for review, into
+    /// <c>library-cloud/&lt;size&gt;</c>: the line and the line opening Settings →
+    /// Fanficly Cloud. The + menu's two items are checked, not pictured (a flyout
+    /// is a popup the window capture leaves out).</summary>
+    [Theory]
+    [InlineData("desktop")]
+    [InlineData("compact")]
+    public void CaptureLibraryCloudStatus(string size)
+    {
+        var folder = Path.Combine(OutputRoot, "library-cloud", size);
+        using var s = AppSession.Launch(FormFactor.Named(size), "-demoCloudStatus");
+        Assert.True(s.OpenTab("library"));
+        var status = s.ById("library.cloudStatus");
+        Assert.NotNull(status);
+        Assert.Contains("Fanficly Cloud", status!.Name ?? "");
+        s.Settle(800);
+        s.Snap(folder, "library-cloud-1-status");
+        if (s.ById("library.addEPUBs") is { } add)
+        {
+            s.Activate(add);
+            Assert.NotNull(s.ById("library.addEPUBFiles", 4));
+            Assert.NotNull(s.ById("library.addEPUBFolder", 2));
+            s.Keys(VirtualKeyShort.ESCAPE);
+            s.Settle(400);
+        }
+        s.Activate(status);
+        Assert.True(s.WaitForHeader("Fanficly Cloud"), $"Fanficly Cloud's header reads \"{s.HeaderTitle}\".");
+        s.Settle(1000);
+        s.Snap(folder, "library-cloud-2-settings");
+    }
+
     /// <summary>Settings → Get Help for review, into <c>get-help/&lt;size&gt;</c> (not a
     /// folder the docs or Store art read): the Settings row and the screen.</summary>
     [Theory]
@@ -295,7 +326,7 @@ public sealed class ScreenshotTests(ITestOutputHelper output)
             OpenColorThemes(s);
             Assert.True(s.Tap(4, "settings.cloudPlus.get"), "No Get Fanficly Cloud+ row.");
             Assert.True(s.ById("cloudPlus.unlock", 8) is not null, "Get Fanficly Cloud+ didn't open the unlock dialog.");
-            foreach (var feature in new[] { "colors", "icons", "badge", "edits", "shelves", "stats" })
+            foreach (var feature in new[] { "colors", "icons", "badge", "edits", "extension", "shelves", "stats" })
                 Assert.True(s.ById($"cloudPlus.feature.{feature}", 2) is not null, $"The unlock dialog left out {feature}.");
             s.Settle(1000);
             s.Snap(folder, "8-unlock");

@@ -8,6 +8,7 @@ import SwiftData
 protocol CloudService: Sendable {
     func tokens(code: String, request: CloudSignInRequest) async throws -> CloudTokens
     func refreshed(_ tokens: CloudTokens) async throws -> CloudTokens
+    func revoke(_ tokens: CloudTokens) async
     func sync(_ body: CloudSyncRequest, token: String) async throws -> CloudSyncResponse
     func linkPurchase(originalTransactionID: String, signedTransaction: String, token: String) async throws
 }
@@ -203,6 +204,8 @@ final class CloudSync {
     @ObservationIgnored private var runAgain = false
     /// Which loop `running` is, so a loop a sign-out cancelled leaves the next one alone.
     @ObservationIgnored private var runningID = 0
+    /// Ending the last connection on Fanficly Cloud after a sign-out.
+    @ObservationIgnored private(set) var revoking: Task<Void, Never>?
     /// True while the sync writes the server's changes into the library, so
     /// the backup those changes queue doesn't start another sync.
     @ObservationIgnored private var isApplying = false
@@ -296,6 +299,10 @@ final class CloudSync {
         periodic?.cancel()
         periodic = nil
         running?.cancel()
+        if let tokens {
+            let service = service
+            revoking = Task.detached { await service.revoke(tokens) }
+        }
         forgetAccount()
         lastError = nil
     }

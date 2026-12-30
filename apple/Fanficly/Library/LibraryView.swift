@@ -107,14 +107,21 @@ struct LibraryView: View {
                 ContentUnavailableView {
                     Label("Nothing saved yet", systemImage: "books.vertical")
                 } description: {
-                    Text("Tap the bookmark to follow a story, or Download to read it without a connection. No AO3 account needed. Already have EPUB files, like AO3 downloads? Import them to read here.")
+                    Text("Tap the bookmark to follow a story, or Download to read it without a connection. No AO3 account needed. Already have EPUB files, like AO3 downloads? Add them to read here.")
                 } actions: {
-                    Button("Import EPUB…") { epubPick = .files }
+                    Button("Add EPUB Files…") { epubPick = .files }
                         .disabled(epubImport.isImporting)
-                    Button("Import Folder…") { epubPick = .folder }
+                    Button("Add Folder of EPUBs…") { epubPick = .folder }
                         .disabled(epubImport.isImporting)
-                        .help("Import every EPUB in a folder, subfolders included")
+                        .help("Add every EPUB in a folder, subfolders included")
                         .accessibilityHint("Adds every EPUB file in a folder and its subfolders to the Library.")
+                }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if LibraryCloudStatus.isShown {
+                        LibraryCloudStatus()
+                            .padding(.horizontal, 12)
+                            .padding(.top, 8)
+                    }
                 }
             } else {
                 // Read here so a row's Downloaded badge updates when its
@@ -364,12 +371,15 @@ struct LibraryView: View {
                 // no search box on screen. Pinned over the list, so it never
                 // scrolls away and ⌘F always finds it.
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    LibrarySearchField(text: $searchText, focused: $searchFocused,
-                                       prompt: "Search titles, authors, tags, or notes")
-                        .padding(.horizontal, 12)
-                        .padding(.top, 8)
-                        .padding(.bottom, 6)
-                        .background(Color(.systemBackground))
+                    VStack(alignment: .leading, spacing: 8) {
+                        if LibraryCloudStatus.isShown { LibraryCloudStatus() }
+                        LibrarySearchField(text: $searchText, focused: $searchFocused,
+                                           prompt: "Search titles, authors, tags, or notes")
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+                    .background(Color(.systemBackground), ignoresSafeAreaEdges: [])
                 }
             }
         }
@@ -381,32 +391,36 @@ struct LibraryView: View {
                     Button {
                         epubPick = .files
                     } label: {
-                        Label("EPUB Files…", systemImage: "doc")
+                        Label("Add EPUB Files…", systemImage: "doc")
                     }
                     .accessibilityHint("Adds EPUB files from your device to the Library to read offline.")
                     Button {
                         epubPick = .folder
                     } label: {
-                        Label("Folder of EPUBs…", systemImage: "folder")
+                        Label("Add Folder of EPUBs…", systemImage: "folder")
                     }
                     .accessibilityHint("Adds every EPUB file in a folder and its subfolders to the Library.")
                 } label: {
                     if epubImport.isImporting {
                         ProgressView()
                     } else {
-                        Label("Import EPUB", systemImage: "square.and.arrow.down")
+                        Label("Add EPUBs", systemImage: "plus")
                     }
                 }
                 .disabled(epubImport.isImporting)
-                .help("Import EPUB files, like AO3 downloads, or a whole folder of them (subfolders included) to read offline")
-                .accessibilityLabel("Import EPUB")
-                .accessibilityInputLabels(["Import EPUB", "Import"])
+                .help("Add EPUB files, like AO3 downloads, or a whole folder of them (subfolders included) to read offline")
+                .accessibilityLabel("Add EPUBs")
+                .accessibilityInputLabels(["Add EPUBs", "Add", "Import EPUB"])
+                .accessibilityIdentifier("library.addEPUBs")
                 .accessibilityHint("Adds EPUB files, or every EPUB in a folder, to the Library to read offline.")
             }
         }
         .epubImporter(picking: $epubPick, context: context)
         .navigationDestination(for: Work.self) { work in
             SavedWorkReader(work: work)
+        }
+        .navigationDestination(for: LibraryCloudRoute.self) { _ in
+            CloudSettingsView()
         }
         .navigationDestination(for: CustomFolder.self) { folder in
             FolderDetailView(folder: folder, initialSearchText: searchText)

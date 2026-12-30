@@ -64,20 +64,29 @@ public sealed class LibraryStore : IDisposable
         };
         _conn = new SqliteConnection(builder.ToString());
         _conn.Open();
-        if (path != ":memory:")
+        try
         {
-            using var wal = _conn.CreateCommand();
-            wal.CommandText = "PRAGMA journal_mode = WAL";
-            wal.ExecuteNonQuery();
+            if (path != ":memory:")
+            {
+                using var wal = _conn.CreateCommand();
+                wal.CommandText = "PRAGMA journal_mode = WAL";
+                wal.ExecuteNonQuery();
+            }
+            foreach (var t in LibrarySchema.Tables)
+            {
+                _live[t.Type] = [];
+                _unique[t.Type] = new Dictionary<object, LibraryEntity>();
+                _lastId[t.Type] = 0;
+            }
+            LibrarySchema.Migrate(_conn);
+            LoadAll();
         }
-        foreach (var t in LibrarySchema.Tables)
+        catch
         {
-            _live[t.Type] = [];
-            _unique[t.Type] = new Dictionary<object, LibraryEntity>();
-            _lastId[t.Type] = 0;
+            // Let go of the file, so a damaged one can be moved aside.
+            _conn.Dispose();
+            throw;
         }
-        LibrarySchema.Migrate(_conn);
-        LoadAll();
     }
 
     /// <summary>Opens (creating and migrating as needed) the database at

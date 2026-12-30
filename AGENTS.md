@@ -16,6 +16,8 @@ apple/        the Apple app: project.yml, Fanficly*/, bin/ (its scripts), docs/R
               docs/screenshots/{iphone,ipad,mac,duo-*}, screenshots/ (store art), appstore/
 windows/      the Windows app: Fanficly.Windows.slnx, src/, tests/, store/, ROADMAP.md,
               docs/screenshots/ (README pictures, written by windows-screenshots.yml)
+extension/    the Fanficly extension for Safari, Chrome and Opera (Fanficly Cloud+): saves AO3 works
+              from the page a reader has open; extension/README.md
 website/      fanficly.app; Cloudflare Workers Builds deploys it from main when website/ changes. Its
               privacy, accessibility and support pages are generated (rule below)
 changelog/    whats-new.json: every release's What's New, bundled into both apps (Settings →
@@ -28,12 +30,13 @@ PRIVACY.md    the Apple app's privacy policy. The website publishes it, windows/
 SUPPORT.md    where to get help (GitHub Discussions); GitHub shows it, the website
               publishes it at fanficly.app/support
 .agents/      Linux orb setup (the Apple app's Python tooling in apple/bin/.venv)
-.github/      ci.yml (apple/**) and ci-rerun.yml (re-runs ci.yml's jobs a lost runner
+.github/      dependabot.yml (keeps the SHA-pinned actions current), ci.yml (apple/**) and ci-rerun.yml (re-runs ci.yml's jobs a lost runner
               failed), windows-ci.yml / windows-store.yml / windows-screenshots.yml
               (windows/**), release.yml / store-assets.yml / xcode-cloud.yml (Apple releases
               and Xcode Cloud upkeep, run by hand; apple/docs/RELEASING.md),
               xcode-cloud-duo.yml (iPhone Duo tests in Xcode Cloud, by hand),
-              xcode-cloud-setup.yml (the Xcode Cloud CI and release workflows), the PR template
+              xcode-cloud-setup.yml (the Xcode Cloud CI and release workflows), extension.yml and
+              extension-release.yml (the extension's checks, and its store uploads, run by hand), the PR template
 ```
 
 ## Rules for both apps

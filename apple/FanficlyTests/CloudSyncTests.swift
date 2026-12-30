@@ -93,7 +93,7 @@ final class CloudSyncTests: XCTestCase {
         let suite = "CloudSyncTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
-        let store = CloudPlusStore(defaults: defaults, arguments: [])
+        let store = CloudPlusStore(defaults: defaults, arguments: [], passStore: TestPassStore(), signedIn: true)
         store.applyPass("not.a.pass")
         XCTAssertNil(store.pass)
         XCTAssertFalse(store.isUnlocked)
@@ -287,6 +287,7 @@ final class CloudSyncTests: XCTestCase {
     private final class FakeServer: CloudService, @unchecked Sendable {
         var requests: [CloudSyncRequest] = []
         var links: [(id: String, signed: String)] = []
+        var revoked: [CloudTokens] = []
         /// The server's answer to each request (on the main actor, like the tests).
         var answer: @MainActor (CloudSyncRequest) -> CloudSyncResponse = { _ in
             CloudSyncResponse(cursor: "c", more: false, works: [], deleted: [], positions: [], stats: [])
@@ -295,6 +296,9 @@ final class CloudSyncTests: XCTestCase {
             CloudTokens(accessToken: "a", refreshToken: "r", expiresAt: .distantFuture)
         }
         func refreshed(_ tokens: CloudTokens) async throws -> CloudTokens { tokens }
+        func revoke(_ tokens: CloudTokens) async {
+            await MainActor.run { self.revoked.append(tokens) }
+        }
         func sync(_ body: CloudSyncRequest, token: String) async throws -> CloudSyncResponse {
             await MainActor.run {
                 self.requests.append(body)
@@ -475,6 +479,7 @@ final class CloudSyncTests: XCTestCase {
         final class Refusing: CloudService, @unchecked Sendable {
             func tokens(code: String, request: CloudSignInRequest) async throws -> CloudTokens { throw CloudError.signedOut }
             func refreshed(_ tokens: CloudTokens) async throws -> CloudTokens { throw CloudError.signedOut }
+            func revoke(_ tokens: CloudTokens) async {}
             func sync(_ body: CloudSyncRequest, token: String) async throws -> CloudSyncResponse { throw CloudError.signedOut }
             func linkPurchase(originalTransactionID: String, signedTransaction: String, token: String) async throws {}
         }
@@ -485,6 +490,17 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertFalse(sync.isSignedIn)
         XCTAssertNil(tokens.tokens)
         XCTAssertEqual(sync.lastError, CloudError.signedOut.errorDescription)
+    }
+
+    func test_signOut_endsTheConnectionOnTheServer() async throws {
+        let server = FakeServer()
+        let tokens = MemoryTokens()
+        let sync = CloudSync(enabled: true, service: server, tokenStore: tokens, stateURL: nil)
+        sync.signOut()
+        XCTAssertFalse(sync.isSignedIn)
+        XCTAssertNil(tokens.tokens)
+        await sync.revoking?.value
+        XCTAssertEqual(server.revoked.map(\.refreshToken), ["r"])
     }
 
     func test_linkPurchase_sendsTheSignedTransaction_thenSyncs() async throws {
@@ -509,4 +525,11 @@ final class CloudSyncTests: XCTestCase {
         let sync = CloudSync(enabled: false, service: FakeServer(), tokenStore: MemoryTokens(), stateURL: nil)
         XCTAssertFalse(sync.isSignedIn)
     }
+}
+
+/// A Cloud+ pass store that stays out of the Keychain.
+final class TestPassStore: CloudPassStore, @unchecked Sendable {
+    var token: String?
+    func load() -> String? { token }
+    func save(_ token: String?) { self.token = token }
 }
