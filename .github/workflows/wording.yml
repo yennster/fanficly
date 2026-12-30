@@ -1,0 +1,53 @@
+name: Wording
+
+# Nothing a reader sees asks for tips or donations or frames Cloud+ as support
+# for the developer (.github/scripts/no-tipping.py). GitHub Sponsors links stay.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '**/README.md'
+      - 'extension/**'
+      - 'CITATION.cff'
+      - '**/PRIVACY.md'
+      - 'SUPPORT.md'
+      - '**/ACCESSIBILITY.md'
+      - 'apple/fastlane/metadata*/**'
+      - 'windows/store/listing/**'
+      - 'changelog/whats-new.json'
+      - 'apple/Fanficly/Localizable.xcstrings'
+      - 'windows/src/Fanficly.App/Strings/**'
+      - '.github/scripts/no-tipping.py'
+      - '.github/workflows/wording.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '**/README.md'
+      - 'extension/**'
+      - 'CITATION.cff'
+      - '**/PRIVACY.md'
+      - 'SUPPORT.md'
+      - '**/ACCESSIBILITY.md'
+      - 'apple/fastlane/metadata*/**'
+      - 'windows/store/listing/**'
+      - 'changelog/whats-new.json'
+      - 'apple/Fanficly/Localizable.xcstrings'
+      - 'windows/src/Fanficly.App/Strings/**'
+      - '.github/scripts/no-tipping.py'
+      - '.github/workflows/wording.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  no-tipping:
+    name: No tipping or donation wording
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: python3 -I .github/scripts/no-tipping.py
