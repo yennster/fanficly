@@ -5,6 +5,7 @@ namespace Fanficly.Core.Tests;
 /// <summary>The SQLite-backed store itself: persistence across reopen, lazy
 /// chapter bodies, relationships, unique keys, change notifications and the
 /// schema version.</summary>
+[Collection(GlobalStoreCollection.Name)] // WorkPersistence.LibraryFolder is app-wide
 public sealed class LibraryStoreTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"fanficly_store_{Guid.NewGuid()}");
