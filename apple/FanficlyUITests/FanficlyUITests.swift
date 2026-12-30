@@ -1482,6 +1482,72 @@ final class WhatsNewScreenshotTests: XCTestCase {
     }
 }
 
+/// The Library's + menu adds EPUBs, and its Fanficly Cloud line shows whether
+/// the library syncs and opens Fanficly Cloud. Saved beside the reader layout
+/// pictures for review.
+final class LibraryCloudStatusTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        #if !targetEnvironment(macCatalyst)
+        XCUIDevice.shared.orientation = .portrait
+        #endif
+    }
+
+    func test_cloudStatus_opensFanficlyCloud() throws {
+        app.launchArguments = ["-demoMode",
+                               "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
+                               "-app.selectedTabRaw", "library", "-app.zoomScale", "1.0", "-demoCloudStatus"]
+        app.launch()
+        if !app.navigationBars["Library"].waitForExistence(timeout: 8) {
+            let row = app.staticTexts["Library"].firstMatch
+            if app.scrollUntilOnScreen(row) { row.tap() }
+        }
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10), "Library")
+        let status = app.buttons["library.cloudStatus"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 5), "the Fanficly Cloud line")
+        usleep(800_000)
+        capture("library-cloud-1-status")
+        XCTAssertTrue(status.label.contains("Fanficly Cloud"), status.label)
+        let add = app.buttons["library.addEPUBs"].firstMatch
+        XCTAssertTrue(add.exists, "the + button")
+        XCTAssertEqual(add.label, "Add EPUBs")
+        if add.exists {
+            add.tap()
+            XCTAssertTrue(app.buttons["Add EPUB Files…"].waitForExistence(timeout: 5), "the + menu")
+            usleep(600_000)
+            capture("library-cloud-2-add-menu")
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)).tap()
+            usleep(600_000)
+        }
+        guard status.exists else { return }
+
+        status.tap()
+        XCTAssertTrue(app.navigationBars["Fanficly Cloud"].waitForExistence(timeout: 5), "Fanficly Cloud")
+        usleep(800_000)
+        capture("library-cloud-3-sign-in")
+    }
+
+    private func capture(_ name: String) {
+        #if targetEnvironment(macCatalyst)
+        let shot = app.windows.firstMatch.screenshot()
+        #else
+        let shot = XCUIScreen.main.screenshot()
+        #endif
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let repoRoot = ((#filePath as NSString).deletingLastPathComponent as NSString).deletingLastPathComponent
+        let device = UIDevice.current.name.replacingOccurrences(of: " ", with: "-")
+        let folder = (repoRoot as NSString).appendingPathComponent("build/reader-layout-screenshots/\(device)")
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        try? shot.pngRepresentation.write(to: URL(fileURLWithPath: (folder as NSString).appendingPathComponent("\(name).png")))
+    }
+}
+
 /// More than one window (RM-041): File → New Window (⌘N) on the iPad opens a
 /// second window without upsetting the first, and on the tab last picked.
 /// A smoke test and pictures for review: a full-screen window looks the same
