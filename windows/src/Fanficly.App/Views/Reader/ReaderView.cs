@@ -346,7 +346,7 @@ internal sealed partial class ReaderView
 
     /// <summary>"Keep screen awake", except while Listen plays (#182): bedtime
     /// listening lets the display sleep, and a chapter the sleep timer paused
-    /// keeps it free to until something plays again.</summary>
+    /// leaves it free until something plays again.</summary>
     private bool HoldsScreenAwake =>
         SleepTimer.HoldsScreenAwake(ReaderPrefs.KeepScreenAwake, _speech.IsPlaying, _speech.PausedBySleepTimer || _listenedToEnd);
 

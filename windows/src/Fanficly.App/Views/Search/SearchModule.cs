@@ -4,7 +4,7 @@ using Fanficly.Core;
 
 namespace Fanficly.App.Views.Search;
 
-/// <summary>Registers the Search tab and the symbols its suggestions and tips use.</summary>
+/// <summary>Registers the Search tab and the symbols its suggestions and Search Tips use.</summary>
 internal static class SearchModule
 {
     [ModuleInitializer]

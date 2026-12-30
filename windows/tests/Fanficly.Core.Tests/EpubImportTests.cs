@@ -5,6 +5,7 @@ namespace Fanficly.Core.Tests;
 /// <summary>EPUB import (Swift: <c>EPUBImportTests</c>, same two books): an
 /// AO3 download (calibre-style EPUB 2, deflated, an NCX whose chapters share a
 /// file) and a plain EPUB 3 book (stored, a nav document, a cover page).</summary>
+[Collection(GlobalStoreCollection.Name)] // WorkPersistence.LibraryFolder is app-wide
 public sealed class EpubImportTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"fanficly_epub_{Guid.NewGuid()}");
