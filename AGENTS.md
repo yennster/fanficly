@@ -51,7 +51,7 @@ SUPPORT.md    where to get help (GitHub Discussions); GitHub shows it, the websi
 - **No tips or donations.** Nothing a reader sees asks for a tip or a donation or calls Cloud+
   support for the developer; Cloud+ is a paid plan with its own features. The GitHub Sponsors link
   may stay. `wording.yml` runs `.github/scripts/no-tipping.py` over the website, READMEs, store text,
-  What's New and both apps' strings.
+  App Review notes, What's New, the Apple string catalog and the Windows strings and screens.
 - **Describe the app the same way everywhere.** The root README's opening and FAQ, `CITATION.cff`, `website/index.html` (its meta tags and FAQ data) and `website/llms.txt` are what search engines and AI answer engines quote. When a fact in one changes (platforms, minimum OS, price, a headline feature), update the others in the same PR.
 - **One What's New for every app.** A release's highlights go in `changelog/whats-new.json`
   (short, grouped by theme, `platforms` for a theme only one app has); both apps show it and

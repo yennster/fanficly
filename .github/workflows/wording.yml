@@ -17,7 +17,10 @@ on:
       - 'windows/store/listing/**'
       - 'changelog/whats-new.json'
       - 'apple/Fanficly/Localizable.xcstrings'
+      - 'apple/fastlane/subscriptions.json'
+      - 'apple/appstore/**'
       - 'windows/src/Fanficly.App/Strings/**'
+      - 'windows/src/Fanficly.App/Views/**'
       - '.github/scripts/no-tipping.py'
       - '.github/workflows/wording.yml'
   pull_request:
@@ -34,7 +37,10 @@ on:
       - 'windows/store/listing/**'
       - 'changelog/whats-new.json'
       - 'apple/Fanficly/Localizable.xcstrings'
+      - 'apple/fastlane/subscriptions.json'
+      - 'apple/appstore/**'
       - 'windows/src/Fanficly.App/Strings/**'
+      - 'windows/src/Fanficly.App/Views/**'
       - '.github/scripts/no-tipping.py'
       - '.github/workflows/wording.yml'
   workflow_dispatch:
