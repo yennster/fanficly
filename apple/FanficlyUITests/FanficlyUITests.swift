@@ -1687,6 +1687,70 @@ final class CloudPlusUnlockTests: XCTestCase {
     }
 }
 
+/// Settings → About → Get Help: the two places a report goes, at the default
+/// text size and the largest one. The
+/// pictures go with the reader layout ones (CI's artifact).
+final class GetHelpScreenshotTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        #if !targetEnvironment(macCatalyst)
+        XCUIDevice.shared.orientation = .portrait
+        #endif
+    }
+
+    func test_getHelp_showsBothDestinations() throws {
+        try openGetHelp(extraArguments: [], prefix: "get-help")
+    }
+
+    func test_getHelp_atTheLargestTextSize() throws {
+        try openGetHelp(extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+                        prefix: "get-help-xxxl")
+    }
+
+    private func openGetHelp(extraArguments: [String], prefix: String) throws {
+        app.launchArguments = ["-demoMode",
+                               "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
+                               "-app.selectedTabRaw", "settings", "-app.zoomScale", "1.0"] + extraArguments
+        app.launch()
+        if !app.navigationBars["Settings"].waitForExistence(timeout: 8) {
+            let row = app.staticTexts["Settings"].firstMatch
+            if app.scrollUntilOnScreen(row) { row.tap() }
+        }
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings")
+        let row = app.buttons["settings.support"].firstMatch
+        let found = app.scrollUntilOnScreen(row, maxSwipes: 20)
+        capture("\(prefix)-1-settings-row")
+        XCTAssertTrue(found, "Settings → About → Get Help")
+        guard found else { return }
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Get Help"].waitForExistence(timeout: 5), "Get Help")
+        XCTAssertTrue(app.buttons["support.discussion"].firstMatch.waitForExistence(timeout: 5), "GitHub Discussions")
+        usleep(800_000)
+        capture("\(prefix)-2-screen")
+        XCTAssertTrue(app.scrollUntilOnScreen(app.buttons["support.email"].firstMatch, maxSwipes: 12), "Email the developer")
+    }
+
+    private func capture(_ name: String) {
+        #if targetEnvironment(macCatalyst)
+        let shot = app.windows.firstMatch.screenshot()
+        #else
+        let shot = XCUIScreen.main.screenshot()
+        #endif
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let repoRoot = ((#filePath as NSString).deletingLastPathComponent as NSString).deletingLastPathComponent
+        let device = UIDevice.current.name.replacingOccurrences(of: " ", with: "-")
+        let folder = (repoRoot as NSString).appendingPathComponent("build/reader-layout-screenshots/\(device)")
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        try? shot.pngRepresentation.write(to: URL(fileURLWithPath: (folder as NSString).appendingPathComponent("\(name).png")))
+    }
+}
+
 extension XCUIApplication {
     /// Whether `element` is on screen and a tap lands on it. Its frame
     /// first: asking `isHittable` of a list row scrolled off screen fails the

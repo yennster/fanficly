@@ -13,6 +13,7 @@ struct SettingsView: View {
         case contentPolicy
         case privacy
         case whatsNew
+        case support
     }
 
     @Environment(AuthState.self) private var auth
@@ -42,11 +43,6 @@ struct SettingsView: View {
     @State private var showingImporter = false
     @State private var fileAlert: LibraryFileAlert? = nil
     private let syncManager = iCloudSyncManager.shared
-
-    /// Pre-filled feedback email (subject percent-encoded so it survives the mailto).
-    static let feedbackMailto = URL(
-        string: "mailto:jenny+fanficly@jennyplunkett.me?subject=Fanficly%20feedback"
-    )!
 
     var body: some View {
         List {
@@ -305,9 +301,10 @@ struct SettingsView: View {
                 Link(destination: URL(string: "https://github.com/yennster/fanficly")!) {
                     Label("Source on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
-                Link(destination: Self.feedbackMailto) {
-                    Label("Send feedback", systemImage: "envelope")
+                NavigationLink(value: SettingsRoute.support) {
+                    Label("Get Help", systemImage: "questionmark.circle")
                 }
+                .accessibilityIdentifier("settings.support")
                 Link(destination: ReviewPrompter.writeReviewURL) {
                     Label("Rate Fanficly on the App Store", systemImage: "star")
                 }
@@ -345,6 +342,8 @@ struct SettingsView: View {
                 PrivacyTransparencyView()
             case .whatsNew:
                 WhatsNewHistoryView()
+            case .support:
+                SupportView()
             }
         }
         .onAppear {
@@ -599,7 +598,7 @@ struct PrivacyTransparencyView: View {
 
                 section(
                     "What we collect",
-                    "Nothing. No analytics, no crash reports, no device IDs, no telemetry."
+                    "Nothing. No analytics, no automatic crash reports, no device IDs, no telemetry."
                 )
                 section(
                     "What's stored on your device",
@@ -610,6 +609,7 @@ struct PrivacyTransparencyView: View {
                     • Your preferences (theme, font size).
                     • What the widgets show: the story you read last, your reading streak, and short lists of saved searches, folders, subscriptions and recommendations.
                     • The title, author, summary and tags of works in your Library, in your device's on-device Spotlight index so system search can find them. Removing a work removes it.
+                    • A short record of recent app crashes (when, which build and what kind), only ever added to a message you send from Settings → About → Get Help.
                     """
                 )
                 section(
@@ -620,6 +620,7 @@ struct PrivacyTransparencyView: View {
                     • An optional backup of your library and settings in your private iCloud storage, if Sync Library to iCloud is on.
                     • Images in stories, fetched from the author's image host, only if you turn on Show images in stories.
                     • Your library's works with their AO3 details, your notes, tags, folders, stars and pins, reading places and reading time, to Fanficly Cloud, only if you sign in to it in Settings → Fanficly Cloud. Chapter text never leaves your device.
+                    • The diagnostics in Settings → About → Get Help (versions, settings and counts, never names or titles), only when you send them yourself by email or in GitHub Discussions, where you can read and edit them first.
                     Without a Fanficly Cloud account, nothing is ever sent to us.
                     """
                 )

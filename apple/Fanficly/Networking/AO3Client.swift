@@ -1249,9 +1249,23 @@ public actor AO3Client: AO3ClientProtocol {
 
     /// `passing` lists error statuses the caller reads itself (the kudos
     /// POST's 422 carries AO3's reason) instead of having them thrown.
-    private func performRequest(_ request: URLRequest, attempt: Int = 0,
+    /// Sends a request (retrying as `sendRequest` allows) and notes a final
+    /// failure's kind in `AO3ErrorLog` for Settings' support diagnostics.
+    /// Network failures are noted where `sendRequest` still has the `URLError`.
+    private func performRequest(_ request: URLRequest,
                                 maxRetries: Int = AO3Client.maxRetries,
                                 passing: Set<Int> = []) async throws -> (Data, HTTPURLResponse) {
+        do {
+            return try await sendRequest(request, maxRetries: maxRetries, passing: passing)
+        } catch let error as AO3Error {
+            if case .network = error {} else { AO3ErrorLog.shared.record(AO3ErrorLog.kind(of: error)) }
+            throw error
+        }
+    }
+
+    private func sendRequest(_ request: URLRequest, attempt: Int = 0,
+                             maxRetries: Int = AO3Client.maxRetries,
+                             passing: Set<Int> = []) async throws -> (Data, HTTPURLResponse) {
         ensureCookiesLoaded()
         let generation = persistence.generation
         // Only auto-retry idempotent reads. Replaying a POST (login, comment,
@@ -1282,7 +1296,7 @@ public actor AO3Client: AO3ClientProtocol {
                    retryAfter <= Self.maxPoliteRetryAfter {
                     try? await Task.sleep(nanoseconds: UInt64(retryAfter * 1_000_000_000))
                     await throttle.wait()
-                    return try await performRequest(request, attempt: attempt + 1, maxRetries: maxRetries, passing: passing)
+                    return try await sendRequest(request, attempt: attempt + 1, maxRetries: maxRetries, passing: passing)
                 }
                 throw AO3Error.rateLimited
             default:              throw AO3Error.http(status: http.statusCode)
@@ -1295,8 +1309,11 @@ public actor AO3Client: AO3ClientProtocol {
             // the whole load.
             try? await Task.sleep(nanoseconds: Self.backoffNanos(attempt))
             await throttle.wait()
-            return try await performRequest(request, attempt: attempt + 1, maxRetries: maxRetries, passing: passing)
+            return try await sendRequest(request, attempt: attempt + 1, maxRetries: maxRetries, passing: passing)
         } catch {
+            if !(error is CancellationError), (error as? URLError)?.code != .cancelled {
+                AO3ErrorLog.shared.record((error as? URLError).map(AO3ErrorLog.kind(of:)) ?? "Network")
+            }
             throw AO3Error.network(underlying: error.localizedDescription)
         }
     }
