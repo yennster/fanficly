@@ -2201,6 +2201,26 @@
         }
       }
     },
+    "Browser Extension" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser Extension"
+          }
+        }
+      }
+    },
+    "Save AO3 works from Safari, Chrome or Opera." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save AO3 works from Safari, Chrome or Opera."
+          }
+        }
+      }
+    },
     "Smart Shelves" : {
       "localizations" : {
         "en" : {
