@@ -56,8 +56,6 @@ struct AppearanceSettingsView: View {
             } footer: {
                 if let previewTheme {
                     Text("Previewing \(String(localized: previewTheme.title)). Fanficly Cloud+ unlocks it.")
-                } else {
-                    Text("Colors buttons, links, switches and badges everywhere in the app. The reader's page themes stay as they are.")
                 }
             }
 
@@ -84,9 +82,9 @@ struct AppearanceSettingsView: View {
                     Text("Incognito Icons")
                 } footer: {
                     #if targetEnvironment(macCatalyst)
-                    Text("Incognito icons don't look like a reading app. The Dock shows the icon you pick while Fanficly is open. Finder and Launchpad keep the purple icon, because macOS doesn't let an app change them.")
+                    Text("Finder and Launchpad keep the purple icon.")
                     #else
-                    Text("Incognito icons don't look like a reading app. The name under the icon still reads Fanficly, because iOS doesn't let an app change it; Large home screen icons hide names. iOS confirms a new icon with its own message.")
+                    Text("The name under the icon still reads Fanficly.")
                     #endif
                 }
             }
@@ -181,10 +179,6 @@ struct AppearanceSettingsView: View {
             }
         } header: {
             Text("Fanficly Cloud+")
-        } footer: {
-            if cloudPlus.isUnlocked {
-                Text("Shows “Fanficly Cloud+” on the reading card you share from Stats.")
-            }
         }
     }
 

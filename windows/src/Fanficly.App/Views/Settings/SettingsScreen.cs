@@ -55,14 +55,14 @@ public sealed class SettingsScreen : Screen
                     KeyValueStores.Default.GetBool(ShowReadingProgressKey, true),
                     on => KeyValueStores.Default.SetBool(ShowReadingProgressKey, on),
                     "chart.bar.xaxis", automationId: "settings.showReadingProgress"),
-            ], footer: "Shows a progress bar and percentage on works you've started. Your reading position is always saved — this only hides the display."),
+            ]),
             UI.UI.Section("Reading Stats",
             [
                 SettingsKit.ToggleRow("Keep reading stats",
                     ReadingStatsSetting.IsEnabled(),
                     on => KeyValueStores.Default.SetBool(ReadingStatsSetting.Key, on),
                     "chart.bar.xaxis", automationId: "settings.readingStats"),
-            ], footer: "Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded, Stats is hidden and your reading streak pauses. What's already recorded is kept, and comes back if you turn this on again."),
+            ], footer: "Off hides Stats and pauses your streak. Nothing is deleted."),
             _storageHost,
             SyncSection(),
             _notificationsHost,
@@ -125,15 +125,14 @@ public sealed class SettingsScreen : Screen
         var remove = SettingsKit.ActionRow("Remove Saved EPUB Files…", () => _ = RemoveEpubsAsync(storage.Count), "trash",
             destructive: true, automationId: "settings.storage.removeEpubs").Also(b => b.IsEnabled = storage.Count > 0);
         _storageHost.Children.Clear();
-        _storageHost.Children.Add(UI.UI.Section("Storage", [size, exportAll, remove],
-            footer: "Download keeps AO3's EPUB file of each story as well as its text, so you can export it to another app even when you're offline. Removing the files frees up space; your stories, reading progress and Downloaded badges stay. Books you imported keep their original files."));
+        _storageHost.Children.Add(UI.UI.Section("Storage", [size, exportAll, remove]));
     }
 
     private async Task RemoveEpubsAsync(int count)
     {
         var confirmed = await Dialogs.ConfirmAsync(
             $"Remove {count} saved EPUB {(count == 1 ? "file" : "files")}?",
-            "Your stories stay saved and still read offline. Export can still make an EPUB of any saved story.",
+            "Your stories still read offline.",
             "Remove EPUB Files", destructive: true);
         if (!confirmed) return;
         var removed = WorkPersistence.RemoveAllSavedEpubs();
@@ -161,7 +160,7 @@ public sealed class SettingsScreen : Screen
             }
             var confirmed = await Dialogs.ConfirmAsync(
                 $"Export {plan.Count} EPUB {(plan.Count == 1 ? "file" : "files")} (about {FormatBytes(plan.EstimatedBytes)})?",
-                "Makes one EPUB file per story from what's saved on this PC, without going online, in a folder you choose.",
+                "Makes one EPUB per story from what's saved on this PC, without going online.",
                 "Choose Folder…");
             if (!confirmed) return;
             var picker = new Windows.Storage.Pickers.FolderPicker
@@ -294,13 +293,7 @@ public sealed class SettingsScreen : Screen
         var cloudRow = SettingsKit.LinkRow("Fanficly Cloud", () => Navigator.Push(new CloudSettingsScreen()), "icloud",
             automationId: "settings.cloud", trailingText: cloud);
         _accountHost.Children.Add(UI.UI.Section("Account", [row, cloudRow],
-            footer: username is null
-                ? "Sign in to subscribe to works on AO3, see your AO3 bookmarks and subscriptions, and comment. Credentials go directly to AO3 — Fanficly never stores your password, only the resulting session cookie, encrypted for your Windows account."
-                : expired
-                ? "AO3 signed you out. Sign in again to use your AO3 bookmarks, subscriptions and comments, and to see restricted works in search."
-                : !AppHost.Auth.IsSessionSaved
-                ? AuthState.SessionOnlyMessage
-                : "Signing out signs you out on AO3 and clears the session cookie from this PC. Your offline library stays on the device."));
+            footer: username is not null && !expired && !AppHost.Auth.IsSessionSaved ? AuthState.SessionOnlyMessage : null));
     }
 
     private async Task SignOutAsync()
@@ -337,9 +330,9 @@ public sealed class SettingsScreen : Screen
         _colorThemeRow = ColorThemeRow();
         return UI.UI.Section("Appearance",
         [
-            UI.UI.SettingsRow("App theme", combo, "Light or dark, or follow your Windows setting", "circle.lefthalf.filled"),
+            UI.UI.SettingsRow("App theme", combo, sfSymbol: "circle.lefthalf.filled"),
             _colorThemeRow,
-        ], footer: "Stories keep their own page theme, set in Theme & typography.");
+        ]);
     }
 
     /// <summary>Settings → Appearance → App color &amp; icon (#271), showing the current color.</summary>
@@ -414,12 +407,8 @@ public sealed class SettingsScreen : Screen
         var open = UI.UI.Button("Open Windows notification settings", () => _ = Notifications.OpenSystemSettingsAsync(),
             "arrow.up.right.square");
         AutomationProperties.SetAutomationId(open, "settings.notifications.open");
-        var status = UI.UI.SettingsRow("Notifications", open,
-            enabled ? "On — Fanficly can tell you about new chapters and new works."
-                    : "Off — Windows won't show Fanficly's new-chapter and new-work alerts.",
-            "bell");
-        _notificationsHost.Children.Add(UI.UI.Section("Notifications", [status],
-            footer: "Fanficly checks the works and authors you follow, and your AO3 subscriptions, in the background and posts a notification when something new appears. Click a notification to open what it's about."));
+        var status = UI.UI.SettingsRow("Notifications", open, enabled ? "On" : "Off", "bell");
+        _notificationsHost.Children.Add(UI.UI.Section("Notifications", [status]));
     }
 
     // MARK: - Input
@@ -445,9 +434,7 @@ public sealed class SettingsScreen : Screen
         _controllerExpander = new Expander
         {
             Header = header,
-            Content = UI.UI.VStack(10,
-                UI.UI.Secondary("Any Xbox or XInput controller works: plug it in or pair it over Bluetooth.", Theme.Style.Footnote),
-                map),
+            Content = map,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };

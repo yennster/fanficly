@@ -77,19 +77,15 @@ struct SettingsView: View {
             Section("Reader") {
                 NavigationLink("Theme & typography", value: SettingsRoute.reader)
             }
-            Section {
+            Section("Library") {
                 Toggle("Show reading progress", isOn: $showReadingProgress)
-            } header: {
-                Text("Library")
-            } footer: {
-                Text("Shows a progress bar and percentage on works you've started. Your reading position is always saved — this only hides the display.")
             }
             Section {
                 Toggle("Keep reading stats", isOn: $readingStatsEnabled)
             } header: {
                 Text("Reading Stats")
             } footer: {
-                Text("Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded, Stats is hidden and your reading streak pauses. What's already recorded is kept, and comes back if you turn this on again.")
+                Text("Off hides Stats and pauses your streak. Nothing is deleted.")
             }
             NotificationsSettingsSection()
             Section("iCloud Sync") {
@@ -219,7 +215,7 @@ struct SettingsView: View {
                         }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text("This deletes your library backup from iCloud. Your other devices that sync use the same backup, so they won't get changes from it until one of them backs up again. Your library on this device isn't affected. If sync stays on, this device starts a new backup with its next change.")
+                        Text("This deletes your library backup from iCloud. The library on this device stays. Other devices get no changes until one backs up again.")
                     }
                 } else {
                     Button {
@@ -275,7 +271,7 @@ struct SettingsView: View {
             } header: {
                 Text("Library File")
             } footer: {
-                Text("The library file saves your library, reading progress, stats and settings as a file you can keep anywhere, or opens one from another device, including Fanficly for Windows. Importing adds the file's works to your library without moving reading progress backwards. The spreadsheet lists every work with its AO3 link and details, for Numbers, Excel, Google Sheets or a reading tracker; it can't be imported back.")
+                Text("Library files also open in Fanficly for Windows.")
             }
             EPUBStorageSection()
             Section {
@@ -285,8 +281,6 @@ struct SettingsView: View {
                 NavigationLink("Content policy", value: SettingsRoute.contentPolicy)
             } header: {
                 Text("Content & Safety")
-            } footer: {
-                Text("Fanficly shows works from Archive of Our Own, which are created by other users. Filtering hides Mature- and Explicit-rated works; hiding removes individual works from your results; blocking a tag or author removes every work that has it.")
             }
             Section("Privacy") {
                 NavigationLink("What this app sees and stores", value: SettingsRoute.privacy)
@@ -456,7 +450,7 @@ struct EPUBStorageSection: View {
                     Button("Export") { exporter.start(plan, context: context) }
                     Button("Cancel", role: .cancel) {}
                 } message: { _ in
-                    Text("Makes one EPUB file per story from what's saved on this device, without going online, then opens the share sheet so you can save them to Files, AirDrop them or open them in Books.")
+                    Text("Makes one EPUB per story from what's saved on this device, without going online.")
                 }
                 .sheet(isPresented: Binding(
                     get: { exporter.shareURLs != nil }, set: { if !$0 { exporter.shareURLs = nil } })) {
@@ -502,12 +496,10 @@ struct EPUBStorageSection: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Your stories stay saved and still read offline. Export can still make an EPUB of any saved story.")
+                Text("Your stories still read offline.")
             }
         } header: {
             Text("Storage")
-        } footer: {
-            Text("Save Offline keeps AO3's EPUB file of each story as well as its text, so you can export it to another app even when you're offline. Removing the files frees up space; your stories, reading progress and Downloaded badges stay. Books you imported keep their original files.")
         }
         .onAppear(perform: refresh)
     }

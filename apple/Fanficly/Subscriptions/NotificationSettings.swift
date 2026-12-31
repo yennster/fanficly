@@ -130,8 +130,6 @@ struct NotificationsSettingsSection: View {
             }
         } header: {
             Text("Notifications")
-        } footer: {
-            Text(footerText)
         }
         // Again on coming back from the system's settings.
         .task(id: scenePhase) {
@@ -146,15 +144,6 @@ struct NotificationsSettingsSection: View {
         case .off: "Off"
         case .notAsked: "Not Set Up"
         case nil: ""
-        }
-    }
-
-    private var footerText: LocalizedStringKey {
-        switch status {
-        case .off:
-            "Notifications for Fanficly are off, so you won't hear about new chapters and new works. Turn them on in Settings."
-        default:
-            "Fanficly checks the works and authors you follow, your saved search alerts and your AO3 subscriptions in the background, and posts a notification when something new appears. Tap a notification to open what it's about."
         }
     }
 }

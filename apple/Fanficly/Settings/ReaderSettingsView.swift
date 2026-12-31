@@ -190,22 +190,6 @@ struct ReaderSettingsView: View {
         UIDevice.current.userInterfaceIdiom == .phone
     }
 
-    /// The footer's line about page-turn options.
-    private var pageTurnFooter: String {
-        Self.hasPageTurnHaptics
-            ? "Page-turn options configure haptic feedback and animations."
-            : "Page-turn animation adds a curl or slide to page flips."
-    }
-
-    /// The footer's line about volume buttons; there are none on the Mac.
-    private var volumeFooter: String {
-        #if targetEnvironment(macCatalyst)
-        ""
-        #else
-        " “Volume buttons turn pages” is for page turners and rings in their volume or camera mode (they work on both screens of an iPhone Duo); volume up turns forward, volume down back, and the volume stays put. It pauses while Listen is on."
-        #endif
-    }
-
     /// Page-by-page's own settings in the Reading mode section. Kept out of
     /// `body`, which otherwise grows past what the type checker finishes in
     /// time on the store-art runner (it failed there after #432 added a row).
@@ -240,7 +224,7 @@ struct ReaderSettingsView: View {
         if contrast == .increased {
             Section {
                 Label {
-                    Text("High Contrast is active in system settings. We recommend using 'Match System' or 'Dracula Navy' theme to ensure readable text contrast.")
+                    Text("System high contrast is on. Match System or Dracula Navy reads best.")
                 } icon: {
                     Image(systemName: "circle.lefthalf.striped.horizontal")
                         .foregroundColor(.orange)
@@ -340,8 +324,6 @@ struct ReaderSettingsView: View {
                          step: 0.1, unit: "pt", icon: "character.textbox")
         } header: {
             Text("Text size & spacing")
-        } footer: {
-            Text("Drag the sliders, or tap − / + to fine-tune.")
         }
     }
 
@@ -384,8 +366,6 @@ struct ReaderSettingsView: View {
             #endif
         } header: {
             Text("Reading mode")
-        } footer: {
-            Text("Continuous scrolls the whole work in one column. Swipe by chapter shows one chapter per page — scroll vertically inside it. Page-by-page formats the work into horizontal pages you swipe or tap to turn; with “Pages on screen” set to two, a wide screen — iPhone Duo unfolded, iPad in landscape, the Mac — shows two pages side by side like an open book, with its own text width (“Two-page margins”). With “Page number in full screen” off, hiding the controls leaves only the text, top to bottom. \(pageTurnFooter) “Keep screen awake” holds the display on while you read and releases it as soon as you leave the reader, and while Listen is playing, so the screen can lock as usual.\(volumeFooter)")
         }
     }
 
@@ -399,7 +379,7 @@ struct ReaderSettingsView: View {
         } header: {
             Text("Story images")
         } footer: {
-            Text("Off by default: chapters render as text only. When on, images embedded in a story are fetched from the author's original image host as you read — like opening that site in a browser, it can see your IP address. Images aren't saved with downloaded works, so offline reading stays text-only, though iOS may keep a temporary cache of recently viewed images on this device. While “Filter mature & explicit works” is on, Mature and Explicit works stay text-only.")
+            Text("Images load from the author's image host, which can see your IP address.")
         }
     }
 
@@ -456,7 +436,11 @@ struct ReaderSettingsView: View {
             .accessibilityIdentifier("settings.reader.playSample")
             .help("Hear the selected voice at this speed.")
         } footer: {
-            Text("Play Sample reads a few lines in the chosen voice at this speed. Choose Listen to chapter in the reader’s Aa menu to have a chapter read aloud. The moon in the Listen bar sets a sleep timer that pauses after 15, 30 or 60 minutes, or at the end of the chapter. On Automatic, each work is read by a voice for its language, or by your system voice when the work is in your language or no voice for its language is installed. To use highly realistic neural voices (including Siri voices or your own cloned Personal Voice), download them in iOS Settings → Accessibility → Spoken Content → Voices (or set up Personal Voice under Settings → Accessibility → Personal Voice). System voices run entirely on-device and are completely free.")
+            #if targetEnvironment(macCatalyst)
+            Text("Add voices in System Settings → Accessibility.")
+            #else
+            Text("Add voices in Settings → Accessibility.")
+            #endif
         }
     }
 
@@ -500,8 +484,6 @@ struct ReaderSettingsView: View {
                          step: 5.0, unit: "%", icon: "arrow.left.and.right.square")
         } header: {
             Text("Margins")
-        } footer: {
-            Text("Adjust the width of the text column as a percentage of the window.")
         }
     }
 
@@ -555,8 +537,6 @@ struct ReaderSettingsView: View {
             Button("Save") {
                 saveNewProfile(name: newProfileName)
             }
-        } message: {
-            Text("Enter a name for this reader settings configuration profile.")
         }
         .alert("Rename Profile", isPresented: showingRenameAlert, presenting: renamingProfile) { current in
             TextField("Profile Name", text: $renameText)

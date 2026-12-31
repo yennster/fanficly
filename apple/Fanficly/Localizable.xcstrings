@@ -221,16 +221,6 @@
         }
       }
     },
-    "Fanficly checks the works and authors you follow, your saved search alerts and your AO3 subscriptions in the background, and posts a notification when something new appears. Tap a notification to open what it's about." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fanficly checks the works and authors you follow, your saved search alerts and your AO3 subscriptions in the background, and posts a notification when something new appears. Tap a notification to open what it's about."
-          }
-        }
-      }
-    },
     "Fanficly Cloud" : {
       "localizations" : {
         "en" : {
@@ -247,16 +237,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fanficly Cloud had a problem (%lld). The app tries again later."
-          }
-        }
-      }
-    },
-    "Fanficly Cloud is an optional account. Signed in, your library, notes, tags, folders, stars, reading places and reading time sync on their own between this device, your other Fanficly apps on iPhone, iPad, Mac and Windows, and the web, and an AI assistant like Claude or ChatGPT can find and update your library when you ask it to. Chapter text stays on your device." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fanficly Cloud is an optional account. Signed in, your library, notes, tags, folders, stars, reading places and reading time sync on their own between this device, your other Fanficly apps on iPhone, iPad, Mac and Windows, and the web, and an AI assistant like Claude or ChatGPT can find and update your library when you ask it to. Chapter text stays on your device."
           }
         }
       }
@@ -287,16 +267,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fanficly lets you know when stories and authors you follow post something new, but notifications for Fanficly are off."
-          }
-        }
-      }
-    },
-    "Fanficly shows works from Archive of Our Own, which are created by other users. Filtering hides Mature- and Explicit-rated works; hiding removes individual works from your results; blocking a tag or author removes every work that has it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fanficly shows works from Archive of Our Own, which are created by other users. Filtering hides Mature- and Explicit-rated works; hiding removes individual works from your results; blocking a tag or author removes every work that has it."
           }
         }
       }
@@ -581,16 +551,6 @@
         }
       }
     },
-    "Notifications for Fanficly are off, so you won't hear about new chapters and new works. Turn them on in Settings." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notifications for Fanficly are off, so you won't hear about new chapters and new works. Turn them on in Settings."
-          }
-        }
-      }
-    },
     "Off" : {
       "localizations" : {
         "en" : {
@@ -851,32 +811,12 @@
         }
       }
     },
-    "Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded, Stats is hidden and your reading streak pauses. What's already recorded is kept, and comes back if you turn this on again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Records your reading time and the stories you finish for the Stats tab. Turned off, nothing new is recorded, Stats is hidden and your reading streak pauses. What's already recorded is kept, and comes back if you turn this on again."
-          }
-        }
-      }
-    },
     "Show reading progress" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show reading progress"
-          }
-        }
-      }
-    },
-    "Shows a progress bar and percentage on works you've started. Your reading position is always saved — this only hides the display." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows a progress bar and percentage on works you've started. Your reading position is always saved — this only hides the display."
           }
         }
       }
@@ -927,16 +867,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signed in as"
-          }
-        }
-      }
-    },
-    "Signing in sends a 6-digit code to your email; there's no password. A new account starts free. Without signing in, Fanficly never talks to any server but AO3." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signing in sends a 6-digit code to your email; there's no password. A new account starts free. Without signing in, Fanficly never talks to any server but AO3."
           }
         }
       }
@@ -1101,16 +1031,6 @@
         }
       }
     },
-    "This deletes your library backup from iCloud. Your other devices that sync use the same backup, so they won't get changes from it until one of them backs up again. Your library on this device isn't affected. If sync stays on, this device starts a new backup with its next change." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This deletes your library backup from iCloud. Your other devices that sync use the same backup, so they won't get changes from it until one of them backs up again. Your library on this device isn't affected. If sync stays on, this device starts a new backup with its next change."
-          }
-        }
-      }
-    },
     "Turn On Notifications" : {
       "localizations" : {
         "en" : {
@@ -1231,16 +1151,6 @@
         }
       }
     },
-    "The library file saves your library, reading progress, stats and settings as a file you can keep anywhere, or opens one from another device, including Fanficly for Windows. Importing adds the file's works to your library without moving reading progress backwards. The spreadsheet lists every work with its AO3 link and details, for Numbers, Excel, Google Sheets or a reading tracker; it can't be imported back." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The library file saves your library, reading progress, stats and settings as a file you can keep anywhere, or opens one from another device, including Fanficly for Windows. Importing adds the file's works to your library without moving reading progress backwards. The spreadsheet lists every work with its AO3 link and details, for Numbers, Excel, Google Sheets or a reading tracker; it can't be imported back."
-          }
-        }
-      }
-    },
     "Export Spreadsheet (CSV)…" : {
       "localizations" : {
         "en" : {
@@ -1297,16 +1207,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export"
-          }
-        }
-      }
-    },
-    "Makes one EPUB file per story from what's saved on this device, without going online, then opens the share sheet so you can save them to Files, AirDrop them or open them in Books." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Makes one EPUB file per story from what's saved on this device, without going online, then opens the share sheet so you can save them to Files, AirDrop them or open them in Books."
           }
         }
       }
@@ -1441,16 +1341,6 @@
         }
       }
     },
-    "Colors buttons, links, switches and badges everywhere in the app. The reader's page themes stay as they are." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colors buttons, links, switches and badges everywhere in the app. The reader's page themes stay as they are."
-          }
-        }
-      }
-    },
     "Preview" : {
       "localizations" : {
         "en" : {
@@ -1487,26 +1377,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Incognito Icons"
-          }
-        }
-      }
-    },
-    "Incognito icons don't look like a reading app. The Dock shows the icon you pick while Fanficly is open. Finder and Launchpad keep the purple icon, because macOS doesn't let an app change them." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incognito icons don't look like a reading app. The Dock shows the icon you pick while Fanficly is open. Finder and Launchpad keep the purple icon, because macOS doesn't let an app change them."
-          }
-        }
-      }
-    },
-    "Incognito icons don't look like a reading app. The name under the icon still reads Fanficly, because iOS doesn't let an app change it; Large home screen icons hide names. iOS confirms a new icon with its own message." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incognito icons don't look like a reading app. The name under the icon still reads Fanficly, because iOS doesn't let an app change it; Large home screen icons hide names. iOS confirms a new icon with its own message."
           }
         }
       }
@@ -1881,16 +1751,6 @@
         }
       }
     },
-    "Shows “Fanficly Cloud+” on the reading card you share from Stats." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows “Fanficly Cloud+” on the reading card you share from Stats."
-          }
-        }
-      }
-    },
     "Terms of Use" : {
       "localizations" : {
         "en" : {
@@ -1947,16 +1807,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your library stays on this device and on Fanficly Cloud, but they stop syncing until you sign in again."
-          }
-        }
-      }
-    },
-    "Your library, notes, tags, folders, stars, reading places and reading time sync with Fanficly Cloud and your other devices automatically. Chapter text stays on this device." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your library, notes, tags, folders, stars, reading places and reading time sync with Fanficly Cloud and your other devices automatically. Chapter text stays on this device."
           }
         }
       }
@@ -2287,6 +2137,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Get Fanficly Cloud+"
+          }
+        }
+      }
+    },
+    "Chapter text stays on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapter text stays on this device."
+          }
+        }
+      }
+    },
+    "Every color and app icon, a badge for shared stats, unlimited AI assistant edits, deeper stats and a yearly recap on Fanficly Cloud. Reading stays free." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every color and app icon, a badge for shared stats, unlimited AI assistant edits, deeper stats and a yearly recap on Fanficly Cloud. Reading stays free."
+          }
+        }
+      }
+    },
+    "Finder and Launchpad keep the purple icon." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder and Launchpad keep the purple icon."
+          }
+        }
+      }
+    },
+    "Library files also open in Fanficly for Windows." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Library files also open in Fanficly for Windows."
+          }
+        }
+      }
+    },
+    "No password: you get a 6-digit code by email." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No password: you get a 6-digit code by email."
+          }
+        }
+      }
+    },
+    "Your stories still read offline." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your stories still read offline."
+          }
+        }
+      }
+    },
+    "Makes one EPUB per story from what's saved on this device, without going online." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes one EPUB per story from what's saved on this device, without going online."
+          }
+        }
+      }
+    },
+    "Off hides Stats and pauses your streak. Nothing is deleted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off hides Stats and pauses your streak. Nothing is deleted."
+          }
+        }
+      }
+    },
+    "Sync your library across your devices and the web, and let AI assistants like Claude and ChatGPT use it when you ask. Chapter text stays on your device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync your library across your devices and the web, and let AI assistants like Claude and ChatGPT use it when you ask. Chapter text stays on your device."
+          }
+        }
+      }
+    },
+    "The name under the icon still reads Fanficly." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name under the icon still reads Fanficly."
+          }
+        }
+      }
+    },
+    "This deletes your library backup from iCloud. The library on this device stays. Other devices get no changes until one backs up again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes your library backup from iCloud. The library on this device stays. Other devices get no changes until one backs up again."
           }
         }
       }

@@ -78,8 +78,7 @@ public sealed class ColorThemeScreen : Screen
         var page = UI.UI.VStack(18,
             _cloudPlus,
             UI.UI.VStack(0,
-                UI.UI.Section("Color", [_colors],
-                    footer: "The color of buttons, links, switches and tags across the app. Stories keep their own page theme."),
+                UI.UI.Section("Color", [_colors]),
                 _offer),
             UI.UI.Section("Preview", [_preview]));
 
@@ -106,9 +105,7 @@ public sealed class ColorThemeScreen : Screen
         page.Children.Add(UI.UI.Section("App icon", [_icons[AppIconGroup.Colors]]));
         page.Children.Add(UI.UI.Section("Cute icons", [_icons[AppIconGroup.Cutesy]]));
         page.Children.Add(UI.UI.Section("Incognito icons", [_icons[AppIconGroup.Incognito]],
-            footer: "Incognito icons don't look like a reading app. Each icon changes Fanficly's window icon: the title bar, Alt+Tab and, "
-                + "where Windows allows, its taskbar button while open. Start, a pinned taskbar icon and the Microsoft Store keep the "
-                + "purple icon: Windows doesn't let apps change those."));
+            footer: "Start and pinned taskbar icons keep the purple icon."));
         UpdateLocks();
 
         return SettingsKit.Page(page, "settings.colorTheme.page");
@@ -158,7 +155,7 @@ public sealed class ColorThemeScreen : Screen
                     on => KeyValueStores.Default.SetBool(CloudPlusUnlock.BadgeKey, on),
                     automationId: "settings.cloudPlus.badge"),
                 SettingsKit.LinkRow("Manage Fanficly Cloud+", () => _ = SettingsKit.OpenUriAsync(CloudPlusUnlock.WebUrl), "arrow.up.right.square"),
-            ], footer: "Shows \u201CFanficly Cloud+\u201D on the reading card you share from Stats.");
+            ]);
         }
         return UI.UI.Section("Fanficly Cloud+",
         [

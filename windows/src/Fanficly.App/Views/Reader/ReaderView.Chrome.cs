@@ -793,8 +793,7 @@ internal sealed partial class ReaderView
 
     private static async Task NewProfileAsync()
     {
-        var name = await Dialogs.PromptAsync("New Profile", "Profile Name", "Save",
-            message: "Enter a name for this reader settings configuration profile.");
+        var name = await Dialogs.PromptAsync("New Profile", "Profile Name", "Save");
         var trimmed = name?.Trim();
         if (string.IsNullOrEmpty(trimmed)) return;
         if (NameTaken(trimmed))

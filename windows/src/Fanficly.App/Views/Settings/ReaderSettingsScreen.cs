@@ -157,7 +157,7 @@ public sealed class ReaderSettingsScreen : Screen
         {
             content.Children.Add(UI.UI.Section(null,
             [
-                SettingsKit.Note("High contrast is on in Windows settings. We recommend the “Match System” or “Dracula Navy” theme to keep story text readable.",
+                SettingsKit.Note("System high contrast is on. Match System or Dracula Navy reads best.",
                     "circle.lefthalf.striped.horizontal", Theme.Warning),
             ]));
         }
@@ -305,8 +305,7 @@ public sealed class ReaderSettingsScreen : Screen
 
     private async Task NewProfileAsync()
     {
-        var name = await Dialogs.PromptAsync("New Profile", "Profile Name", "Save",
-            message: "Enter a name for this reader settings configuration profile.");
+        var name = await Dialogs.PromptAsync("New Profile", "Profile Name", "Save");
         var trimmed = name?.Trim();
         if (string.IsNullOrEmpty(trimmed)) return;
         if (NameTaken(trimmed))
@@ -425,7 +424,7 @@ public sealed class ReaderSettingsScreen : Screen
             v => { ParagraphSpacingPt = v; Changed(); }, "settings.reader.paragraphSpacing"),
         SettingsKit.MetricSlider("Character spacing", "character.textbox", KerningPt, ReaderMetrics.KerningRange, 0.1, "pt",
             v => { KerningPt = v; Changed(); }, "settings.reader.kerning"),
-    ], footer: "Drag the sliders, or use − / + to fine-tune.");
+    ]);
 
     private void Changed()
     {
@@ -468,7 +467,7 @@ public sealed class ReaderSettingsScreen : Screen
             SettingsKit.ToggleRow("Volume buttons turn pages", Store.GetBool(VolumeKeyTurn.SettingKey, false), on => Store.SetBool(VolumeKeyTurn.SettingKey, on),
                 "speaker.wave.2", tooltip: "Volume up turns forward and volume down turns back while a story is open, instead of changing the volume.",
                 automationId: "settings.reader.volumeTurns"),
-        ], footer: "Continuous scrolls the whole work in one column. Swipe by chapter shows one chapter per page — scroll vertically inside it. Page-by-page formats the work into horizontal pages you turn with the arrow keys, a click or tap at the page's edge, a swipe, or a controller's triggers; with “Pages on screen” set to two, a wide window — maximized, full screen, or a tablet in landscape — shows two pages side by side like an open book, with its own text width (“Two-page margins”). “Top & bottom margins” sets the space above and below the text on every page. “Page-turn animation” slides pages as they turn. “Keep screen awake” holds the display on while you read and releases it as soon as you leave the reader, and while Listen is playing, so the display can sleep as usual. “Volume buttons turn pages” is for page turners and rings in their volume mode; volume up turns forward, volume down back, and the volume doesn't change. While Listen is on they change the volume as usual.");
+        ]);
     }
 
     private void UpdateModeExtras()
@@ -497,7 +496,7 @@ public sealed class ReaderSettingsScreen : Screen
     [
         SettingsKit.ToggleRow("Show images in stories", Store.GetBool(ShowImagesKey, false), on => Store.SetBool(ShowImagesKey, on),
             "photo", tooltip: "Render images that authors embed in chapters. With the mature filter on, Mature and Explicit works stay text-only.", automationId: "settings.reader.showImages"),
-    ], footer: "Off by default: chapters render as text only. When on, images embedded in a story are fetched from the author's original image host as you read — like opening that site in a browser, it can see your IP address. Images aren't saved with downloaded works, so offline reading stays text-only, though Windows may keep a temporary cache of recently viewed images on this PC. While “Filter mature & explicit works” is on, Mature and Explicit works stay text-only.");
+    ], footer: "Images load from the author's image host, which can see your IP address.");
 
     // MARK: - Listen
 
@@ -587,11 +586,10 @@ public sealed class ReaderSettingsScreen : Screen
                 "arrow.up.right.square", tooltip: "Windows Settings → Time & language → Speech"),
         };
         if (voices.Count == 0)
-            rows.Insert(0, SettingsKit.Note("No speech voices are installed. Add one in Windows Settings → Time & language → Speech.",
+            rows.Insert(0, SettingsKit.Note("No speech voices are installed.",
                 "exclamationmark.triangle", Theme.Warning));
 
-        return UI.UI.Section("Listen", rows,
-            footer: "Choose Listen to Chapter in the reader's Aa menu (or press Ctrl+L) to have a chapter read aloud. The moon in the Listen bar sets a sleep timer that pauses after 15, 30 or 60 minutes, or at the end of the chapter. On Automatic, each work is read by a voice for its language, or by your default voice when the work is in its language or no voice for its language is installed. For more natural-sounding voices, add them in Windows Settings → Time & language → Speech → Manage voices. Voices run entirely on this PC and are free.");
+        return UI.UI.Section("Listen", rows);
     }
 
     private void ToggleSample()
@@ -645,5 +643,5 @@ public sealed class ReaderSettingsScreen : Screen
     [
         SettingsKit.MetricSlider("Margins", "arrow.left.and.right.square", WidthPercent, (30.0, 100.0), 5.0, "%",
             v => { WidthPercent = v; QueueBackup(); }, "settings.reader.margins"),
-    ], footer: "Adjust the width of the text column as a percentage of the window.");
+    ]);
 }

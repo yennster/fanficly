@@ -88,7 +88,7 @@ public sealed class CloudSettingsScreen : Screen
         return
         [
             UI.UI.Section("Account", account,
-                footer: "Your library, notes, tags, folders, stars, reading places and reading time sync with Fanficly Cloud and your other devices automatically. Chapter text stays on this PC."),
+                footer: "Chapter text stays on this PC."),
             UI.UI.Section("Sync", syncRows),
             UI.UI.Section(null,
             [
@@ -119,7 +119,7 @@ public sealed class CloudSettingsScreen : Screen
     {
         var rows = new List<UIElement>
         {
-            UI.UI.Text("Fanficly Cloud is an optional account. Signed in, your library, notes, tags, folders, stars, reading places and reading time sync on their own between this PC, your other Fanficly apps on iPhone, iPad, Mac and Windows, and the web, and an AI assistant like Claude or ChatGPT can find and update your library when you ask it to. Chapter text stays on your PC.", wrap: true)
+            UI.UI.Text("Sync your library across your devices and the web, and let AI assistants like Claude and ChatGPT use it when you ask. Chapter text stays on your PC.", wrap: true)
                 .Also(t => t.Margin = new Thickness(16, 12, 16, 12)),
         };
         if (cloud is { IsSigningIn: true })
@@ -143,7 +143,7 @@ public sealed class CloudSettingsScreen : Screen
             UI.UI.Section(null, rows,
                 footer: cloud is null
                     ? "Fanficly Cloud isn't available while this copy of Fanficly can't open your library, or in demo mode."
-                    : "Signing in opens Fanficly Cloud in your browser and sends a 6-digit code to your email; there's no password. A new account starts free. Without signing in, Fanficly never talks to any server but AO3."),
+                    : "No password: you get a 6-digit code by email."),
             UI.UI.Section(null,
             [
                 SettingsKit.LinkRow("About Fanficly Cloud", () => _ = SettingsKit.OpenUriAsync(FanficlyCloud.Origin),
