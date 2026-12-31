@@ -43,7 +43,7 @@ struct KeychainCloudTokenStore: CloudTokenStore {
         // CredentialStore clears a reinstalled app's Keychain first (#145),
         // so a deleted app's Fanficly Cloud sign-in doesn't come back either.
         _ = CredentialStore.shared
-        return Keychain(service: "io.github.yennster.fanficly")
+        return CredentialStore.keychain
     }
 
     func load() -> CloudTokens? {

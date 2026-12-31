@@ -53,14 +53,58 @@ protocol CookieVault: AnyObject, Sendable {
 final class CredentialStore: LoginNameStore, CookieVault, @unchecked Sendable {
     static let shared = CredentialStore()
 
+    /// The app's Keychain for secrets: AO3's session cookies, the Fanficly
+    /// Cloud sign-in and the Cloud+ pass. Kept on this device only, so none of
+    /// it moves to another device in a backup or a device-to-device transfer:
+    /// the reader signs in again there. Readable after the first unlock, for
+    /// background refresh.
+    static var keychain: Keychain {
+        Keychain(service: service).accessibility(.afterFirstUnlockThisDeviceOnly)
+    }
+
+    /// The AO3 login name isn't a secret and still moves with a backup, so a
+    /// new device knows whose session ran out and keeps that account's
+    /// subscriptions while the reader signs in again.
+    private static var nameKeychain: Keychain { Keychain(service: service) }
+
     private static let service = "io.github.yennster.fanficly"
-    private let keychain = Keychain(service: CredentialStore.service)
+
+    /// Set once every secret saved before `keychain` was device-only is saved again as device-only.
+    static let deviceOnlyKey = "keychain.deviceOnly"
+
+    private let keychain = CredentialStore.keychain
+    private let nameKeychain = CredentialStore.nameKeychain
     private let usernameKey = "ao3.username"
     private let cookiesKey = "ao3.cookies"
 
     private init() {
         let keychain = self.keychain
         Self.forgetPreviousInstall(defaults: .standard) { try? keychain.removeAll() }
+        let secrets = keychain.allKeys().filter { $0 != usernameKey }
+        Self.makeDeviceOnly(defaults: .standard, keys: secrets) { key in
+            do {
+                guard let data = try keychain.getData(key) else { return true }
+                try keychain.set(data, key: key)
+                return true
+            } catch {
+                return false
+            }
+        }
+    }
+
+    /// Saves every secret again (`resave`), so ones saved before they were
+    /// device-only become device-only too: an update sets the item's
+    /// accessibility. Done for good only once there were secrets and every one
+    /// was saved again; an empty list can mean a Keychain that's still locked,
+    /// so it tries again next launch. Returns whether it finished.
+    @discardableResult
+    static func makeDeviceOnly(defaults: UserDefaults, keys: [String], resave: (String) -> Bool) -> Bool {
+        guard !defaults.bool(forKey: deviceOnlyKey) else { return true }
+        guard !keys.isEmpty else { return false }
+        let saved = keys.map(resave)
+        guard saved.allSatisfy({ $0 }) else { return false }
+        defaults.set(true, forKey: deviceOnlyKey)
+        return true
     }
 
     /// Set the first time this install opens.
@@ -82,14 +126,14 @@ final class CredentialStore: LoginNameStore, CookieVault, @unchecked Sendable {
     }
 
     func storedUsername() -> String? {
-        try? keychain.get(usernameKey)
+        try? nameKeychain.get(usernameKey)
     }
 
     func setUsername(_ username: String?) {
         if let username, !username.isEmpty {
-            try? keychain.set(username, key: usernameKey)
+            try? nameKeychain.set(username, key: usernameKey)
         } else {
-            try? keychain.remove(usernameKey)
+            try? nameKeychain.remove(usernameKey)
             try? keychain.remove(cookiesKey)
         }
     }
