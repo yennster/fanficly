@@ -109,11 +109,11 @@ enum CloudPlus {
         ]
     }
 
-    /// Demo mode's plans, for the locked screen's screenshots: Fanficly
-    /// Cloud's web prices. A real run shows the App Store's.
+    /// Demo mode's plans, for the locked screen's screenshots: the App
+    /// Store's US prices (`CloudPlus.storekit`). A real run shows the reader's own.
     static let demoPlans = [
-        CloudPlusPlan(id: yearlyID, period: .year, displayPrice: "$24.99"),
-        CloudPlusPlan(id: monthlyID, period: .month, displayPrice: "$2.99"),
+        CloudPlusPlan(id: yearlyID, period: .year, displayPrice: "$34.99"),
+        CloudPlusPlan(id: monthlyID, period: .month, displayPrice: "$3.99"),
     ]
 }
 

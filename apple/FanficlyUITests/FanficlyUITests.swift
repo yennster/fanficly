@@ -1647,7 +1647,7 @@ final class CloudPlusUnlockTests: XCTestCase {
 
         let buy = app.buttons["cloudPlus.buy"].firstMatch
         XCTAssertTrue(app.scrollUntilOnScreen(buy), "Get Cloud+")
-        XCTAssertTrue(buy.label.contains("$24.99"), "yearly is picked first: \(buy.label)")
+        XCTAssertTrue(buy.label.contains("$34.99"), "yearly is picked first: \(buy.label)")
         XCTAssertTrue(app.scrollUntilOnScreen(app.buttons["Restore Purchases"].firstMatch), "Restore Purchases")
         for (id, name) in [("cloudPlus.terms", "Terms of Use"), ("cloudPlus.privacy", "Privacy Policy")] {
             XCTAssertTrue(app.scrollUntilOnScreen(app.descendants(matching: .any)[id].firstMatch), name)
@@ -1659,8 +1659,8 @@ final class CloudPlusUnlockTests: XCTestCase {
         XCTAssertTrue(monthly.exists, "the Monthly plan")
         monthly.tap()
         let deadline = Date().addingTimeInterval(5)
-        while !buy.label.contains("$2.99"), Date() < deadline { usleep(200_000) }
-        XCTAssertTrue(buy.label.contains("$2.99"), "Monthly picked: \(buy.label)")
+        while !buy.label.contains("$3.99"), Date() < deadline { usleep(200_000) }
+        XCTAssertTrue(buy.label.contains("$3.99"), "Monthly picked: \(buy.label)")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "renews every month")).firstMatch.exists,
                       "the monthly renewal terms")
         capture("cloudplus-4-sheet-monthly")
