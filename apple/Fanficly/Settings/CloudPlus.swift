@@ -445,7 +445,7 @@ protocol CloudPassStore: Sendable {
 struct KeychainCloudPassStore: CloudPassStore {
     private var keychain: Keychain {
         _ = CredentialStore.shared
-        return Keychain(service: "io.github.yennster.fanficly")
+        return CredentialStore.keychain
     }
 
     func load() -> String? { try? keychain.getString(CloudPlus.passKey) }

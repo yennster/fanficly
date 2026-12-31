@@ -53,14 +53,38 @@ protocol CookieVault: AnyObject, Sendable {
 final class CredentialStore: LoginNameStore, CookieVault, @unchecked Sendable {
     static let shared = CredentialStore()
 
-    private static let service = "io.github.yennster.fanficly"
-    private let keychain = Keychain(service: CredentialStore.service)
+    /// The app's Keychain: AO3's session, the Fanficly Cloud sign-in and the
+    /// Cloud+ pass. Kept on this device only, so none of it moves to another
+    /// device in a backup or a device-to-device transfer: the reader signs in
+    /// again there. Readable after the first unlock, for background refresh.
+    static var keychain: Keychain {
+        Keychain(service: "io.github.yennster.fanficly").accessibility(.afterFirstUnlockThisDeviceOnly)
+    }
+
+    /// Set once the items saved before `keychain` was device-only are saved again as device-only.
+    static let deviceOnlyKey = "keychain.deviceOnly"
+
+    private let keychain = CredentialStore.keychain
     private let usernameKey = "ao3.username"
     private let cookiesKey = "ao3.cookies"
 
     private init() {
         let keychain = self.keychain
         Self.forgetPreviousInstall(defaults: .standard) { try? keychain.removeAll() }
+        Self.makeDeviceOnly(defaults: .standard, keys: keychain.allKeys()) { key in
+            if let data = try? keychain.getData(key) { try? keychain.set(data, key: key) }
+        }
+    }
+
+    /// Saves every item again once (`resave`), so ones saved before they were
+    /// device-only become device-only too: an update sets the item's
+    /// accessibility. Returns whether it ran.
+    @discardableResult
+    static func makeDeviceOnly(defaults: UserDefaults, keys: @autoclosure () -> [String], resave: (String) -> Void) -> Bool {
+        guard !defaults.bool(forKey: deviceOnlyKey) else { return false }
+        keys().forEach(resave)
+        defaults.set(true, forKey: deviceOnlyKey)
+        return true
     }
 
     /// Set the first time this install opens.

@@ -266,6 +266,14 @@ final class SignOutTests: XCTestCase {
         XCTAssertFalse(cleared)
         XCTAssertTrue(defaults.bool(forKey: CredentialStore.installedKey))
     }
+
+    func test_keychainItems_areSavedAgainAsDeviceOnly_once() {
+        let defaults = freshDefaults()
+        var resaved: [String] = []
+        XCTAssertTrue(CredentialStore.makeDeviceOnly(defaults: defaults, keys: ["ao3.cookies", "cloud.session"]) { resaved.append($0) })
+        XCTAssertFalse(CredentialStore.makeDeviceOnly(defaults: defaults, keys: ["ao3.cookies", "cloud.session"]) { resaved.append($0) })
+        XCTAssertEqual(resaved, ["ao3.cookies", "cloud.session"])
+    }
 }
 
 private extension URLRequest {
