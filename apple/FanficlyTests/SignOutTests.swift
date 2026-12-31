@@ -267,12 +267,21 @@ final class SignOutTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: CredentialStore.installedKey))
     }
 
-    func test_keychainItems_areSavedAgainAsDeviceOnly_once() {
+    func test_keychainSecrets_areSavedAgainAsDeviceOnly_once() {
         let defaults = freshDefaults()
         var resaved: [String] = []
-        XCTAssertTrue(CredentialStore.makeDeviceOnly(defaults: defaults, keys: ["ao3.cookies", "cloud.session"]) { resaved.append($0) })
-        XCTAssertFalse(CredentialStore.makeDeviceOnly(defaults: defaults, keys: ["ao3.cookies", "cloud.session"]) { resaved.append($0) })
+        XCTAssertTrue(CredentialStore.makeDeviceOnly(defaults: defaults, keys: ["ao3.cookies", "cloud.session"]) { resaved.append($0); return true })
+        XCTAssertTrue(CredentialStore.makeDeviceOnly(defaults: defaults, keys: ["ao3.cookies", "cloud.session"]) { resaved.append($0); return true })
         XCTAssertEqual(resaved, ["ao3.cookies", "cloud.session"])
+    }
+
+    func test_keychainSecrets_tryAgain_whenAResaveFailsOrNoneAreFound() {
+        let defaults = freshDefaults()
+        XCTAssertFalse(CredentialStore.makeDeviceOnly(defaults: defaults, keys: []) { _ in true })
+        XCTAssertFalse(CredentialStore.makeDeviceOnly(defaults: defaults, keys: ["ao3.cookies", "cloud.session"]) { $0 != "cloud.session" })
+        XCTAssertFalse(defaults.bool(forKey: CredentialStore.deviceOnlyKey))
+        XCTAssertTrue(CredentialStore.makeDeviceOnly(defaults: defaults, keys: ["ao3.cookies", "cloud.session"]) { _ in true })
+        XCTAssertTrue(defaults.bool(forKey: CredentialStore.deviceOnlyKey))
     }
 }
 
